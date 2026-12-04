@@ -1,2 +1,31 @@
-# tools
-Single-page utilities for 332321.xyz — clock, calculator, planner and the rest. Shared shell, per-tool accents.
+# Tools
+
+Small, offline, single-page utilities. Target: **https://tools.332321.xyz**
+
+## Structure
+
+```
+/
+├─ index.html                tools index
+├─ calculator/index.html     first seed tool
+├─ privacy/index.html        shared privacy note
+└─ assets/                   tokens, base, themes, a11y, shell
+```
+
+## Run locally
+
+```
+python3 -m http.server 8080
+# http://127.0.0.1:8080/
+```
+
+## Move rules
+
+- One tool per folder: `/tool-name/`.
+- Each tool is self-contained and works offline.
+- The shell provides the bar, footer, palette and "All tools".
+- The old `www.332321.xyz/w/<tool>/` paths redirect here after deployment.
+
+## License
+
+AGPL-3.0. See `LICENSE`.
