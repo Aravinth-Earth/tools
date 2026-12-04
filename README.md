@@ -25,3 +25,7 @@ python3 -m http.server 8080
 - Each tool is self-contained and works offline.
 - The shell provides the bar, footer, palette and "All tools".
 - The old `www.332321.xyz/w/<tool>/` paths redirect here after deployment.
+
+## License
+
+AGPL-3.0. See `LICENSE`.
