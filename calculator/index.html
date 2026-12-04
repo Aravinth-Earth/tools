@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="current">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Calculator</title>
+
+    <meta property="og:title" content="Simple Calculator" />
+    <meta property="og:description" content="A basic calculator for quick arithmetic. Offline, no tracking." />
+    <meta property="og:image" content="https://tools.332321.xyz/assets/og-image.png" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Simple Calculator" />
+    <meta name="twitter:description" content="A basic calculator for quick arithmetic. Offline, no tracking." />
+    <meta name="twitter:image" content="https://tools.332321.xyz/assets/og-image.png" />
+    <meta name="description" content="A basic calculator for quick arithmetic. Offline, no tracking." />
+    <link rel="stylesheet" href="/assets/tokens.css" />
+    <link rel="stylesheet" href="/assets/base.css" />
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100svh;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        .calculator {
+            width: 320px;
+            border-radius: 16px;
+            padding: 20px;
+            background-color: var(--bg-elevated);
+            border: 1px solid var(--border-strong);
+            box-shadow: 0 8px 24px var(--shadow-color);
+            position: relative;
+            margin-block: auto; /* Add position relative for memory indicator */
+        }
+
+        #display {
+            width: 100%;
+            height: 60px;
+            margin-bottom: 20px;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            font-size: 32px;
+            color: var(--text-primary);
+            text-align: right;
+            padding: 0 16px;
+            box-sizing: border-box;
+        }
+
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-auto-rows: 60px;  /* Set consistent row height */
+            gap: 12px;
+        }
+
+        button {
+            height: 60px;
+            border: none;
+            border-radius: 12px;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-primary);
+            background-color: var(--bg-secondary);
+        }
+
+        button:hover {
+            filter: brightness(1.2);
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.operator {
+            background-color: var(--accent);
+            color: var(--accent-contrast);
+        }
+
+        button.equals {
+            background-color: var(--accent-alt);
+            color: var(--accent-contrast);
+        }
+
+        button.zero {
+            grid-column: span 2; /* Make zero span 2 columns */
+        }
+
+        button.clear {
+            background-color: var(--danger);
+            color: var(--text-primary);
+        }
+
+        button.special {
+            background-color: var(--bg-inset);
+            color: var(--text-secondary);
+        }
+
+        button.memory {
+            background-color: var(--bg-inset);
+            color: var(--text-secondary);
+        }
+
+        button.function {
+            background-color: var(--bg-inset);
+            color: var(--text-secondary);
+            font-size: 18px;  /* Slightly smaller font for function names */
+        }
+
+        /* Mobile responsiveness */
+        @media (max-width: 360px) {
+            .calculator {
+                width: 280px;
+                padding: 15px;
+            }
+
+            button {
+                height: 50px;
+                font-size: 20px;
+            }
+
+            #display {
+                height: 50px;
+                font-size: 28px;
+            }
+        }
+
+        /* Add memory indicator styles */
+        #memory-indicator {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 14px;
+            color: var(--accent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        #memory-indicator.active {
+            opacity: 1;
+        }
+    </style>
+    <link rel="stylesheet" href="/assets/a11y.css">
+    <link rel="stylesheet" href="/assets/themes.css" />
+    <link rel="stylesheet" href="/assets/shell.css" />
+    <link rel="icon" type="image/png" href="/assets/favicon.png" />
+    <link rel="canonical" href="https://tools.332321.xyz/calculator/" />
+    <meta property="og:url" content="https://tools.332321.xyz/calculator/" />
+    <meta property="og:site_name" content="Aravinth" />
+<script>
+            /* site-theme:applies-before-paint */
+            (function () {
+                try {
+                    var THEMES = ['current', 'light'];
+                    var saved = localStorage.getItem('site-theme');
+                    // Validate before applying. An unknown value would fall
+                    // through to the default tokens -- an unpainted page --
+                    // and, because the switcher only reads valid keys, it
+                    // would never be repaired. The switcher writes the
+                    // resolved value back, so an invalid one self-heals.
+                    if (saved && THEMES.indexOf(saved) !== -1) {
+                        document.documentElement.setAttribute('data-theme', saved);
+                    } else if (
+                        window.matchMedia &&
+                        window.matchMedia('(prefers-color-scheme: light)').matches
+                    ) {
+                        document.documentElement.setAttribute('data-theme', 'light');
+                    } else {
+                        document.documentElement.setAttribute('data-theme', 'current');
+                    }
+                } catch (e) {
+                    /* storage unavailable -- the default theme is fine */
+                }
+            })();
+        </script>
+</head>
+<body class="has-site-frame">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+<header class="site-frame">
+    <div class="sf-inner">
+        <a class="sf-brand" href="/">Aravinth<span>.</span></a>
+        <span class="sf-tool">Calculator</span>
+        <nav aria-label="Site">
+            <a class="sf-link" href="/">All tools</a>
+            <button class="sf-theme" type="button" data-site-theme aria-label="Switch to the paper palette">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"></path></svg>
+            </button>
+        </nav>
+    </div>
+</header>
+
+    <div class="calculator" role="main" id="main-content" tabindex="-1">
+        <h1 class="visually-hidden">Calculator</h1>
+        <!-- Add memory indicator -->
+        <div id="memory-indicator">M</div>
+        <!-- The readout is a disabled input: it cannot be focused, so it is
+             named with an aria-label rather than a visible label. The live
+             region means the result is announced when it changes. -->
+        <input type="text" id="display" disabled aria-label="Calculation display" aria-live="polite">
+        <div class="button-grid">
+            <!-- Row 1: Memory and Clear -->
+            <button class="memory" onclick="memoryClear()">MC</button>
+            <button class="memory" onclick="memoryRecall()">MR</button>
+            <button class="memory" onclick="memoryAdd()">M+</button>
+            <button class="clear" onclick="clearDisplay()">C</button>
+
+            <!-- Row 2: Functions -->
+            <button class="function" onclick="squareRoot()">√</button>
+            <button class="function" onclick="square()">x²</button>
+            <button class="function" onclick="percentage()">%</button>
+            <button class="operator" onclick="appendToDisplay('/')">/</button>
+
+            <!-- Row 3: Numbers and multiply -->
+            <button onclick="appendToDisplay('7')">7</button>
+            <button onclick="appendToDisplay('8')">8</button>
+            <button onclick="appendToDisplay('9')">9</button>
+            <button class="operator" onclick="appendToDisplay('*')">×</button>
+
+            <!-- Row 4 -->
+            <button onclick="appendToDisplay('4')">4</button>
+            <button onclick="appendToDisplay('5')">5</button>
+            <button onclick="appendToDisplay('6')">6</button>
+            <button class="operator" onclick="appendToDisplay('-')">−</button>
+
+            <!-- Row 5 -->
+            <button onclick="appendToDisplay('1')">1</button>
+            <button onclick="appendToDisplay('2')">2</button>
+            <button onclick="appendToDisplay('3')">3</button>
+            <button class="operator" onclick="appendToDisplay('+')">+</button>
+
+            <!-- Row 6 -->
+            <button onclick="appendToDisplay('0')" class="zero" style="grid-column: span 2">0</button>
+            <button onclick="appendToDisplay('.')">.</button>
+            <button class="equals" onclick="calculateResult()">=</button>
+        </div>
+    </div>
+
+    <script>
+        let memory = 0;
+        let hasMemory = false;
+
+        function appendToDisplay(value) {
+            document.getElementById('display').value += value;
+        }
+        function clearDisplay() {
+            document.getElementById('display').value = '';
+        }
+        function calculateResult() {
+            try {
+                const result = eval(document.getElementById('display').value);
+                document.getElementById('display').value = result;
+            } catch (e) {
+                document.getElementById('display').value = 'Error';
+            }
+        }
+
+        // Memory Clear (MC): Erases the stored value
+        function memoryClear() {
+            memory = 0;
+            hasMemory = false;
+            updateMemoryIndicator();
+            // Optional: Show feedback
+            document.getElementById('display').value = 'Memory Cleared';
+            setTimeout(() => {
+                document.getElementById('display').value = '';
+            }, 500);
+        }
+
+        // Memory Recall (MR): Shows the stored value
+        function memoryRecall() {
+            if (hasMemory) {
+                document.getElementById('display').value = memory;
+            } else {
+                document.getElementById('display').value = 'No Memory';
+                setTimeout(() => {
+                    document.getElementById('display').value = '';
+                }, 500);
+            }
+        }
+
+        // Memory Add (M+): Adds current display value to memory
+        function memoryAdd() {
+            try {
+                const currentValue = eval(document.getElementById('display').value);
+                memory += currentValue;
+                hasMemory = true;
+                updateMemoryIndicator();
+                // Show feedback
+                const prevValue = document.getElementById('display').value;
+                document.getElementById('display').value = 'Added to Memory';
+                setTimeout(() => {
+                    document.getElementById('display').value = prevValue;
+                }, 500);
+            } catch (e) {
+                document.getElementById('display').value = 'Error';
+            }
+        }
+
+        // Update memory indicator visibility
+        function updateMemoryIndicator() {
+            const indicator = document.getElementById('memory-indicator');
+            if (hasMemory) {
+                indicator.classList.add('active');
+            } else {
+                indicator.classList.remove('active');
+            }
+        }
+
+        function squareRoot() {
+            try {
+                const value = eval(document.getElementById('display').value);
+                document.getElementById('display').value = Math.sqrt(value);
+            } catch (e) {
+                document.getElementById('display').value = 'Error';
+            }
+        }
+
+        function square() {
+            try {
+                const value = eval(document.getElementById('display').value);
+                document.getElementById('display').value = value * value;
+            } catch (e) {
+                document.getElementById('display').value = 'Error';
+            }
+        }
+
+        function percentage() {
+            try {
+                const value = eval(document.getElementById('display').value);
+                document.getElementById('display').value = value / 100;
+            } catch (e) {
+                document.getElementById('display').value = 'Error';
+            }
+        }
+    </script>
+    <footer class="site-frame-foot">
+    <div class="sf-foot-inner">
+        <span class="sf-foot-brand">Aravinth<span>.</span></span>
+        <nav aria-label="Site footer">
+            <a href="/">All tools</a>
+            <a href="https://github.com/Aravinth-Earth/tools" target="_blank" rel="noopener">Source</a>
+            <a class="sf-foot-link" href="/privacy/">Privacy</a>
+        </nav>
+    </div>
+</footer>
+
+<script src="/assets/shell.js" defer></script>
+</body>
+</html>
