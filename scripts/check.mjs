@@ -15,6 +15,17 @@ function walk(dir, out = []) {
   return out;
 }
 
+function textOf(html) {
+  let out = '';
+  let inTag = false;
+  for (const ch of html) {
+    if (ch === '<') inTag = true;
+    else if (ch === '>') inTag = false;
+    else if (!inTag) out += ch;
+  }
+  return out.trim();
+}
+
 function rel(f) {
   return path.relative(root, f).split(path.sep).join('/');
 }
@@ -69,7 +80,7 @@ for (const file of walk(root)) {
     }
   }
   for (const m of html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)) {
-    const name = /aria-label="[^"]+"|title="[^"]+"/i.test(m[1]) || m[2].replace(/<[^>]+>/g, '').trim();
+    const name = /aria-label="[^"]+"|title="[^"]+"/i.test(m[1]) || textOf(m[2]);
     if (!name) problems.push(`${page}: button without a name`);
   }
   if (/<script[^>]+(?:goatcounter|posthog|plausible|gtag|analytics)/i.test(html)) {
