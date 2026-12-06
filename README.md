@@ -18,6 +18,7 @@ Small, offline, single-page utilities. Target: **https://tools.332321.xyz**
 ├─ random-number/            numbers and dice from the system RNG
 ├─ qr-generator/             QR codes from a bundled library
 ├─ secret-share/             AES-GCM messages, encrypted in the page
+├─ splitter-local/           split a bill, no account, no server
 ├─ privacy/index.html        shared privacy note
 └─ assets/                   tokens, base, themes, a11y, shell
 ```
