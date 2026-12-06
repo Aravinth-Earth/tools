@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="current">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secret Share — Encrypted Message Sharing</title>
+
+    <meta property="og:title" content="Secret Share — Encrypted Message Sharing" />
+    <meta property="og:description" content="Encrypt text with a password. Both key and cipher needed to decrypt. Works entirely in-browser." />
+    <meta property="og:image" content="https://tools.332321.xyz/assets/og-image.png" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Secret Share — Encrypted Message Sharing" />
+    <meta name="twitter:description" content="Encrypt text with a password. Both key and cipher needed to decrypt. Works entirely in-browser." />
+    <meta name="twitter:image" content="https://tools.332321.xyz/assets/og-image.png" />
+    <meta name="description" content="Encrypt text with a password. Both key and cipher needed to decrypt. Works entirely in-browser." />
+    <link rel="stylesheet" href="/assets/tokens.css" />
+    <link rel="stylesheet" href="/assets/base.css" />
+    <link rel="stylesheet" href="/assets/a11y.css">
+    <link rel="stylesheet" href="/assets/themes.css" />
+    <link rel="stylesheet" href="/assets/shell.css" />
+    <link rel="icon" type="image/png" href="/assets/favicon.png" />
+    <link rel="canonical" href="https://tools.332321.xyz/secret-share/" />
+    <meta property="og:url" content="https://tools.332321.xyz/secret-share/" />
+    <meta property="og:site_name" content="Aravinth" />
+<script>
+            /* site-theme:applies-before-paint */
+            (function () {
+                try {
+                    var THEMES = ['current', 'light'];
+                    var saved = localStorage.getItem('site-theme');
+                    // Validate before applying. An unknown value would fall
+                    // through to the default tokens -- an unpainted page --
+                    // and, because the switcher only reads valid keys, it
+                    // would never be repaired. The switcher writes the
+                    // resolved value back, so an invalid one self-heals.
+                    if (saved && THEMES.indexOf(saved) !== -1) {
+                        document.documentElement.setAttribute('data-theme', saved);
+                    } else if (
+                        window.matchMedia &&
+                        window.matchMedia('(prefers-color-scheme: light)').matches
+                    ) {
+                        document.documentElement.setAttribute('data-theme', 'light');
+                    } else {
+                        document.documentElement.setAttribute('data-theme', 'current');
+                    }
+                } catch (e) {
+                    /* storage unavailable -- the default theme is fine */
+                }
+            })();
+        </script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg-primary);color:var(--text-primary);padding:2rem 1rem;min-height:100vh}
+.container{max-width:640px;margin:0 auto}
+h1{color:var(--accent);margin-bottom:0.3rem}
+.sub{color:var(--text-secondary);font-size:0.9rem;margin-bottom:1.5rem}
+.card{background:var(--bg-elevated);border:1px solid var(--border-strong);border-radius:8px;padding:1.25rem;margin-bottom:1rem}
+.card h2{font-size:1rem;color:var(--text-primary);margin-bottom:0.75rem}
+label{display:block;font-size:0.85rem;color:var(--text-secondary);margin-bottom:0.25rem}
+textarea,input[type=password],input[type=text]{width:100%;padding:0.6rem 0.75rem;border:1px solid #30363d;border-radius:6px;background:var(--bg-primary);color:var(--text-primary);font-size:0.9rem;margin-bottom:0.75rem}
+textarea:focus,input:focus{outline:none;border-color:var(--accent)}
+textarea{resize:vertical;font-family:monospace}
+.btn{padding:0.55rem 1.25rem;border:none;border-radius:6px;cursor:pointer;font-size:0.9rem;font-weight:500}
+.btn-primary{background:var(--success);color:var(--success-contrast)}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-secondary{background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border-strong)}
+.btn-secondary:hover{background:var(--bg-hover)}
+.btn-group{display:flex;gap:0.5rem;margin-bottom:0.75rem;flex-wrap:wrap}
+.result-box{display:none;margin-top:0.75rem;padding:0.75rem;background:var(--bg-inset);border:1px solid var(--border-strong);border-radius:6px;word-break:break-all;font-family:monospace;font-size:0.85rem}
+.result-box.show{display:block}
+.result-box .label{color:var(--text-secondary);font-size:0.8rem;margin-bottom:0.3rem}
+.error-box{display:none;color:var(--danger);font-size:0.85rem;margin-top:0.5rem;padding:0.5rem;background:color-mix(in srgb, var(--danger) 10%, transparent);border:1px solid var(--danger);border-radius:6px}
+.error-box.show{display:block}
+.param-row{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:0.75rem}
+.param-row select{width:100%;padding:0.5rem;border:1px solid #30363d;border-radius:6px;background:var(--bg-primary);color:var(--text-primary);font-size:0.85rem}
+.param-row label{font-size:0.8rem;color:var(--text-secondary)}
+.timer{font-size:0.8rem;color:var(--text-secondary);margin-bottom:0.5rem;min-height:1.2em}
+</style>
+    </head>
+<body class="has-site-frame">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="site-frame">
+    <div class="sf-inner">
+        <a class="sf-brand" href="/">Aravinth<span>.</span></a>
+        <span class="sf-tool">Secret Share</span>
+        <nav aria-label="Site">
+            <a class="sf-link" href="/">All tools</a>
+            <button class="sf-theme" type="button" data-site-theme aria-label="Switch to the paper palette">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"></path></svg>
+            </button>
+        </nav>
+    </div>
+</header>
+
+<div class="container" id="main-content" tabindex="-1" role="main">
+<h1>Secret Share</h1>
+<p class="sub">Encrypt messages in your browser. Nothing leaves this device. Uses AES-GCM + PBKDF2 via Web Crypto API.</p>
+
+<div class="card" id="encryptCard">
+<h2>Encrypt</h2>
+<div class="param-row">
+<div><label for="iterations">Encryption iterations</label><select id="iterations"><option value="600000">600K (slow, secure)</option><option value="350000" selected>350K (recommended)</option><option value="100000">100K (faster)</option></select></div>
+<div><label for="hash">Encryption hash</label><select id="hash"><option value="SHA-512">SHA-512</option><option value="SHA-384">SHA-384</option><option value="SHA-256" selected>SHA-256</option></select></div>
+</div>
+<label for="plaintext">Message to encrypt</label>
+<textarea id="plaintext" rows="4" placeholder="Enter message to encrypt..."></textarea>
+<label for="encPwd">Encryption password</label>
+<input type="password" id="encPwd" placeholder="Password">
+<label for="encSalt">Encryption salt phrase</label>
+<input type="text" id="encSalt" placeholder="Salt phrase" value="shared-secret">
+<div class="timer" id="encTimer" role="status"></div>
+<div class="btn-group">
+<button class="btn btn-primary" onclick="doEncrypt()">Encrypt</button>
+<button class="btn btn-secondary" onclick="clearEncrypt()">Clear</button>
+</div>
+<div class="result-box" id="encResult"><div class="label">Encrypted text (share this):</div><div id="encOutput"></div><button class="btn btn-secondary" style="margin-top:0.5rem;width:100%" onclick="copyText('encOutput')">Copy</button></div>
+<div class="error-box" id="encError" role="alert"></div>
+</div>
+
+<div class="card" id="decryptCard">
+<h2>Decrypt</h2>
+<div class="param-row">
+<div><label for="decIterations">Decryption iterations</label><select id="decIterations"><option value="600000">600K (slow, secure)</option><option value="350000" selected>350K (recommended)</option><option value="100000">100K (faster)</option></select></div>
+<div><label for="decHash">Decryption hash</label><select id="decHash"><option value="SHA-512">SHA-512</option><option value="SHA-384">SHA-384</option><option value="SHA-256" selected>SHA-256</option></select></div>
+</div>
+<label for="ciphertext">Encrypted text to decrypt</label>
+<textarea id="ciphertext" rows="4" placeholder="Paste encrypted text here..."></textarea>
+<label for="decPwd">Decryption password</label>
+<input type="password" id="decPwd" placeholder="Password">
+<label for="decSalt">Decryption salt phrase</label>
+<input type="text" id="decSalt" placeholder="Salt phrase" value="shared-secret">
+<div class="timer" id="decTimer" role="status"></div>
+<div class="btn-group">
+<button class="btn btn-primary" onclick="doDecrypt()">Decrypt</button>
+<button class="btn btn-secondary" onclick="clearDecrypt()">Clear</button>
+</div>
+<div class="result-box" id="decResult"><div class="label">Decrypted message:</div><div id="decOutput"></div><button class="btn btn-secondary" style="margin-top:0.5rem;width:100%" onclick="copyText('decOutput')">Copy</button></div>
+<div class="error-box" id="decError" role="alert"></div>
+</div>
+
+</div>
+
+<script>
+function ab2b64(ab){return btoa(String.fromCharCode(...new Uint8Array(ab)))}
+function b642ab(b64){return Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer}
+function enc(t){return new TextEncoder().encode(t)}
+function dec(b){return new TextDecoder().decode(b)}
+
+async function deriveKey(pwd,salt,iter,hash){
+  const baseKey=await crypto.subtle.importKey('raw',enc(pwd),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:enc(salt),iterations:iter,hash:hash},baseKey,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+
+async function doEncrypt(){
+  const pt=document.getElementById('plaintext').value;
+  const pwd=document.getElementById('encPwd').value;
+  const salt=document.getElementById('encSalt').value;
+  const iter=parseInt(document.getElementById('iterations').value);
+  const hash=document.getElementById('hash').value;
+  const timer=document.getElementById('encTimer');
+  const err=document.getElementById('encError');err.classList.remove('show');
+  const res=document.getElementById('encResult');res.classList.remove('show');
+  if(!pt||!pwd||!salt){err.textContent='Fill all fields';err.classList.add('show');return}
+  timer.textContent='Encrypting...';
+  try{
+    const key=await deriveKey(pwd,salt,iter,hash);
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc(pt));
+    const saltBytes=enc(salt);
+    const out=btoa(String.fromCharCode(...new Uint8Array([...saltBytes,...iv,...new Uint8Array(ct)])));
+    document.getElementById('encOutput').textContent=out;
+    res.classList.add('show');
+    timer.textContent='Encrypted successfully';
+  }catch(e){err.textContent='Error: '+e.message;err.classList.add('show');timer.textContent=''}
+}
+
+async function doDecrypt(){
+  const ct=document.getElementById('ciphertext').value;
+  const pwd=document.getElementById('decPwd').value;
+  const salt=document.getElementById('decSalt').value;
+  const iter=parseInt(document.getElementById('decIterations').value);
+  const hash=document.getElementById('decHash').value;
+  const timer=document.getElementById('decTimer');
+  const err=document.getElementById('decError');err.classList.remove('show');
+  const res=document.getElementById('decResult');res.classList.remove('show');
+  if(!ct||!pwd||!salt){err.textContent='Fill all fields';err.classList.add('show');return}
+  timer.textContent='Decrypting...';
+  try{
+    const raw=Uint8Array.from(atob(ct),c=>c.charCodeAt(0));
+    const saltLen=enc(salt).length;
+    const iv=raw.slice(saltLen,saltLen+12);
+    const data=raw.slice(saltLen+12);
+    const key=await deriveKey(pwd,salt,iter,hash);
+    const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,data);
+    document.getElementById('decOutput').textContent=dec(pt);
+    res.classList.add('show');
+    timer.textContent='Decrypted successfully';
+  }catch(e){err.textContent='Error: Wrong password, salt, or corrupted data';err.classList.add('show');timer.textContent=''}
+}
+
+function clearEncrypt(){
+  document.getElementById('plaintext').value='';
+  document.getElementById('encPwd').value='';
+  document.getElementById('encResult').classList.remove('show');
+  document.getElementById('encError').classList.remove('show');
+  document.getElementById('encTimer').textContent='';
+}
+
+function clearDecrypt(){
+  document.getElementById('ciphertext').value='';
+  document.getElementById('decPwd').value='';
+  document.getElementById('decResult').classList.remove('show');
+  document.getElementById('decError').classList.remove('show');
+  document.getElementById('decTimer').textContent='';
+}
+
+async function copyText(id){
+  const t=document.getElementById(id).textContent;
+  try{await navigator.clipboard.writeText(t);alert('Copied!')}catch{alert('Copy failed')}
+}
+</script>
+        </div>
+    <footer class="site-frame-foot">
+    <div class="sf-foot-inner">
+        <span class="sf-foot-brand">Aravinth<span>.</span></span>
+        <nav aria-label="Site footer">
+            <a href="/">All tools</a>
+            <a href="https://github.com/Aravinth-Earth/tools" target="_blank" rel="noopener">Source</a>
+            <a class="sf-foot-link" href="/privacy/">Privacy</a>
+        </nav>
+    </div>
+</footer>
+
+<script src="/assets/shell.js" defer></script>
+</body>
+</html>
