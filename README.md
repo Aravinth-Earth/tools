@@ -10,6 +10,7 @@ Small, offline, single-page utilities. Target: **https://tools.332321.xyz**
 ├─ calculator/index.html     first seed tool
 ├─ reverse-planning/         timeline planner
 ├─ clock/                    digital clock
+├─ countdown/                countdown timer
 ├─ privacy/index.html        shared privacy note
 └─ assets/                   tokens, base, themes, a11y, shell
 ```
