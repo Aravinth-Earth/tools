@@ -14,6 +14,7 @@ Small, offline, single-page utilities. Target: **https://tools.332321.xyz**
 ├─ timestamp/                epoch/format timestamp
 ├─ today-date/               date in the English and Tamil calendars
 ├─ decision-helper/          weigh a stalled decision
+├─ password-generator/       passwords and passphrases, local
 ├─ privacy/index.html        shared privacy note
 └─ assets/                   tokens, base, themes, a11y, shell
 ```
