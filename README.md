@@ -8,6 +8,7 @@ Small, offline, single-page utilities. Target: **https://tools.332321.xyz**
 /
 ├─ index.html                tools index
 ├─ calculator/index.html     first seed tool
+├─ reverse-planning/         timeline planner
 ├─ privacy/index.html        shared privacy note
 └─ assets/                   tokens, base, themes, a11y, shell
 ```
