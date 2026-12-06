@@ -16,6 +16,7 @@ Small, offline, single-page utilities. Target: **https://tools.332321.xyz**
 ├─ decision-helper/          weigh a stalled decision
 ├─ password-generator/       passwords and passphrases, local
 ├─ random-number/            numbers and dice from the system RNG
+├─ qr-generator/             QR codes from a bundled library
 ├─ privacy/index.html        shared privacy note
 └─ assets/                   tokens, base, themes, a11y, shell
 ```
