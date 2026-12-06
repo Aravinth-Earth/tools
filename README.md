@@ -12,6 +12,7 @@ Small, offline, single-page utilities. Target: **https://tools.332321.xyz**
 ├─ clock/                    digital clock
 ├─ countdown/                countdown timer
 ├─ timestamp/                epoch/format timestamp
+├─ today-date/               date in the English and Tamil calendars
 ├─ privacy/index.html        shared privacy note
 └─ assets/                   tokens, base, themes, a11y, shell
 ```
