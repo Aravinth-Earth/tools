@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="current">
+<head><meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Don't Get Stuck – Quick Decision Helper</title>
+
+    <meta property="og:title" content="Don't Get Stuck – Quick Decision Helper" />
+    <meta property="og:description" content="Score any situation in under a minute. Works offline, no tracking." />
+    <meta property="og:image" content="https://tools.332321.xyz/assets/og-image.png" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Don't Get Stuck – Quick Decision Helper" />
+    <meta name="twitter:description" content="Score any situation in under a minute. Works offline, no tracking." />
+    <meta name="twitter:image" content="https://tools.332321.xyz/assets/og-image.png" />
+    <meta name="description" content="Score any situation in under a minute. Works offline, no tracking.">
+    <link rel="stylesheet" href="/assets/tokens.css" />
+    <link rel="stylesheet" href="/assets/base.css" />
+<link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="/assets/a11y.css">
+    <link rel="stylesheet" href="/assets/themes.css" />
+    <link rel="stylesheet" href="/assets/shell.css" />
+    <link rel="icon" type="image/png" href="/assets/favicon.png" />
+    <link rel="canonical" href="https://tools.332321.xyz/decision-helper/" />
+    <meta property="og:url" content="https://tools.332321.xyz/decision-helper/" />
+    <meta property="og:site_name" content="Aravinth" />
+<style>
+    :root {
+        --bg: var(--bg-primary);
+        --surface: var(--bg-secondary);
+        --surface-highlight: var(--bg-elevated);
+        --primary: var(--accent);
+        --text-main: var(--text-primary);
+        --text-muted: var(--text-secondary);
+        --text-dim: var(--text-muted);
+        /* --border is the one name this page shares with the site tokens.
+           Point it at the themed solid border so the cards keep a visible
+           edge instead of the site's translucent accent wash. */
+        --border: var(--border-strong);
+    }
+
+    .choice input:checked + label {
+        color: var(--accent-contrast);
+    }
+
+    /* The shared .about-btn rule sets a large font; the .btn primitive
+       should win so the trigger matches the rest of the site shell. */
+    .about-btn {
+        font-size: var(--font-size-base, 0.9rem);
+    }
+</style>
+<script>
+            /* site-theme:applies-before-paint */
+            (function () {
+                try {
+                    var THEMES = ['current', 'light'];
+                    var saved = localStorage.getItem('site-theme');
+                    // Validate before applying. An unknown value would fall
+                    // through to the default tokens -- an unpainted page --
+                    // and, because the switcher only reads valid keys, it
+                    // would never be repaired. The switcher writes the
+                    // resolved value back, so an invalid one self-heals.
+                    if (saved && THEMES.indexOf(saved) !== -1) {
+                        document.documentElement.setAttribute('data-theme', saved);
+                    } else if (
+                        window.matchMedia &&
+                        window.matchMedia('(prefers-color-scheme: light)').matches
+                    ) {
+                        document.documentElement.setAttribute('data-theme', 'light');
+                    } else {
+                        document.documentElement.setAttribute('data-theme', 'current');
+                    }
+                } catch (e) {
+                    /* storage unavailable -- the default theme is fine */
+                }
+            })();
+        </script>
+</head>
+<body class="has-site-frame">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+<header class="site-frame">
+    <div class="sf-inner">
+        <a class="sf-brand" href="/">Aravinth<span>.</span></a>
+        <span class="sf-tool">Decision</span>
+        <nav aria-label="Site">
+            <a class="sf-link" href="/">All tools</a>
+            <button class="sf-theme" type="button" data-site-theme aria-label="Switch to the paper palette">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"></path></svg>
+            </button>
+        </nav>
+    </div>
+</header>
+
+<div class="app">
+<header>
+<div class="logo">Δ</div>
+<div class="header-text">
+<h1 data-i18n="title">Don't Get Stuck</h1>
+<p data-i18n="subtitle">Score any situation in ~1 min • Offline • No tracking</p>
+</div>
+<div class="header-actions">
+<button class="lang-btn" id="lang-btn" title="Switch language">
+<span id="lang-label">EN</span>
+</button>
+<button class="help-btn" id="help-btn" data-i18n="helpBtn">How it works</button>
+</div>
+</header>
+<div class="info-panel" id="info-panel">
+<p data-i18n="infoText"></p>
+</div>
+<main id="main-content" tabindex="-1">
+<div class="factors" id="factors">
+<!-- Generated by JS -->
+</div>
+<div class="result-card">
+<div class="result-header">
+<div class="score-circle">
+<svg viewBox="0 0 100 100">
+<circle class="bg" cx="50" cy="50" r="42"/>
+<circle class="fill" id="score-fill" cx="50" cy="50" r="42"/>
+</svg>
+<div class="score-value" id="score-num">6<small>/30</small></div>
+</div>
+<div class="result-main">
+<span class="result-badge small" id="result-badge">Let It Go</span>
+<p class="result-advice" id="result-advice">This is a small thing. Note it, learn if needed, release it.</p>
+</div>
+</div>
+<div class="result-action" id="result-action">
+<strong>→</strong> Take a breath and move on. Your energy is better spent elsewhere.
+        </div>
+<div class="legend">
+<div class="legend-item"><span class="legend-dot s"></span> <span data-i18n="legendSmall">6-12 Let go</span></div>
+<div class="legend-item"><span class="legend-dot m"></span> <span data-i18n="legendMedium">13-18 Handle it</span></div>
+<div class="legend-item"><span class="legend-dot i"></span> <span data-i18n="legendImportant">19-30 Focus</span></div>
+</div>
+</div>
+</main>
+<div class="tool-notes">
+<span data-i18n="footer">A compass for decisions, not a rulebook.</span>
+</div>
+</div>
+<script src="i18n.js" defer></script>
+<script src="app.js" defer></script>
+        </div>
+    <footer class="site-frame-foot">
+    <div class="sf-foot-inner">
+        <span class="sf-foot-brand">Aravinth<span>.</span></span>
+        <nav aria-label="Site footer">
+            <a href="/">All tools</a>
+            <a href="https://github.com/Aravinth-Earth/tools" target="_blank" rel="noopener">Source</a>
+            <a class="sf-foot-link" href="/privacy/">Privacy</a>
+        </nav>
+    </div>
+</footer>
+
+<script src="/assets/shell.js" defer></script>
+</body>
+</html>
