@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="current">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Today's Date — English &amp; Tamil | இன்றைய தேதி</title>
+    <meta name="theme-color" content="#0c0c1d">
+
+    <meta property="og:title" content="Today's Date — English &amp; Tamil | இன்றைய தேதி" />
+    <meta property="og:description" content="See today's live date in English (Gregorian) and Tamil calendars side by side. Astronomically accurate." />
+    <meta property="og:image" content="https://tools.332321.xyz/assets/og-image.png" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Today's Date — English &amp; Tamil | இன்றைய தேதி" />
+    <meta name="twitter:description" content="See today's live date in English (Gregorian) and Tamil calendars side by side. Astronomically accurate." />
+    <meta name="twitter:image" content="https://tools.332321.xyz/assets/og-image.png" />
+    <meta name="description" content="See today's live date in English (Gregorian) and Tamil calendars side by side. Astronomically accurate." />
+
+    <link rel="stylesheet" href="/assets/tokens.css" />
+    <link rel="stylesheet" href="/assets/base.css" />
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="/assets/a11y.css">
+    <link rel="stylesheet" href="/assets/themes.css" />
+    <link rel="stylesheet" href="/assets/shell.css" />
+    <link rel="icon" type="image/png" href="/assets/favicon.png" />
+    <link rel="canonical" href="https://tools.332321.xyz/today-date/" />
+    <meta property="og:url" content="https://tools.332321.xyz/today-date/" />
+    <meta property="og:site_name" content="Aravinth" />
+<script>
+            /* site-theme:applies-before-paint */
+            (function () {
+                try {
+                    var THEMES = ['current', 'light'];
+                    var saved = localStorage.getItem('site-theme');
+                    // Validate before applying. An unknown value would fall
+                    // through to the default tokens -- an unpainted page --
+                    // and, because the switcher only reads valid keys, it
+                    // would never be repaired. The switcher writes the
+                    // resolved value back, so an invalid one self-heals.
+                    if (saved && THEMES.indexOf(saved) !== -1) {
+                        document.documentElement.setAttribute('data-theme', saved);
+                    } else if (
+                        window.matchMedia &&
+                        window.matchMedia('(prefers-color-scheme: light)').matches
+                    ) {
+                        document.documentElement.setAttribute('data-theme', 'light');
+                    } else {
+                        document.documentElement.setAttribute('data-theme', 'current');
+                    }
+                } catch (e) {
+                    /* storage unavailable -- the default theme is fine */
+                }
+            })();
+        </script>
+</head>
+<body class="has-site-frame">
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="site-frame">
+    <div class="sf-inner">
+        <a class="sf-brand" href="/">Aravinth<span>.</span></a>
+        <span class="sf-tool">Today’s Date</span>
+        <nav aria-label="Site">
+            <a class="sf-link" href="/">All tools</a>
+            <button class="sf-theme" type="button" data-site-theme aria-label="Switch to the paper palette">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"></path></svg>
+            </button>
+        </nav>
+    </div>
+</header>
+
+    <!-- Skip link above (WCAG 2.4.1). Hidden until it receives focus. -->
+    <div class="container" id="main-content" tabindex="-1" role="main">
+        <!-- Header -->
+        <header class="header" role="none">
+            <h1 class="title-en">Today's Date</h1>
+            <p class="title-ta" lang="ta">இன்றைய தேதி</p>
+        </header>
+
+        <!-- Clock + day progress -->
+        <div class="clock-section">
+            <div class="clock-row">
+                <div id="clock" class="clock"></div>
+                <span id="clock-tz" class="clock-tz"></span>
+            </div>
+            <div class="day-progress">
+                <span class="day-progress-label">Day</span>
+                <div class="day-progress-bar">
+                    <div id="day-progress-fill" class="day-progress-fill" style="width: 0%"></div>
+                </div>
+                <span id="day-progress-pct" class="day-progress-pct"></span>
+            </div>
+        </div>
+
+        <!-- Calendar cards -->
+        <div class="cards">
+            <!-- English (Gregorian) -->
+            <div class="card card-english">
+                <div class="card-header">
+                    <div class="card-label">
+                        <span class="card-lang">English</span>
+                    </div>
+                    <span class="card-system">Gregorian</span>
+                </div>
+                <div class="card-date" id="date-en"></div>
+                <div class="card-details">
+                    <div class="card-detail">
+                        <span class="card-detail-label">Day</span>
+                        <span id="day-en" class="card-detail-value"></span>
+                    </div>
+                    <div class="card-detail">
+                        <span class="card-detail-label">Month</span>
+                        <span id="month-en" class="card-detail-value"></span>
+                    </div>
+                    <div class="card-detail">
+                        <span class="card-detail-label">Year</span>
+                        <span id="year-en" class="card-detail-value"></span>
+                    </div>
+                </div>
+                <div class="progress-section">
+                    <div class="progress-row">
+                        <div class="progress-label">
+                            <span class="progress-text">Month</span>
+                            <span id="progress-pct-m-en" class="progress-pct"></span>
+                        </div>
+                        <div class="progress-bar">
+                            <div id="progress-fill-m-en" class="progress-fill" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="progress-row">
+                        <div class="progress-label">
+                            <span class="progress-text">Year</span>
+                            <span id="progress-pct-y-en" class="progress-pct"></span>
+                        </div>
+                        <div class="progress-bar">
+                            <div id="progress-fill-y-en" class="progress-fill progress-fill-year" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tamil -->
+            <div class="card card-tamil">
+                <div class="card-header">
+                    <div class="card-label">
+                        <span class="card-lang" lang="ta">தமிழ்</span>
+                    </div>
+                    <span class="card-system">Tamil Calendar</span>
+                </div>
+                <div class="card-date" id="date-ta" lang="ta"></div>
+                <div class="card-details">
+                    <div class="card-detail">
+                        <span class="card-detail-label">Day</span>
+                        <span id="day-ta" class="card-detail-value" lang="ta"></span>
+                    </div>
+                    <div class="card-detail">
+                        <span class="card-detail-label">Month</span>
+                        <span id="month-ta" class="card-detail-value" lang="ta"></span>
+                    </div>
+                    <div class="card-detail">
+                        <span class="card-detail-label">Year</span>
+                        <span id="year-ta" class="card-detail-value" lang="ta"></span>
+                    </div>
+                </div>
+                <div class="progress-section">
+                    <div class="progress-row">
+                        <div class="progress-label">
+                            <span class="progress-text">Month</span>
+                            <span id="progress-pct-m-ta" class="progress-pct"></span>
+                        </div>
+                        <div class="progress-bar">
+                            <div id="progress-fill-m-ta" class="progress-fill" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="progress-row">
+                        <div class="progress-label">
+                            <span class="progress-text">Year</span>
+                            <span id="progress-pct-y-ta" class="progress-pct"></span>
+                        </div>
+                        <div class="progress-bar">
+                            <div id="progress-fill-y-ta" class="progress-fill progress-fill-year" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer" role="none">
+            <p class="footer-note">Tamil dates via astronomical engine (Lahiri ayanamsa)</p>
+            <p class="footer-note-ta" lang="ta">வானியல் இயந்திரம் மூலம் கணக்கிடப்படுகிறது</p>
+        </footer>
+    </div>
+
+    <!-- astronomy-engine CommonJS shim -->
+    <script>var exports = {}; var module = { exports: exports };</script>
+    <script src="js/astronomy.js"></script>
+    <script>window.Astro = module.exports;</script>
+    <!-- app -->
+    <script src="js/calendars.js"></script>
+        </div>
+    <footer class="site-frame-foot">
+    <div class="sf-foot-inner">
+        <span class="sf-foot-brand">Aravinth<span>.</span></span>
+        <nav aria-label="Site footer">
+            <a href="/">All tools</a>
+            <a href="https://github.com/Aravinth-Earth/tools" target="_blank" rel="noopener">Source</a>
+            <a class="sf-foot-link" href="/privacy/">Privacy</a>
+        </nav>
+    </div>
+</footer>
+
+<script src="/assets/shell.js" defer></script>
+</body>
+</html>
