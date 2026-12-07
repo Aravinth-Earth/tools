@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="current">
+<head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Local Planner — Daily Task Manager</title>
+
+    <meta property="og:title" content="Local Planner — Daily Task Manager" />
+    <meta property="og:description" content="Plan your day with a simple offline task planner. No accounts, no tracking." />
+    <meta property="og:image" content="https://tools.332321.xyz/assets/og-image.png" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Local Planner — Daily Task Manager" />
+    <meta name="twitter:description" content="Plan your day with a simple offline task planner. No accounts, no tracking." />
+    <meta name="twitter:image" content="https://tools.332321.xyz/assets/og-image.png" />
+    <meta name="description" content="Plan your day with a simple offline task planner. No accounts, no tracking." />
+    <link rel="stylesheet" href="/assets/tokens.css" />
+    <link rel="stylesheet" href="/assets/base.css" />
+<link rel="stylesheet" href="css/planner.css">
+    <link rel="stylesheet" href="/assets/a11y.css">
+    <link rel="stylesheet" href="/assets/themes.css" />
+    <link rel="stylesheet" href="/assets/shell.css" />
+    <link rel="icon" type="image/png" href="/assets/favicon.png" />
+    <link rel="canonical" href="https://tools.332321.xyz/daily-planner/" />
+    <meta property="og:url" content="https://tools.332321.xyz/daily-planner/" />
+    <meta property="og:site_name" content="Aravinth" />
+<style>
+        :root {
+            --pl-bg-primary: var(--bg-primary);
+            --pl-bg-secondary: var(--bg-secondary);
+            --pl-bg-tertiary: var(--bg-elevated);
+            --pl-text-primary: var(--text-primary);
+            --pl-text-secondary: var(--text-secondary);
+            --pl-accent: var(--accent);
+            --pl-accent-hover: var(--accent-hover);
+            --pl-border-color: var(--border-strong);
+            --pl-border-hover: var(--border-strong);
+        }
+
+        .controls button {
+            background: var(--pl-bg-tertiary);
+        }
+
+        .controls button:hover {
+            background: var(--pl-bg-hover);
+        }
+
+        .filter-row th {
+            background: var(--pl-bg-tertiary);
+        }
+
+        /* The shared .about-btn rule sets a large font; the .btn primitive
+           should win so the trigger matches the rest of the site shell. */
+        .about-btn {
+            font-size: var(--font-size-base, 0.9rem);
+        }
+    </style>
+<script>
+            /* site-theme:applies-before-paint */
+            (function () {
+                try {
+                    var THEMES = ['current', 'light'];
+                    var saved = localStorage.getItem('site-theme');
+                    // Validate before applying. An unknown value would fall
+                    // through to the default tokens -- an unpainted page --
+                    // and, because the switcher only reads valid keys, it
+                    // would never be repaired. The switcher writes the
+                    // resolved value back, so an invalid one self-heals.
+                    if (saved && THEMES.indexOf(saved) !== -1) {
+                        document.documentElement.setAttribute('data-theme', saved);
+                    } else if (
+                        window.matchMedia &&
+                        window.matchMedia('(prefers-color-scheme: light)').matches
+                    ) {
+                        document.documentElement.setAttribute('data-theme', 'light');
+                    } else {
+                        document.documentElement.setAttribute('data-theme', 'current');
+                    }
+                } catch (e) {
+                    /* storage unavailable -- the default theme is fine */
+                }
+            })();
+        </script>
+</head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<!-- The planner has no visible title, so the page heading is kept for
+     screen readers only. -->
+<div class="container" id="main-content" role="main" tabindex="-1">
+<h1 class="visually-hidden">Local Planner</h1>
+<div class="controls">
+<button id="add-row-btn">
+<span class="icon-symbol icon-add"></span> Add Row
+            </button>
+<button id="add-column-btn">
+<span class="icon-symbol icon-column"></span> Add Column
+            </button>
+<button id="clear-filters-btn">
+<span class="icon-symbol icon-filter"></span> Clear Filters
+            </button>
+<button id="clear-table-btn">
+<span class="icon-symbol icon-clear"></span> Clear Table
+            </button>
+<button id="export-btn">
+<span class="icon-symbol icon-save"></span> Export
+            </button>
+<button id="import-btn">
+<span class="icon-symbol icon-load"></span> Import
+            </button>
+<input type="file" id="import-input" accept=".json" style="display:none" aria-label="Import a table file">
+</div>
+<div class="table-wrapper">
+<table id="dynamicTable">
+<thead>
+<!-- Header and filter rows will be rendered by JavaScript -->
+</thead>
+<tbody>
+<!-- Rows will be rendered by JavaScript -->
+</tbody>
+</table>
+</div>
+</div>
+<!-- Scripts -->
+<script src="js/indexeddb.js"></script>
+<script src="js/operations.js"></script>
+<script src="js/rendering.js"></script>
+<script src="js/events.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+    </body>
+</html>

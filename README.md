@@ -19,6 +19,9 @@ Small, offline, single-page utilities. Target: **https://tools.332321.xyz**
 ├─ qr-generator/             QR codes from a bundled library
 ├─ secret-share/             AES-GCM messages, encrypted in the page
 ├─ splitter-local/           split a bill, no account, no server
+├─ daily-planner/            a local task table, kept in the browser
+├─ stock-portfolio-split/    holdings and allocation, split visually
+├─ teach-me/                 ask a free AI chat to teach you something
 ├─ simon-game/               the memory sequence game
 ├─ privacy/index.html        shared privacy note
 └─ assets/                   tokens, base, themes, a11y, shell
