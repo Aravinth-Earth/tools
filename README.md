@@ -21,6 +21,7 @@ Small, offline, single-page utilities. Target: **https://tools.332321.xyz**
 ├─ splitter-local/           split a bill, no account, no server
 ├─ simon-game/               the memory sequence game
 ├─ math-game/                timed arithmetic drills
+├─ calm-sweep/               the quiet tile game (css/js/test)
 ├─ privacy/index.html        shared privacy note
 └─ assets/                   tokens, base, themes, a11y, shell
 ```
