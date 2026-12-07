@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="current">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Game — Fun Practice</title>
+
+    <meta property="og:title" content="Math Game — Fun Practice" />
+    <meta property="og:description" content="Practice arithmetic with a fun math game. Quick challenges, offline, no tracking." />
+    <meta property="og:image" content="https://tools.332321.xyz/assets/og-image.png" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Math Game — Fun Practice" />
+    <meta name="twitter:description" content="Practice arithmetic with a fun math game. Quick challenges, offline, no tracking." />
+    <meta name="twitter:image" content="https://tools.332321.xyz/assets/og-image.png" />
+    <meta name="description" content="Practice arithmetic with a fun math game. Quick challenges, offline, no tracking." />
+    <link rel="stylesheet" href="/assets/tokens.css" />
+    <link rel="stylesheet" href="/assets/base.css" />
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="vendor/all.min.css">
+    <link rel="stylesheet" href="/assets/a11y.css">
+    <link rel="stylesheet" href="/assets/themes.css" />
+    <link rel="stylesheet" href="/assets/shell.css" />
+    <link rel="icon" type="image/png" href="/assets/favicon.png" />
+    <link rel="canonical" href="https://tools.332321.xyz/math-game/" />
+    <meta property="og:url" content="https://tools.332321.xyz/math-game/" />
+    <meta property="og:site_name" content="Aravinth" />
+<script>
+            /* site-theme:applies-before-paint */
+            (function () {
+                try {
+                    var THEMES = ['current', 'light'];
+                    var saved = localStorage.getItem('site-theme');
+                    // Validate before applying. An unknown value would fall
+                    // through to the default tokens -- an unpainted page --
+                    // and, because the switcher only reads valid keys, it
+                    // would never be repaired. The switcher writes the
+                    // resolved value back, so an invalid one self-heals.
+                    if (saved && THEMES.indexOf(saved) !== -1) {
+                        document.documentElement.setAttribute('data-theme', saved);
+                    } else if (
+                        window.matchMedia &&
+                        window.matchMedia('(prefers-color-scheme: light)').matches
+                    ) {
+                        document.documentElement.setAttribute('data-theme', 'light');
+                    } else {
+                        document.documentElement.setAttribute('data-theme', 'current');
+                    }
+                } catch (e) {
+                    /* storage unavailable -- the default theme is fine */
+                }
+            })();
+        </script>
+</head>
+<body class="dark-theme has-site-frame">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+<header class="site-frame">
+    <div class="sf-inner">
+        <a class="sf-brand" href="/">Aravinth<span>.</span></a>
+        <span class="sf-tool">Math</span>
+        <nav aria-label="Site">
+            <a class="sf-link" href="/">All tools</a>
+            <button class="sf-theme" type="button" data-site-theme aria-label="Switch to the paper palette">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"></path></svg>
+            </button>
+        </nav>
+    </div>
+</header>
+
+    <div class="container light-theme" id="main-content" role="main" tabindex="-1">
+        <section id="welcome-screen" class="screen">
+            <h1>Math Game</h1>
+            <span class="version-display">v1.2.3</span>
+            <div class="game-content">
+                <select id="difficulty" aria-label="Game difficulty">
+                    <option value="1">Easy (+ -)</option>
+                    <option value="2">Medium (* /)</option>
+                    <option value="3">Hard (+ - * /)</option>
+                    <option value="4">Expert (All)</option>
+                </select>
+                <div class="name-row">
+                    <input type="text" id="player-name" placeholder="Enter your name" aria-label="Player name">
+                    <button id="generate-name" class="icon-button" aria-label="Generate random name"><i class="fas fa-magic" aria-hidden="true"></i></button>
+                </div>
+                <div class="button-row">
+                    <button id="reset-game"><i class="fas fa-redo"></i> Reset</button>
+                    <button id="start-game"><i class="fas fa-play"></i> Start</button>                    
+                </div>                
+                <div class="version-info">
+                    <button id="show-info" class="icon-button" aria-label="How to play"><i class="fas fa-info-circle" aria-hidden="true"></i></button>                    
+                    <button id="show-version-history" class="icon-button" aria-label="Version history"><i class="fas fa-history" aria-hidden="true"></i></button>
+                    <button class="toggle-theme icon-button" aria-label="Toggle dark mode"><i class="fas fa-adjust" aria-hidden="true"></i></button>
+                    <button class="toggle-color-theme icon-button" aria-label="Change colour theme"><i class="fas fa-palette" aria-hidden="true"></i></button>
+                </div>
+            </div>
+        </section>
+        
+        <section id="game-screen" class="screen hidden">
+            <div class="top-bar">
+                <div class="theme-controls">
+                    <button id="back-to-menu" class="icon-button" aria-label="Back to menu"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+                    <button class="toggle-theme icon-button" aria-label="Toggle dark mode"><i class="fas fa-adjust" aria-hidden="true"></i></button>
+                    <button class="toggle-color-theme icon-button" aria-label="Change colour theme"><i class="fas fa-palette" aria-hidden="true"></i></button>
+                </div>
+                <div class="user-info">
+                    <div id="user-name"></div>
+                    <div>Score: <span id="score" aria-live="polite">0</span></div>
+                    <div class="selected-info">
+                        Mode: <span id="selected-difficulty"></span> | 
+                        Question: <span id="question-counter">0</span>
+                    </div>
+                    <div class="difficulty-indicator"></div>
+                    <div class="timer-bar"></div>
+                </div>
+            </div>
+            <div class="game-content">
+                <button id="toggle-stats" class="stats-toggle">
+                    <i class="fas fa-chevron-up"></i> Statistics
+                </button>
+                <div class="stats-panel collapsed">
+                    <div class="stat-item">
+                        <i class="fas fa-fire"></i>
+                        <span class="label">Streak</span>
+                        <span class="value" id="streak-counter">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-chart-line"></i>
+                        <span class="label">Complexity</span>
+                        <span class="value" id="complexity-level">1</span>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-bullseye"></i>
+                        <span class="label">Success Rate</span>
+                        <span class="value" id="success-rate">0%</span>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-star"></i>
+                        <span class="label">Skill Rating</span>
+                        <span class="value" id="skill-rating">1000</span>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-check"></i>
+                        <span class="label">Correct</span>
+                        <span class="value" id="correct-count">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-times"></i>
+                        <span class="label">Incorrect</span>
+                        <span class="value" id="incorrect-count">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-trophy"></i>
+                        <span class="label">1st Att</span>
+                        <span class="value" id="first-attempt-count">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-medal"></i>
+                        <span class="label">2nd Att</span>
+                        <span class="value" id="second-attempt-count">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-award"></i>
+                        <span class="label">3rd Att</span>
+                        <span class="value" id="third-attempt-count">0</span>
+                    </div>
+                </div>
+                <h2 id="question" aria-live="polite">Loading the first question…</h2>
+                <input type="number" id="answer" placeholder="Your answer" aria-label="Your answer to the question">
+                <div class="game-controls">
+                    <button id="submit-answer"><i class="fas fa-check"></i> Submit</button>
+                    <button id="next-question" class="hidden"><i class="fas fa-arrow-right"></i> Next Question</button>
+                </div>
+                <p id="message" role="status"></p>
+            </div>
+        </section>
+    </div>
+
+    <!-- Add game info overlay -->
+    <div class="info-overlay" role="dialog" aria-modal="true" aria-label="How to play" aria-hidden="true" inert>
+        <div class="info-content">
+            <button class="info-close" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+            <h2>How the Game Works</h2>
+            <div class="info-sections">
+                <section>
+                    <h3>Scoring System</h3>
+                    <ul>
+                        <li>Base Scores: Easy (10), Medium (20), Hard (30), Expert (40)</li>
+                        <li>Streak Bonus: Every 3 correct answers (+5 points)</li>
+                        <li>Maximum Streak Multiplier: 10x</li>
+                        <li>Difficulty Bonus: Based on current complexity level</li>
+                    </ul>
+                </section>
+                <section>
+                    <h3>Difficulty Progression</h3>
+                    <ul>
+                        <li>Skill Rating: Starts at 1000, caps at 4000</li>
+                        <li>Complexity: Increases with skill and streak</li>
+                        <li>Maximum Difficulty: 50</li>
+                        <li>Number Ranges: Scale logarithmically with difficulty</li>
+                    </ul>
+                </section>
+                <section>
+                    <h3>Performance Tracking</h3>
+                    <ul>
+                        <li>Success Rate: Based on correct vs total attempts</li>
+                        <li>Skill Rating: ELO-like system that adapts to performance</li>
+                        <li>Recent Performance: Affects difficulty adjustments</li>
+                    </ul>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add version history overlay -->
+    <div class="version-overlay info-overlay" role="dialog" aria-modal="true" aria-label="Version history" aria-hidden="true" inert>
+        <div class="info-content">
+            <button class="info-close" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+            <h2>Version History</h2>
+            <div class="info-sections">                
+                <!-- Add new version history here -->
+                <section>
+                    <h3>V 1.0.1</h3>
+                    <ul>
+                        <li>Bug Fix: bring submit button to top with keyboard.</li>
+                        <li>Added version history and version display.</li>
+                    </ul>
+                </section>
+                <section>
+                    <h3>V 1.0.0</h3>
+                    <ul>
+                        <li>Initial release of the game.</li>
+                    </ul>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+        </div>
+<footer class="site-frame-foot">
+    <div class="sf-foot-inner">
+        <span class="sf-foot-brand">Aravinth<span>.</span></span>
+        <nav aria-label="Site footer">
+            <a href="/">All tools</a>
+            <a href="https://github.com/Aravinth-Earth/tools" target="_blank" rel="noopener">Source</a>
+            <a class="sf-foot-link" href="/privacy/">Privacy</a>
+        </nav>
+    </div>
+</footer>
+
+    <script src="/assets/shell.js" defer></script>
+    </body>
+</html>

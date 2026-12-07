@@ -20,6 +20,7 @@ Small, offline, single-page utilities. Target: **https://tools.332321.xyz**
 ├─ secret-share/             AES-GCM messages, encrypted in the page
 ├─ splitter-local/           split a bill, no account, no server
 ├─ simon-game/               the memory sequence game
+├─ math-game/                timed arithmetic drills
 ├─ privacy/index.html        shared privacy note
 └─ assets/                   tokens, base, themes, a11y, shell
 ```
