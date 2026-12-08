@@ -132,6 +132,9 @@ if (manifest) {
     if (!html.includes('/assets/tool-tokens.css')) {
       problems.push(`${entry.page}: missing tool tokens`);
     }
+    if (entry.tool && !html.includes('/assets/tool-themes.css')) {
+      problems.push(`${entry.page}: missing tool themes`);
+    }
     if (!html.includes('name="apple-mobile-web-app-title"')) {
       problems.push(`${entry.page}: missing apple mobile title`);
     }
