@@ -23,109 +23,152 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: flex-start; /* use top space */
+            justify-content: flex-start;
             min-height: 100svh;
             margin: 0;
-            padding: 1rem 1rem 0;
+            padding: 0.75rem 1rem calc(5.5rem + env(safe-area-inset-bottom)); /* no top gap, fixed footer clearance */
         }
 
+        body.has-site-frame > #main-content.generator-container { flex: 0 0 auto; }
+
         .generator-container {
-            text-align: center;
+            width: min(760px, 100%);
+            max-width: 760px;
+            margin: 0 auto;
             padding: 1.25rem;
-            border-radius: 12px;
+            border-radius: 14px;
             background: var(--bg-elevated);
             border: 1px solid var(--border-strong);
             box-shadow: 0 8px 24px var(--shadow-color);
-            width: min(900px, 85vw); /* wider on desktop, responsive */
-            max-width: 1000px;
-            margin: 0.5rem auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
         }
 
-        .generator-top {
+        .page-head {
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             justify-content: space-between;
             gap: 1rem;
             flex-wrap: wrap;
         }
-
-        .title-block {
-            text-align: left;
-        }
-
+        .title-block { min-width: 0; }
         .generator-container h1 {
-            margin: 0 0 0.25rem 0;
-            font-size: 1.25rem; /* smaller title */
-            font-weight: 600;
+            margin: 0;
+            font-size: 1.35rem;
+            line-height: 1.2;
+            font-weight: 700;
             color: var(--text-primary);
         }
-
         .subtitle {
-            margin: 0;
+            margin: 0.3rem 0 0;
             font-size: 0.9rem;
             color: var(--text-secondary);
         }
-
-        #random-number {
-            font-size: 1.75rem;
-            font-weight: 700;
-            margin: 1rem 0;
-            padding: 0.8rem 1rem;
-            background: var(--bg-inset);
-            color: var(--text-primary);
-            border-radius: 10px;
-            box-shadow: var(--button-shadow);
-            display: inline-block;
-            min-width: 220px;
-            text-align: center;
+        .meta-row {
+            font-size: 0.78rem;
+            color: var(--text-muted, var(--text-secondary));
+        }
+        #rng-method {
+            margin-top: 0.35rem;
+            text-align: right;
         }
 
-        .controls-row {
+        /* Result first */
+        .result-card {
+            background: var(--bg-inset);
+            border: 1px solid var(--border-subtle, var(--border-strong));
+            border-radius: 12px;
+            padding: 1rem 1rem 0.9rem;
+        }
+        .result-label {
             display: flex;
-            gap: 0.5rem;
             align-items: center;
-            justify-content: center;
-            margin-top: 0.5rem;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+        }
+        #random-number {
+            margin: 0;
+            font-size: clamp(1.9rem, 5vw, 2.8rem);
+            line-height: 1.15;
+            font-weight: 700;
+            color: var(--text-primary);
+            word-break: break-word;
+            overflow-wrap: anywhere;
+            min-height: 1.2em;
+        }
+        .result-actions {
+            margin-top: 0.85rem;
+            display: flex;
+            gap: 0.6rem;
+            align-items: center;
             flex-wrap: wrap;
         }
 
-        .limit-input {
-            margin: 0.75rem 0;
+        /* Controls */
+        .controls-panel {
             display: flex;
-            gap: 0.5rem;
-            align-items: center;
-            justify-content: center;
+            flex-direction: column;
+            gap: 0.9rem;
         }
-
-        .limit-input label {
-            font-size: 0.95rem;
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+        .group-label {
+            font-size: 0.82rem;
+            font-weight: 600;
             color: var(--text-secondary);
         }
-
-        .limit-input input {
-            padding: 0.45rem 0.6rem;
-            border: 1px solid var(--border-strong);
-            border-radius: 6px;
-            width: 5.25rem;
-            text-align: center;
-            background: transparent;
-            color: var(--text-primary);
+        .group-hint {
+            font-size: 0.78rem;
+            color: var(--text-muted, var(--text-secondary));
+            margin: 0;
         }
 
-        /* toggle switch */
-        .mode-toggle-container { width: 52px; display:flex; align-items:center; justify-content:center; }
-        .mode-label-container { min-width: 110px; display:flex; flex-direction:column; }
-        /* preserve layout when hiding elements */
-        .preserve-hide { visibility: hidden; opacity: 0; pointer-events: none; }
+        /* Mode: clear labeled switch */
+        .mode-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .mode-choice {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.45rem 0.7rem;
+            background: var(--bg-inset);
+            border: 1px solid var(--border-strong);
+            border-radius: 10px;
+        }
+        .mode-option-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            user-select: none;
+        }
+        .mode-state {
+            font-size: 0.8rem;
+            color: var(--text-muted, var(--text-secondary));
+        }
+        #mode-label { font-weight: 600; color: var(--text-primary); }
 
         .switch {
             position: relative;
             display: inline-block;
             width: 52px;
             height: 28px;
+            flex: 0 0 auto;
         }
         /* keep checkbox tabbable and accessible; place it over the slider but invisible */
-        .switch input { position: absolute; opacity: 0; width: 52px; height: 28px; left: 0; top: 0; cursor: pointer; }
+        .switch input { position: absolute; opacity: 0; width: 52px; height: 28px; left: 0; top: 0; cursor: pointer; margin: 0; }
         .slider {
             position: absolute;
             cursor: pointer;
@@ -133,53 +176,98 @@
             background: var(--bg-hover);
             transition: .25s;
             border-radius: 28px;
-            
+            border: 1px solid var(--border-strong);
         }
         .slider:before {
             position: absolute;
             content: "";
-            height: 22px; width: 22px;
+            height: 20px; width: 20px;
             left: 3px; top: 3px;
             background: white;
             border-radius: 50%;
             transition: .25s;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.35);
         }
-        .switch input:checked + .slider {
-            background: var(--accent);
-        }
+        .switch input:checked + .slider { background: var(--accent); }
         .switch input:checked + .slider:before {
             transform: translateX(24px);
             background: var(--accent-contrast);
         }
+        .switch input:focus-visible + .slider {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
 
-        .precision-input {
-            width: 4.5rem;
-            padding: 0.35rem;
-            border-radius: 6px;
+        /* Limits / precision */
+        .fields-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.75rem;
+            align-items: end;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            min-width: 0;
+        }
+        .field label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        .field input {
+            width: 100%;
+            min-width: 0;
+            padding: 0.6rem 0.7rem;
             border: 1px solid var(--border-strong);
-            background: transparent;
+            border-radius: 8px;
+            background: var(--bg-primary);
             color: var(--text-primary);
+            font: inherit;
+            font-size: 0.95rem;
+            box-sizing: border-box;
         }
+        .field input:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .field input.invalid {
+            border-color: #d35b5b;
+            box-shadow: 0 0 0 2px rgba(211, 91, 91, 0.15);
+        }
+        /* preserve layout hook used by JS; keep element in flow but invisible */
+        .preserve-hide { visibility: hidden; opacity: 0; pointer-events: none; }
 
-        /* stronger button styles to ensure UI consistency */
-        .controls-row .btn-primary {
-            background: var(--accent) !important;
-            color: var(--accent-contrast) !important;
-            border: none !important;
-            padding: 0.55rem 0.9rem !important;
-            border-radius: 8px !important;
-            cursor: pointer !important;
-            box-shadow: var(--button-shadow) !important;
-            font-weight: 600 !important;
+        /* Buttons */
+        .btn-primary {
+            background: var(--accent);
+            color: var(--accent-contrast);
+            border: 1px solid transparent;
+            padding: 0.7rem 1.1rem;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: var(--button-shadow);
+            font: inherit;
+            font-weight: 700;
+            font-size: 0.95rem;
+            min-width: 140px;
         }
-        .controls-row .btn-ghost {
-            background: transparent !important;
-            border: 1px solid var(--border-strong) !important;
-            color: var(--text-primary) !important;
-            padding: 0.45rem 0.7rem !important;
-            border-radius: 8px !important;
-            cursor: pointer !important;
+        .btn-primary:hover { filter: brightness(1.03); }
+        .btn-ghost {
+            background: transparent;
+            border: 1px solid var(--border-strong);
+            color: var(--text-primary);
+            padding: 0.7rem 1rem;
+            border-radius: 10px;
+            cursor: pointer;
+            font: inherit;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        .btn-ghost:hover { background: var(--bg-hover); }
+        .btn-primary:focus-visible, .btn-ghost:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
         }
 
         /* toast for transient messages */
@@ -195,25 +283,30 @@
         }
         .toast {
             pointer-events: auto;
-            background: rgba(0,0,0,0.8);
+            background: rgba(0,0,0,0.85);
             color: white;
-            padding: 0.5rem 0.75rem;
-            border-radius: 6px;
+            padding: 0.55rem 0.8rem;
+            border-radius: 8px;
             font-size: 0.9rem;
-            box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+            box-shadow: 0 6px 18px rgba(0,0,0,0.35);
             opacity: 0;
             transform: translateY(-6px);
             transition: opacity 180ms ease, transform 180ms ease;
         }
-        .toast.show {
-            opacity: 1;
-            transform: translateY(0);
-        }
-        footer {
-            color: var(--text-secondary);
-        }
-        footer a {
-            color: var(--accent);
+        .toast.show { opacity: 1; transform: translateY(0); }
+
+        footer { color: var(--text-secondary); }
+        footer a { color: var(--accent); }
+
+        @media (max-width: 640px) {
+            body { padding: 0.5rem 0.75rem calc(5.75rem + env(safe-area-inset-bottom)); }
+            .generator-container { padding: 1rem; gap: 0.9rem; }
+            .page-head { flex-direction: column; align-items: flex-start; }
+            #rng-method { text-align: left; margin-top: 0.1rem; }
+            .fields-grid { grid-template-columns: 1fr; }
+            .result-actions { flex-direction: column; align-items: stretch; }
+            .btn-primary, .btn-ghost { width: 100%; min-width: 0; }
+            .mode-choice { width: 100%; justify-content: space-between; }
         }
     </style>
     <link rel="stylesheet" href="/assets/a11y.css">
@@ -277,52 +370,67 @@
     </div>
 </header>
 
-    <div class="generator-container" id="main-content" tabindex="-1" role="main">
-        <div class="generator-top">
+    <main class="generator-container" id="main-content" tabindex="-1">
+        <div class="page-head">
             <div class="title-block">
                 <h1>Random Number</h1>
-                <p class="subtitle">Fast, offline generator — secure if supported by your browser.</p>
-            </div>
-            <div style="display:flex;gap:0.75rem;align-items:center;">
-                <div class="mode-toggle-container">
-                    <label class="switch" title="Toggle mode">
-                        <!-- checked = decimal by default -->
-                        <input type="checkbox" id="mode-toggle" checked aria-label="Toggle between decimal and dice mode">
-                        <span class="slider"></span>
-                    </label>
-                </div>
-                <div class="mode-label-container">
-                    <span style="font-size:0.85rem;color:var(--text-secondary);">Mode</span>
-                    <span id="mode-label" style="font-weight:600">Decimal</span>
-                </div>
-                <div id="precision-wrapper" class="precision-wrapper">
-                    <label for="precision" style="font-size:0.85rem;color:var(--text-secondary);">Precision</label>
-                    <input id="precision" class="precision-input" type="number" min="1" max="20" value="10" title="Decimal digits" aria-label="Decimal precision">
-                </div>
+                <p class="subtitle">Generate a secure random number instantly. Works offline.</p>
             </div>
             <div class="meta-row" id="rng-method">RNG: detecting...</div>
         </div>
 
-        <p id="random-number" aria-live="polite">—</p>
+        <section class="result-card" aria-labelledby="result-label">
+            <div class="result-label">
+                <span id="result-label">Result</span>
+                <span class="meta-row">Inclusive range</span>
+            </div>
+            <p id="random-number" aria-live="polite">—</p>
+            <div class="result-actions">
+                <button class="btn-primary" id="generate-btn" aria-label="Generate random number">Generate</button>
+                <button class="btn-ghost" id="copy-btn" aria-label="Copy last result">Copy result</button>
+            </div>
+        </section>
 
-        <div class="limit-input" role="group" aria-label="Random number limits">
-            <label for="min-limit">Min</label>
-            <input type="number" id="min-limit" value="0" inputmode="numeric">
-            <label for="max-limit">Max</label>
-            <input type="number" id="max-limit" value="1" inputmode="numeric">
-        </div>
-        <div class="meta-row" style="text-align:center; margin-top:0.25rem;">Tip: Min &amp; Max are inclusive — press Enter or click Generate to produce a number. Ensure Min &lt; Max.</div>
+        <section class="controls-panel" aria-label="Generator settings">
+            <div class="control-group">
+                <span class="group-label">Mode</span>
+                <div class="mode-row">
+                    <div class="mode-choice">
+                        <span class="mode-option-label" id="mode-opt-int">Whole number</span>
+                        <label class="switch" title="Toggle between whole number and decimal mode">
+                            <!-- checked = decimal by default -->
+                            <input type="checkbox" id="mode-toggle" checked aria-label="Toggle between decimal and whole number mode">
+                            <span class="slider" aria-hidden="true"></span>
+                        </label>
+                        <span class="mode-option-label" id="mode-opt-dec">Decimal</span>
+                    </div>
+                    <span class="mode-state">Current: <span id="mode-label">Decimal</span></span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <span class="group-label">Range &amp; precision</span>
+                <div class="fields-grid" role="group" aria-label="Random number limits and precision">
+                    <div class="field">
+                        <label for="min-limit">Min</label>
+                        <input type="number" id="min-limit" value="0" inputmode="numeric">
+                    </div>
+                    <div class="field">
+                        <label for="max-limit">Max</label>
+                        <input type="number" id="max-limit" value="1" inputmode="numeric">
+                    </div>
+                    <div class="field precision-wrapper" id="precision-wrapper">
+                        <label for="precision">Decimal digits</label>
+                        <input id="precision" class="precision-input" type="number" min="1" max="20" value="10" title="Decimal digits" aria-label="Decimal precision">
+                    </div>
+                </div>
+                <p class="group-hint">Min and Max are inclusive. In whole-number mode, ensure Min is less than Max. Press Enter to generate.</p>
+            </div>
+        </section>
 
         <!-- toast container for transient messages (copy etc.) -->
         <div id="toast-container" role="status" aria-live="polite"></div>
-
-        <div class="controls-row">
-            <button class="btn-primary" id="generate-btn" aria-label="Generate">Generate</button>
-            <button class="btn-ghost" id="copy-btn" aria-label="Copy last">Copy</button>
-        </div>
-
-    </div>
-
+    </main>
 
     <script>
         // defaults per mode
@@ -575,7 +683,6 @@
             generateRandomNumber();
         }
     </script>
-        </div>
     <footer class="site-frame-foot">
     <div class="sf-foot-inner">
         <span class="sf-foot-brand">Aravinth<span>.</span></span>
