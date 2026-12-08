@@ -6,136 +6,150 @@
     <title>Countdown Timer</title>
 
     <meta property="og:title" content="Countdown Timer" />
-    <meta property="og:description" content="A simple countdown timer. Set time and track elapsed. Offline, no tracking." />
+    <meta property="og:description" content="A countdown timer. Set a target date and time, then start, pause, or reset. Offline, no tracking." />
     <meta property="og:image" content="https://tools.332321.xyz/assets/og-image.png" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Countdown Timer" />
-    <meta name="twitter:description" content="A simple countdown timer. Set time and track elapsed. Offline, no tracking." />
+    <meta name="twitter:description" content="A countdown timer. Set a target date and time, then start, pause, or reset. Offline, no tracking." />
     <meta name="twitter:image" content="https://tools.332321.xyz/assets/og-image.png" />
-    <meta name="description" content="A simple countdown timer. Set time and track elapsed. Offline, no tracking." />
+    <meta name="description" content="A countdown timer. Set a target date and time, then start, pause, or reset. Offline, no tracking." />
+
     <link rel="stylesheet" href="/assets/tokens.css" />
     <link rel="stylesheet" href="/assets/base.css" />
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 20px;
-            background-color: var(--bg-primary);
-            color: var(--text-primary);
+        .cd-wrap {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 1rem clamp(0.9rem, 3vw, 1.5rem) 2rem;
             display: flex;
             flex-direction: column;
-            align-items: center; /* Center align content */
-            min-height: 100svh;
+            gap: 1.25rem;
         }
-        #inputSection {
-            background-color: var(--bg-elevated);
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px var(--shadow-color);
-            margin-bottom: 20px; /* Space between sections */
-            width: 90%; /* Full width on smaller screens */
-            max-width: 600px; /* Limit width on larger screens */
-            transition: max-height 0.3s ease; /* Smooth transition for collapsing */
-            overflow: hidden; /* Hide content when collapsed */
+        h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            line-height: 1.2;
         }
-        #inputSection.collapsed {
-            display: none; /* Completely hide the section when collapsed */
+        .cd-panel, .cd-display {
+            background: var(--bg-elevated, #1a1814);
+            border: 1px solid var(--border-strong, #403a2d);
+            border-radius: 10px;
+            padding: 1rem;
         }
-        #toggleButton {
-            cursor: pointer;
-            opacity: 0.1; /* Semi-transparent when not hovered */
-            transition: opacity 0.3s; /* Smooth transition for opacity */
-            font-size: 20px; /* Arrow size */
-            margin-bottom: 10px; /* Space below the button */
+        .cd-field {
             display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 30px; /* Fixed height */
-            /* A button is only as wide as its content; the div it replaced
-               filled the panel, so the arrow has to be told to do the same
-               or it moves to the edge. */
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .cd-field label {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        .cd-field input[type="datetime-local"] {
             width: 100%;
-            /* The control is a real <button> so a keyboard can reach it,
-               but a button brings UA chrome (a border, a grey background)
-               that the old click-only <div> never had. Reset it so the
-               arrow still looks exactly the same. */
-            background: none;
-            border: none;
-            padding: 0;
-            color: inherit;
-            appearance: none;
-            -webkit-appearance: none;
+            min-height: 44px;
+            padding: 0.6rem 0.75rem;
+            border: 1px solid var(--border-strong, #403a2d);
+            border-radius: 8px;
+            background: var(--bg-inset, #0f0e0b);
+            color: var(--text-primary, #efe8d9);
+            font: inherit;
+            font-size: 1rem;
         }
-        #toggleButton:hover {
-            opacity: 1; /* Fully opaque on hover */
+        .cd-field input[type="datetime-local"]:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
         }
-        /* The arrow is nearly invisible until it is hovered, so a keyboard
-           user would get a focus ring around nothing. Show it on focus. */
-        #toggleButton:focus-visible {
-            opacity: 1;
+        .cd-summary {
+            margin: 0.75rem 0 0;
+            color: var(--text-secondary, #b8ae9b);
+            font-size: 0.95rem;
+            min-height: 1.2em;
         }
-        h2 {
+        .cd-actions {
             display: flex;
-            justify-content: center;
-            font-size: 1.5em; /* Increase font size for headings */
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
         }
-        .horizontal {
+        .cd-actions button {
+            flex: 1 1 120px;
+            min-height: 44px;
+            padding: 0.6rem 0.75rem;
+            border: 1px solid var(--border-strong, #403a2d);
+            border-radius: 8px;
+            background: var(--bg-inset, #0f0e0b);
+            color: var(--text-primary, #efe8d9);
+            font: inherit;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+        .cd-actions button:hover {
+            border-color: var(--accent, #c9a24a);
+            color: var(--accent, #c9a24a);
+        }
+        .cd-actions button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .cd-actions button.primary {
+            background: var(--accent, #c9a24a);
+            color: var(--tool-ink, #0a0c10);
+            border-color: var(--accent, #c9a24a);
+        }
+        .cd-status-row {
             display: flex;
-            justify-content: space-between; /* Space between input groups */
-            flex-wrap: wrap; /* Allow wrapping on smaller screens */
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.75rem;
         }
-        .input-group {
-            display: flex;
-            flex-direction: column; /* Stack label and value */
-            align-items: center; /* Center align items */
-            width: calc(14.285% - 10px); /* Adjust width for 7 items with spacing */
-            min-width: 70px; /* Minimum width for responsiveness */
-            margin-bottom: 10px; /* Space between input groups */
+        .cd-status {
+            font-weight: 600;
+            font-size: 1rem;
         }
-        .label {
-            font-weight: bold;
-            font-size: 1em;
+        .cd-mode {
+            margin: 0;
+            color: var(--text-secondary, #b8ae9b);
+            font-size: 0.95rem;
         }
-        .value {
-            font-size: 2em;
-            color: var(--accent);
-            text-align: center; /* Center align the text */
+        .cd-time {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
         }
-        input {
-            margin: 5px 0;
-            padding: 10px;
-            border: none;
-            border-radius: 5px;
-            background-color: var(--bg-inset);
-            color: var(--text-primary);
-            width: 100%; /* Full width */
-            font-size: 1em; /* Font size for inputs */
-            text-align: center; /* Center align the text */
+        .cd-time > div {
+            background: var(--bg-inset, #0f0e0b);
+            border-radius: 8px;
+            padding: 0.75rem 0.25rem;
+            text-align: center;
         }
-        input:focus {
-            outline: none;
-            background-color: var(--bg-secondary);
+        .cd-time .value {
+            display: block;
+            font-size: 1.75rem;
+            line-height: 1.1;
+            color: var(--accent, #c9a24a);
+            font-variant-numeric: tabular-nums;
         }
-        /* Hide number input spinner controls */
-        input[type=number]::-webkit-inner-spin-button,
-        input[type=number]::-webkit-outer-spin-button,
-        input[type=number] {
-            -webkit-appearance: none; /* Hide spinner in WebKit browsers */
-            -moz-appearance: textfield; /* Hide spinner in Firefox */
-            margin: 0; /* Reset margin */
+        .cd-time .label {
+            display: block;
+            margin-top: 0.25rem;
+            font-size: 0.75rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-muted, #857c6a);
         }
-        /* Media queries for smaller screens */ 
-        @media (max-width: 600px) {
-            .input-group {
-                width: calc(20% - 10px); /* Adjust width on smaller screens */
+        @media (max-width: 420px) {
+            .cd-time .value {
+                font-size: 1.4rem;
             }
-            h2 {
-                font-size: 1.2em; /* Adjust font size for smaller screens */
-            }
         }
-        span{
-            padding-top: 15%;
+        @media (max-width: 360px) {
+            .cd-time {
+                grid-template-columns: repeat(2, 1fr);
+            }
         }
     </style>
     <link rel="stylesheet" href="/assets/a11y.css">
@@ -162,11 +176,6 @@
                 try {
                     var THEMES = ['current', 'light'];
                     var saved = localStorage.getItem('site-theme');
-                    // Validate before applying. An unknown value would fall
-                    // through to the default tokens -- an unpainted page --
-                    // and, because the switcher only reads valid keys, it
-                    // would never be repaired. The switcher writes the
-                    // resolved value back, so an invalid one self-heals.
                     if (saved && THEMES.indexOf(saved) !== -1) {
                         document.documentElement.setAttribute('data-theme', saved);
                     } else if (
@@ -200,200 +209,38 @@
 </header>
 
     <main id="main-content" tabindex="-1">
-    <h1 class="visually-hidden">Countdown Timer</h1>
+        <div class="cd-wrap">
+            <h1>Countdown Timer</h1>
 
-    <div id="inputSection">
-        <!-- A real button: the arrow used to be a click-only div, so it was
-             never reachable by keyboard. aria-expanded is kept in step with
-             the section by toggleInputSection(). -->
-        <button type="button" id="toggleButton" onclick="toggleInputSection()" aria-expanded="true" aria-controls="inputSection" aria-label="Toggle event date and time inputs">&#9654;</button> <!-- Arrow icon -->
-        <h2>Event Date & Time</h2>
-        <div class="horizontal">
-            <div class="input-group">
-                <label class="visually-hidden" for="year">Year</label>
-                <input type="number" id="year" value="2024" required oninput="startTimer()" onfocus="selectValue(this)">
-                <span class="label">Y</span>
-            </div>
-            <div class="input-group">
-                <label class="visually-hidden" for="month">Month</label>
-                <input type="number" id="month" value="10" min="1" max="12" oninput="startTimer()" placeholder="MM" onfocus="selectValue(this)">
-                <span class="label">M</span>
-            </div>
-            <div class="input-group">
-                <label class="visually-hidden" for="day">Day</label>
-                <input type="number" id="day" value="2" min="1" max="31" oninput="startTimer()" placeholder="DD" onfocus="selectValue(this)">
-                <span class="label">D</span>
-            </div>
-            <div class="input-group">
-                <label class="visually-hidden" for="hour">Hour</label>
-                <input type="number" id="hour" value="10" min="0" max="23" oninput="startTimer()" placeholder="HH" onfocus="selectValue(this)">
-                <span class="label">H</span>
-            </div>
-            <div class="input-group">
-                <label class="visually-hidden" for="minute">Minute</label>
-                <input type="number" id="minute" value="0" min="0" max="59" oninput="startTimer()" placeholder="MM" onfocus="selectValue(this)">
-                <span class="label">M</span>
-            </div>
-            <div class="input-group">
-                <label class="visually-hidden" for="second">Second</label>
-                <input type="number" id="second" value="0" min="0" max="59" oninput="startTimer()" placeholder="SS" onfocus="selectValue(this)">
-                <span class="label">S</span>
-            </div>
-        </div>
-    </div>
+            <section class="cd-panel" aria-labelledby="target-label">
+                <div class="cd-field">
+                    <label id="target-label" for="target">Target date &amp; time</label>
+                    <input type="datetime-local" id="target" step="1" />
+                </div>
+                <p id="target-summary" class="cd-summary">No target set.</p>
+                <div class="cd-actions">
+                    <button type="button" id="startBtn" class="primary">Start</button>
+                    <button type="button" id="pauseBtn">Pause</button>
+                    <button type="button" id="resetBtn">Reset</button>
+                    <button type="button" id="clearBtn">New/Clear</button>
+                </div>
+            </section>
 
-    <div id="liveDuration" role="timer" aria-live="off">
-        <h2 id="durationLabel">Duration till now</h2>
-        <div class="horizontal">
-            <div class="input-group"><span class="value" id="years">00</span><span class="label">Y</span></div>
-            <div class="input-group"><span class="value" id="months">00</span><span class="label">M</span></div>
-            <div class="input-group"><span class="value" id="days">00</span><span class="label">D</span></div>
-            <div class="input-group"><span class="value" id="hours">00</span><span class="label">H</span></div>
-            <div class="input-group"><span class="value" id="minutes">00</span><span class="label">M</span></div>
-            <div class="input-group"><span class="value" id="seconds">00</span><span class="label">S</span></div>
+            <section class="cd-display" aria-labelledby="status">
+                <div class="cd-status-row">
+                    <span id="status" class="cd-status" role="status" aria-live="polite">Idle</span>
+                    <span id="mode" class="cd-mode">Time to target</span>
+                </div>
+                <div class="cd-time" aria-label="Time remaining">
+                    <div><span class="value" id="days">00</span><span class="label">Days</span></div>
+                    <div><span class="value" id="hours">00</span><span class="label">Hours</span></div>
+                    <div><span class="value" id="minutes">00</span><span class="label">Minutes</span></div>
+                    <div><span class="value" id="seconds">00</span><span class="label">Seconds</span></div>
+                </div>
+            </section>
         </div>
-    </div>
     </main>
 
-    <script>
-        let timer; // Variable to store the timer
-
-        // The countdown's storage keys are namespaced with "countdown.".
-        // The bare names ("year", "month", "day", "hour", "minute",
-        // "second") are generic enough that another script on this origin
-        // could write them, and this tool would then read those values
-        // straight into its inputs and write them back again.
-        const STORAGE_KEYS = ['countdown.year', 'countdown.month', 'countdown.day', 'countdown.hour', 'countdown.minute', 'countdown.second'];
-
-        // The input a key belongs to is the key without its prefix.
-        const inputFor = (key) => document.getElementById(key.slice('countdown.'.length));
-
-        // The inputs declare their own range (month 1-12, day 1-31, ...).
-        // A value outside that range is clamped, so an invalid value is
-        // neither stored nor read back.
-        const clampToInputRange = (input, raw) => {
-            const value = Number(raw);
-            if (raw === '' || !Number.isFinite(value)) return raw;
-            const min = input.min === '' ? -Infinity : Number(input.min);
-            const max = input.max === '' ? Infinity : Number(input.max);
-            return String(Math.min(Math.max(value, min), max));
-        };
-
-        // Load stored values from local storage
-        window.onload = () => {
-            STORAGE_KEYS.forEach(key => {
-                const value = localStorage.getItem(key);
-                if (value !== null) {
-                    const input = inputFor(key);
-                    input.value = clampToInputRange(input, value);
-                }
-            });
-            startTimer();
-        };
-
-        // Save values to local storage on input
-        const saveToLocalStorage = () => {
-            STORAGE_KEYS.forEach(key => {
-                const input = inputFor(key);
-                localStorage.setItem(key, clampToInputRange(input, input.value));
-            });
-        };
-
-        // The six inputs as a Date. The first tick used to call updateDuration()
-        // with no date, which subtracted `undefined` and printed NaN.
-        function readStartDate() {
-            const year = document.getElementById('year').value || lastValid.year;
-            const month = Math.max(1, Math.min(document.getElementById('month').value || lastValid.month || 1, 12));
-            const day = Math.max(1, Math.min(document.getElementById('day').value || lastValid.day || 1, 31));
-            const hour = Math.max(0, Math.min(document.getElementById('hour').value || lastValid.hour || 0, 23));
-            const minute = Math.max(0, Math.min(document.getElementById('minute').value || lastValid.minute || 0, 59));
-            const second = Math.max(0, Math.min(document.getElementById('second').value || lastValid.second || 0, 59));
-            return new Date(year, month - 1, day, hour, minute, second); // month - 1 for 0-indexing
-        }
-
-        function startTimer() {
-            clearInterval(timer); // Clear any existing timer
-            updateDuration(readStartDate()); // Update immediately on input change
-
-            timer = setInterval(() => {
-                const now = new Date();
-                const startDate = readStartDate();
-
-                // Update the label based on the date
-                if (startDate > now) {
-                    document.getElementById('durationLabel').textContent = 'Time to event';
-                } else {
-                    document.getElementById('durationLabel').textContent = 'Time from event';
-                }
-
-                updateDuration(startDate);
-                saveToLocalStorage(); // Save values on input change
-            }, 1000);
-        }
-
-        function updateDuration(startDate) {
-            const now = new Date();
-            const diff = startDate - now;
-            const isFuture = diff > 0;
-
-            const seconds = Math.floor(Math.abs(diff / 1000) % 60);
-            const minutes = Math.floor(Math.abs(diff / 1000 / 60) % 60);
-            const hours = Math.floor(Math.abs(diff / 1000 / 3600) % 24);
-            const days = Math.floor(Math.abs(diff / 1000 / 3600 / 24));
-            const months = Math.floor(days / 30); // Approximation
-            const years = Math.floor(months / 12); // Approximation
-
-            // Update the display values
-            updateDisplay(years, months % 12, days % 30, hours, minutes, seconds);
-
-            // Check for countdown completion for future dates
-            if (isFuture && diff <= 0) {
-                // Just keep counting from the past without changing the label
-                startDate.setSeconds(startDate.getSeconds() + 1); // Increment the date
-            }
-        }
-
-        function updateDisplay(years, months, days, hours, minutes, seconds) {
-            document.getElementById('years').textContent = String(years).padStart(2, '0');
-            document.getElementById('months').textContent = String(months).padStart(2, '0');
-            document.getElementById('days').textContent = String(days).padStart(2, '0');
-            document.getElementById('hours').textContent = String(hours).padStart(2, '0');
-            document.getElementById('minutes').textContent = String(minutes).padStart(2, '0');
-            document.getElementById('seconds').textContent = String(seconds).padStart(2, '0');
-        }
-
-        function selectValue(input) {
-            input.select();
-        }
-
-        function toggleInputSection() {
-            const inputSection = document.getElementById('inputSection');
-            inputSection.classList.toggle('collapsed');
-            const collapsed = inputSection.classList.contains('collapsed');
-            if (collapsed) {
-                inputSection.style.display = 'none'; // Hide completely
-            } else {
-                inputSection.style.display = 'block'; // Show again
-            }
-            const toggleButton = document.getElementById('toggleButton');
-            toggleButton.innerHTML = collapsed ? '' : '&#9660;'; // Change arrow direction
-            // The section is hidden while collapsed, so the expanded state
-            // has to follow it.
-            toggleButton.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-        }
-
-        let lastValid = {
-            year: 2024,
-            month: 10,
-            day: 2,
-            hour: 14,
-            minute: 45,
-            second: 0,
-        };
-
-    </script>
-
-        </div>
     <footer class="site-frame-foot">
     <div class="sf-foot-inner">
         <span class="sf-foot-brand">Aravinth <span>Earth</span></span>
@@ -404,6 +251,223 @@
         </nav>
     </div>
 </footer>
+
+<script>
+(function () {
+    'use strict';
+
+    const STORAGE_KEY = 'countdown.target';
+
+    const targetInput = document.getElementById('target');
+    const summaryEl = document.getElementById('target-summary');
+    const statusEl = document.getElementById('status');
+    const modeEl = document.getElementById('mode');
+    const daysEl = document.getElementById('days');
+    const hoursEl = document.getElementById('hours');
+    const minutesEl = document.getElementById('minutes');
+    const secondsEl = document.getElementById('seconds');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    let state = 'idle'; // idle | running | paused | finished
+    let target = null; // Date
+    let timerId = null;
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
+    function toInputValue(d) {
+        const y = d.getFullYear();
+        const m = pad2(d.getMonth() + 1);
+        const day = pad2(d.getDate());
+        const h = pad2(d.getHours());
+        const min = pad2(d.getMinutes());
+        const s = pad2(d.getSeconds());
+        return y + '-' + m + '-' + day + 'T' + h + ':' + min + ':' + s;
+    }
+
+    function parseInput(value) {
+        if (!value) return null;
+        const d = new Date(value);
+        return isNaN(d.getTime()) ? null : d;
+    }
+
+    function formatLocal(d) {
+        try {
+            return new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeStyle: 'medium' }).format(d);
+        } catch (e) {
+            return d.toString();
+        }
+    }
+
+    function setState(next) {
+        state = next;
+        statusEl.textContent = next.charAt(0).toUpperCase() + next.slice(1);
+        updateButtons();
+        targetInput.disabled = (state === 'running');
+    }
+
+    function updateButtons() {
+        const hasTarget = !!target;
+        startBtn.disabled = !(hasTarget && state === 'idle');
+        pauseBtn.disabled = !(state === 'running' || state === 'paused');
+        pauseBtn.textContent = (state === 'paused') ? 'Resume' : 'Pause';
+        resetBtn.disabled = false;
+        clearBtn.disabled = false;
+    }
+
+    function updateSummary() {
+        if (!target) {
+            summaryEl.textContent = 'No target set.';
+        } else {
+            summaryEl.textContent = 'Target: ' + formatLocal(target);
+        }
+    }
+
+    function saveTarget() {
+        if (target && targetInput.value) {
+            localStorage.setItem(STORAGE_KEY, targetInput.value);
+        } else {
+            localStorage.removeItem(STORAGE_KEY);
+        }
+    }
+
+    function renderEmpty() {
+        daysEl.textContent = '00';
+        hoursEl.textContent = '00';
+        minutesEl.textContent = '00';
+        secondsEl.textContent = '00';
+        modeEl.textContent = 'No target';
+    }
+
+    function renderTime() {
+        if (!target) { renderEmpty(); return; }
+        const now = Date.now();
+        const diff = target.getTime() - now;
+        const finished = diff <= 0;
+        const ms = finished ? (now - target.getTime()) : diff;
+        const totalSeconds = Math.floor(ms / 1000);
+        const days = Math.floor(totalSeconds / 86400);
+        const hours = Math.floor((totalSeconds % 86400) / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+        daysEl.textContent = pad2(days);
+        hoursEl.textContent = pad2(hours);
+        minutesEl.textContent = pad2(minutes);
+        secondsEl.textContent = pad2(seconds);
+        if (state === 'finished') {
+            modeEl.textContent = 'Time since target';
+        } else if (finished) {
+            modeEl.textContent = 'Finished';
+        } else {
+            modeEl.textContent = 'Time to target';
+        }
+    }
+
+    function stopTicking() {
+        if (timerId) { clearInterval(timerId); timerId = null; }
+    }
+
+    function startTicking() {
+        stopTicking();
+        timerId = setInterval(tick, 1000);
+        tick();
+    }
+
+    function tick() {
+        if (!target) { renderEmpty(); return; }
+        if (state === 'running' && Date.now() >= target.getTime()) {
+            setState('finished');
+        }
+        renderTime();
+    }
+
+    function onTargetChange() {
+        const parsed = parseInput(targetInput.value);
+        target = parsed;
+        updateSummary();
+        saveTarget();
+        stopTicking();
+        if (state !== 'idle') {
+            setState('idle');
+        } else {
+            updateButtons();
+            targetInput.disabled = false;
+        }
+        renderTime();
+    }
+
+    targetInput.addEventListener('input', onTargetChange);
+    targetInput.addEventListener('change', onTargetChange);
+
+    startBtn.addEventListener('click', function () {
+        if (!target || state !== 'idle') return;
+        setState('running');
+        startTicking();
+    });
+
+    pauseBtn.addEventListener('click', function () {
+        if (state === 'running') {
+            setState('paused');
+            stopTicking();
+            renderTime();
+        } else if (state === 'paused') {
+            if (target && Date.now() >= target.getTime()) {
+                setState('finished');
+                startTicking();
+            } else {
+                setState('running');
+                startTicking();
+            }
+        }
+    });
+
+    resetBtn.addEventListener('click', function () {
+        stopTicking();
+        const d = new Date(Date.now() + 3600000);
+        targetInput.value = toInputValue(d);
+        target = d;
+        updateSummary();
+        saveTarget();
+        setState('idle');
+        renderTime();
+    });
+
+    clearBtn.addEventListener('click', function () {
+        stopTicking();
+        targetInput.value = '';
+        target = null;
+        updateSummary();
+        localStorage.removeItem(STORAGE_KEY);
+        setState('idle');
+        renderEmpty();
+    });
+
+    // Init
+    (function init() {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+            const parsed = parseInput(stored);
+            if (parsed) {
+                targetInput.value = stored;
+                target = parsed;
+            } else {
+                localStorage.removeItem(STORAGE_KEY);
+            }
+        }
+        if (!target) {
+            const d = new Date(Date.now() + 3600000);
+            targetInput.value = toInputValue(d);
+            target = d;
+        }
+        updateSummary();
+        setState('idle');
+        renderTime();
+    })();
+
+})();
+</script>
 
 <script src="/assets/shell.js" defer></script>
 </body>
