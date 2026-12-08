@@ -32,7 +32,9 @@ body {
     background-color: var(--pl-bg-primary);
     color: var(--pl-text-primary);
     font-family: var(--pl-font);
-    padding: 10px;
+    /* The shared site frame owns the outer spacing: the header must sit
+       flush with the viewport edges, so the body carries no padding. */
+    padding: 0;
     min-height: 100vh;
     line-height: 1.5;
 }
@@ -40,7 +42,7 @@ body {
 .container {
     width: 98%;
     max-width: 1400px;
-    margin: 0 auto;
+    margin: 16px auto;
     padding: 15px;
     background: var(--pl-bg-secondary);
     border-radius: var(--pl-radius-lg);
@@ -362,7 +364,8 @@ th:hover .header-actions {
 /* Status Indicator */
 .status-indicator {
     position: fixed;
-    bottom: 20px;
+    /* Sit above the shared fixed footer rather than over it. */
+    bottom: calc(var(--footer-h, 4rem) + 12px);
     right: 20px;
     padding: 8px 16px;
     border-radius: var(--pl-radius);
@@ -521,25 +524,11 @@ tr.drag-over {
     border-top: 2px solid var(--pl-accent);
 }
 
-/* Footer */
-.footer {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    text-align: center;
-    padding: 10px;
-    background: linear-gradient(to top, var(--pl-bg-primary), transparent);
-}
-
 /* Responsive */
 @media screen and (max-width: 840px) {
-    body {
-        padding: 5px;
-    }
-    
     .container {
-        width: 100%;
+        width: calc(100% - 10px);
+        margin: 8px auto;
         padding: 10px 5px;
         border-radius: var(--pl-radius);
     }
