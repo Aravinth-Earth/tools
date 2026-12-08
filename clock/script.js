@@ -251,7 +251,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (prefs.date) {
             var text = dateFormatter.format(now);
             els.dateLine.textContent = text;
-            els.dateLine.lang = TAMIL.test(text) ? 'ta' : '';
+            if (TAMIL.test(text)) els.dateLine.lang = 'ta';
+            else els.dateLine.removeAttribute('lang');
         }
     }
 
