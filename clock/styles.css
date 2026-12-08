@@ -384,7 +384,7 @@ body[data-ambient="light"] .wallpaper {
 .toolbar {
   position: fixed;
   left: 50%;
-  bottom: 3.1rem;
+  bottom: calc(var(--footer-h, 4rem) + 0.35rem);
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -643,25 +643,11 @@ input {
   color: var(--text-secondary, #8b949e);
 }
 
-/* --- Footer -------------------------------------------------------------- */
-footer {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 2;
-  padding: 0.55rem 1rem;
-  text-align: center;
-  font-size: 0.82rem;
-}
-footer a {
-  color: color-mix(in srgb, var(--stage-ink) 62%, var(--stage-accent));
-  text-decoration: none;
-}
-footer a:hover { text-decoration: underline; }
+/* The shared shell footer is in flow; the clock toolbar sits above it. */
 
 /* --- Fullscreen / kiosk -------------------------------------------------- */
-body.fullscreen footer { display: none; }
+body.fullscreen footer.site-frame-foot { display: none; }
+body.fullscreen.tool-page { padding-bottom: 0; }
 body.fullscreen .toolbar {
   bottom: 1.25rem;
   opacity: 0.28;
