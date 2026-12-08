@@ -7,6 +7,7 @@ Small, offline, single-page utilities. Target: **https://tools.332321.xyz**
 ```
 /
 ├─ index.html                tools index
+├─ tools.json                tool identity source (icon, hue, favicon)
 ├─ calculator/index.html     first seed tool
 ├─ reverse-planning/         timeline planner
 ├─ clock/                    digital clock
@@ -24,8 +25,15 @@ Small, offline, single-page utilities. Target: **https://tools.332321.xyz**
 ├─ teach-me/                 ask a free AI chat to teach you something
 ├─ simon-game/               the memory sequence game
 ├─ privacy/index.html        shared privacy note
-└─ assets/                   tokens, base, themes, a11y, shell, tool icons
+└─ assets/                   tokens, base, themes, a11y, shell, tool icons, favicons
 ```
+
+## Tool identity
+
+`tools.json` is the source for each tool's icon, hue and favicon. Run
+`npm install` once, then `npm run identity` after changing it. The generated
+favicons and `assets/tool-tokens.css` are committed; the site itself has no
+build step. `npm run identity:check` and `npm run check` run in CI.
 
 ## Run locally
 

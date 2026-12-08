@@ -84,13 +84,33 @@ body.has-site-frame {
     white-space: nowrap;
 }
 .sf-tool .tool-icon {
-    width: 1rem;
-    height: 1rem;
+    width: 1.35rem;
+    height: 1.35rem;
+    padding: 0.2rem;
     flex: none;
-    color: var(--accent, #c9a24a);
+    color: var(--tool-ink, #0a0c10);
+    background: var(--tool-tile, hsl(var(--tool-hue, 210) 72% 54%));
+    border: 1px solid hsl(var(--tool-hue, 210) 50% 30% / 0.45);
+    border-radius: 5px;
 }
 .site-frame .sf-tool {
     padding-left: 0.85rem;
+}
+
+.tool-badge {
+    display: inline-grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: none;
+    color: var(--tool-ink, #0a0c10);
+    background: var(--tool-tile, hsl(var(--tool-hue, 210) 72% 54%));
+    border: 1px solid hsl(var(--tool-hue, 210) 50% 30% / 0.45);
+    border-radius: 9px;
+}
+.tool-badge .tool-icon {
+    width: 1.6rem;
+    height: 1.6rem;
 }
 
 .sf-inner nav {

@@ -48,6 +48,21 @@ body {
     overflow-x: auto;
 }
 
+/* Tool identity */
+.planner-head {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin: 0 0 14px;
+}
+.planner-title {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--pl-text-secondary);
+}
+
 /* Controls Bar */
 .controls {
     display: flex;
