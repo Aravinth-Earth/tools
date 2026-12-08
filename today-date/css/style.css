@@ -29,7 +29,7 @@ body {
 }
 
 /* === Container === */
-.container {
+.wrap {
     width: min(90vw, 480px);
     margin: 0 auto;
     padding: clamp(1rem, 3vw, 2rem) clamp(0.75rem, 3vw, 1.5rem);
@@ -370,14 +370,14 @@ body {
 
 /* === TABLET (481px – 768px) === */
 @media (min-width: 481px) {
-    .container {
+    .wrap {
         width: min(85vw, 560px);
     }
 }
 
 /* === DESKTOP (769px+) === */
 @media (min-width: 769px) {
-    .container {
+    .wrap {
         width: min(80vw, 720px);
     }
 
@@ -396,7 +396,7 @@ body {
 
 /* === LARGE DESKTOP (1200px+) === */
 @media (min-width: 1200px) {
-    .container {
+    .wrap {
         width: min(75vw, 860px);
     }
 

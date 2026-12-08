@@ -26,15 +26,15 @@
   main { flex: 1 0 auto; }
   .wrap { width: min(1100px, 100% - 2.5rem); margin: 0 auto; }
   .hero { padding: clamp(2.5rem, 6vw, 4.5rem) 0 2rem; }
-  .kicker { margin: 0 0 .9rem; font-family: var(--font-mono); font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); }
+  .eyebrow { margin: 0 0 .9rem; font-family: var(--font-mono); font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); }
   h1 { margin: 0; font-size: clamp(2.2rem, 5vw, 3.6rem); letter-spacing: -.04em; line-height: 1.02; }
   .lede { max-width: 40rem; margin: 1rem 0 0; color: var(--text-secondary); line-height: 1.7; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .9rem; padding: 1.5rem 0 2rem; list-style: none; }
-  .card { display: flex; flex-direction: column; gap: .35rem; padding: 1.1rem 1.2rem; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--bg-elevated); text-decoration: none; }
-  .card:hover { border-color: var(--accent); }
-  .card small { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
-  .card strong { font-size: 1.05rem; color: var(--text-primary); }
-  .card span { font-size: .9rem; color: var(--text-secondary); }
+  .item { display: flex; flex-direction: column; gap: .35rem; padding: 1.1rem 1.2rem; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--bg-elevated); box-shadow: 0 1px 2px var(--shadow-color, transparent); text-decoration: none; }
+  .item:hover { border-color: var(--accent); }
+  .item small { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+  .item strong { font-size: 1.05rem; color: var(--text-primary); }
+  .item span { font-size: .9rem; color: var(--text-secondary); }
   .note { margin: 0 0 2rem; color: var(--text-muted); font-size: .85rem; }
 </style>
 <script>
@@ -64,119 +64,119 @@
 </header>
 <main id="main">
   <section class="wrap hero">
-    <p class="kicker">Tools · one page each</p>
+    <p class="eyebrow">Tools · one page each</p>
     <h1>Small tools. No accounts.</h1>
     <p class="lede">Offline utilities that do one thing and forget you when the tab closes. Sixteen small tools are here; the rest are moving over one at a time.</p>
   </section>
   <section class="wrap" aria-label="All tools">
     <ul class="grid">
       <li>
-        <a class="card" href="/calculator/">
+        <a class="item" href="/calculator/">
           <small>Everyday</small>
           <strong>Calculator</strong>
           <span>Quick arithmetic, nothing else.</span>
         </a>
       </li>
       <li>
-        <a class="card" href="/reverse-planning/">
+        <a class="item" href="/reverse-planning/">
           <small>Everyday</small>
           <strong>Reverse Plan</strong>
           <span>Work backwards from a date.</span>
         </a>
       </li>
       <li>
-        <a class="card" href="/clock/">
+        <a class="item" href="/clock/">
           <small>Everyday</small>
           <strong>Clock</strong>
           <span>A quiet digital clock.</span>
         </a>
       </li>
       <li>
-        <a class="card" href="/countdown/">
+        <a class="item" href="/countdown/">
           <small>Everyday</small>
           <strong>Countdown</strong>
           <span>A countdown to one moment.</span>
         </a>
       </li>
       <li>
-        <a class="card" href="/timestamp/">
+        <a class="item" href="/timestamp/">
           <small>Developer</small>
           <strong>Timestamp</strong>
           <span>14 and 17 digit, one click.</span>
         </a>
       </li>
       <li>
-        <a class="card" href="/today-date/">
+        <a class="item" href="/today-date/">
           <small>Everyday</small>
           <strong>Today's Date</strong>
           <span>English and Tamil calendar.</span>
         </a>
       </li>
       <li>
-        <a class="card" href="/decision-helper/">
+        <a class="item" href="/decision-helper/">
           <small>Everyday</small>
           <strong>Don’t Get Stuck</strong>
           <span>Weigh a stalled decision.</span>
         </a>
       </li>
       <li>
-        <a class="card" href="/password-generator/">
+        <a class="item" href="/password-generator/">
           <small>Security</small>
           <strong>Password Generator</strong>
           <span>Passwords and passphrases, local.</span>
         </a>
       </li>
       <li>
-        <a class="card" href="/random-number/">
+        <a class="item" href="/random-number/">
           <small>Everyday</small>
           <strong>Random Number</strong>
           <span>One number, and dice, honestly.</span>
         </a>
       </li>
       <li>
-        <a class="card" href="/qr-generator/">
+        <a class="item" href="/qr-generator/">
           <small>Everyday</small>
           <strong>QR Code</strong>
           <span>Links, text and contact cards, offline.</span>
         </a>
       </li>
       <li>
-        <a class="card" href="/secret-share/">
+        <a class="item" href="/secret-share/">
           <small>Security</small>
           <strong>Secret Share</strong>
           <span>Encrypt a message here, send it anywhere.</span>
         </a>
       </li>
       <li>
-        <a class="card" href="/splitter-local/">
+        <a class="item" href="/splitter-local/">
           <small>Everyday</small>
           <strong>Splitter Local</strong>
           <span>Split a bill with no account and no server.</span>
         </a>
       </li>
       <li>
-        <a class="card" href="/simon-game/">
+        <a class="item" href="/simon-game/">
           <small>Play</small>
           <strong>Simon</strong>
           <span>Remember the sequence.</span>
         </a>
       </li>
       <li>
-        <a class="card" href="/daily-planner/">
+        <a class="item" href="/daily-planner/">
           <small>Everyday</small>
           <strong>Daily Planner</strong>
           <span>A local task table, kept in your browser.</span>
         </a>
       </li>
       <li>
-        <a class="card" href="/stock-portfolio-split/">
+        <a class="item" href="/stock-portfolio-split/">
           <small>Everyday</small>
           <strong>Stock Portfolio Split</strong>
           <span>Holdings and allocation, split visually.</span>
         </a>
       </li>
       <li>
-        <a class="card" href="/teach-me/">
+        <a class="item" href="/teach-me/">
           <small>Everyday</small>
           <strong>Teach Me</strong>
           <span>Ask a free AI chat to teach you something new.</span>
