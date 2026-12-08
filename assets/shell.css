@@ -66,7 +66,8 @@ body.tool-page .sf-foot-inner {
 }
 @media (max-width: 560px) {
     body.tool-page {
-        --footer-h: 4.6rem;
+        /* The footer wraps to brand + nav on phones. */
+        --footer-h: 6.75rem;
     }
 }
 
