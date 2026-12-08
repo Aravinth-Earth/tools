@@ -34,37 +34,6 @@
     <link rel="canonical" href="https://tools.332321.xyz/daily-planner/" />
     <meta property="og:url" content="https://tools.332321.xyz/daily-planner/" />
     <meta property="og:site_name" content="Aravinth Earth" />
-<style>
-        :root {
-            --pl-bg-primary: var(--bg-primary);
-            --pl-bg-secondary: var(--bg-secondary);
-            --pl-bg-tertiary: var(--bg-elevated);
-            --pl-text-primary: var(--text-primary);
-            --pl-text-secondary: var(--text-secondary);
-            --pl-accent: var(--accent);
-            --pl-accent-hover: var(--accent-hover);
-            --pl-border-color: var(--border-strong);
-            --pl-border-hover: var(--border-strong);
-        }
-
-        .controls button {
-            background: var(--pl-bg-tertiary);
-        }
-
-        .controls button:hover {
-            background: var(--pl-bg-hover);
-        }
-
-        .filter-row th {
-            background: var(--pl-bg-tertiary);
-        }
-
-        /* The shared .about-btn rule sets a large font; the .btn primitive
-           should win so the trigger matches the rest of the site shell. */
-        .about-btn {
-            font-size: var(--font-size-base, 0.9rem);
-        }
-    </style>
 <script>
             /* site-theme:applies-before-paint */
             (function () {
@@ -107,46 +76,60 @@
         </nav>
     </div>
 </header>
-<!-- The planner has no visible title, so the page heading is kept for
-     screen readers only. -->
-<div class="container" id="main-content" role="main" tabindex="-1">
-<h1 class="visually-hidden">Local Planner</h1>
-<div class="planner-head">
-<span class="tool-badge"><svg class="tool-icon" aria-hidden="true"><use href="/assets/tool-icons.svg#i-daily-planner"></use></svg></span>
-<span class="planner-title">Daily Planner</span>
-</div>
-<div class="controls">
-<button id="add-row-btn">
-<span class="icon-symbol icon-add"></span> Add Row
-            </button>
-<button id="add-column-btn">
-<span class="icon-symbol icon-column"></span> Add Column
-            </button>
-<button id="clear-filters-btn">
-<span class="icon-symbol icon-filter"></span> Clear Filters
-            </button>
-<button id="clear-table-btn">
-<span class="icon-symbol icon-clear"></span> Clear Table
-            </button>
-<button id="export-btn">
-<span class="icon-symbol icon-save"></span> Export
-            </button>
-<button id="import-btn">
-<span class="icon-symbol icon-load"></span> Import
-            </button>
-<input type="file" id="import-input" accept=".json" style="display:none" aria-label="Import a table file">
-</div>
-<div class="table-wrapper">
-<table id="dynamicTable">
-<thead>
-<!-- Header and filter rows will be rendered by JavaScript -->
-</thead>
-<tbody>
-<!-- Rows will be rendered by JavaScript -->
-</tbody>
-</table>
-</div>
-</div>
+
+<main class="container planner-workspace" id="main-content" role="main" tabindex="-1">
+  <header class="planner-page-head">
+    <p class="planner-eyebrow">Local workspace</p>
+    <h1 class="planner-page-title">Daily Planner</h1>
+    <p class="planner-subtitle">Plan tasks, track details, and keep your day in a table that stays on this device.</p>
+  </header>
+
+  <section class="planner-card" aria-label="Planner workspace">
+    <div class="planner-toolbar">
+      <div class="controls planner-controls-primary" aria-label="Primary actions">
+        <button id="add-row-btn" type="button" class="planner-btn planner-btn-primary">
+          <span class="icon-symbol icon-add" aria-hidden="true"></span><span>Add Row</span>
+        </button>
+        <button id="add-column-btn" type="button" class="planner-btn planner-btn-primary">
+          <span class="icon-symbol icon-column" aria-hidden="true"></span><span>Add Column</span>
+        </button>
+      </div>
+      <div class="controls planner-controls-secondary" aria-label="Table actions">
+        <button id="clear-filters-btn" type="button" class="planner-btn planner-btn-secondary">
+          <span class="icon-symbol icon-filter" aria-hidden="true"></span><span>Clear Filters</span>
+        </button>
+        <button id="clear-table-btn" type="button" class="planner-btn planner-btn-secondary planner-btn-danger">
+          <span class="icon-symbol icon-clear" aria-hidden="true"></span><span>Clear Table</span>
+        </button>
+        <button id="export-btn" type="button" class="planner-btn planner-btn-secondary">
+          <span class="icon-symbol icon-save" aria-hidden="true"></span><span>Export</span>
+        </button>
+        <button id="import-btn" type="button" class="planner-btn planner-btn-secondary">
+          <span class="icon-symbol icon-load" aria-hidden="true"></span><span>Import</span>
+        </button>
+        <input type="file" id="import-input" accept=".json" style="display:none" aria-label="Import a table file">
+      </div>
+    </div>
+
+    <div class="table-shell">
+      <div class="table-meta" aria-hidden="true">
+        <span class="table-meta-label">Your plan</span>
+        <span class="table-meta-hint">Scroll sideways on small screens</span>
+      </div>
+      <div class="table-wrapper">
+        <table id="dynamicTable">
+          <thead>
+            <!-- Header and filter rows will be rendered by JavaScript -->
+          </thead>
+          <tbody>
+            <!-- Rows will be rendered by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
 <footer class="site-frame-foot">
     <div class="sf-foot-inner">
         <span class="sf-foot-brand">Aravinth <span>Earth</span></span>
