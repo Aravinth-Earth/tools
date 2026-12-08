@@ -24,9 +24,50 @@ header.site-frame {
 }
 
 body.has-site-frame {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding-top: 0;
     background: var(--bg-primary, #0b0a08);
     color: var(--text-primary, #efe8d9);
     font-family: var(--font-sans, system-ui, sans-serif);
+}
+body.has-site-frame > header.site-frame {
+    flex: 0 0 auto;
+}
+body.has-site-frame > main,
+body.has-site-frame > .app,
+body.has-site-frame > .container,
+body.has-site-frame > .wrap,
+body.has-site-frame > #main-content {
+    flex: 1 0 auto;
+    min-height: 0;
+}
+
+/* Tool pages keep the bottom bar visible while the tool scrolls. */
+body.tool-page {
+    --footer-h: 4rem;
+    padding-bottom: var(--footer-h);
+}
+body.tool-page footer.site-frame-foot {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 850;
+    margin-top: 0;
+    padding-top: 0;
+}
+body.tool-page .sf-foot-inner {
+    min-height: var(--footer-h);
+    padding-top: 0.45rem;
+    padding-bottom: 0.55rem;
+}
+@media (max-width: 560px) {
+    body.tool-page {
+        --footer-h: 4.6rem;
+    }
 }
 
 .site-frame {
@@ -168,9 +209,9 @@ body.has-site-frame .theme-switcher {
     display: none !important;
 }
 
-/* The clock's app fills the viewport; take the bar's height out of it. */
+/* The shell owns the viewport height; tools grow between header and footer. */
 body.has-site-frame .app {
-    min-height: calc(100svh - 3.1rem);
+    min-height: 0;
 }
 
 .tool-notes {
@@ -187,6 +228,7 @@ footer.site-frame-foot {
     display: block;
     width: 100%;
     max-width: none;
+    flex: 0 0 auto;
     margin-top: auto;
     padding-top: 2.5rem;
     border-radius: 0;

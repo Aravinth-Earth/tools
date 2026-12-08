@@ -180,15 +180,31 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     
     // Download QR code as PNG
+    function quietZoneMargin(size) {
+        const modules = qrCodeInstance && qrCodeInstance._oQRCode
+            ? qrCodeInstance._oQRCode.getModuleCount()
+            : 0;
+        return modules ? Math.max(16, Math.round((size / modules) * 4)) : 16;
+    }
+
     downloadPngBtn.addEventListener('click', () => {
         if (!qrCodeInstance) return;
         
         const canvas = qrContainer.querySelector('canvas');
         if (canvas) {
+            const margin = quietZoneMargin(canvas.width);
+            const output = document.createElement('canvas');
+            output.width = canvas.width + margin * 2;
+            output.height = canvas.height + margin * 2;
+            const ctx = output.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, output.width, output.height);
+            ctx.drawImage(canvas, margin, margin);
+
             const activeTabId = document.querySelector('.tab-btn.active').getAttribute('data-tab');
             const link = document.createElement('a');
             link.download = `qrcode-${activeTabId}-${new Date().getTime()}.png`;
-            link.href = canvas.toDataURL('image/png');
+            link.href = output.toDataURL('image/png');
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -453,11 +469,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const size = canvas.width;
         
         // Create SVG element
+        const margin = quietZoneMargin(size);
+        const total = size + margin * 2;
         const svgNS = 'http://www.w3.org/2000/svg';
         const svg = document.createElementNS(svgNS, 'svg');
-        svg.setAttribute('width', size);
-        svg.setAttribute('height', size);
-        svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+        svg.setAttribute('width', total);
+        svg.setAttribute('height', total);
+        svg.setAttribute('viewBox', `0 0 ${total} ${total}`);
         svg.setAttribute('xmlns', svgNS);
         
         // Get QR code data
@@ -467,8 +485,16 @@ document.addEventListener('DOMContentLoaded', () => {
         // QR code module size
         const moduleSize = size / qrCodeInstance._htOption.width;
         
-        // Add background
+        // White quiet zone, then the QR background and modules inside it.
+        const quiet = document.createElementNS(svgNS, 'rect');
+        quiet.setAttribute('width', total);
+        quiet.setAttribute('height', total);
+        quiet.setAttribute('fill', '#ffffff');
+        svg.appendChild(quiet);
+
         const rect = document.createElementNS(svgNS, 'rect');
+        rect.setAttribute('x', margin);
+        rect.setAttribute('y', margin);
         rect.setAttribute('width', size);
         rect.setAttribute('height', size);
         rect.setAttribute('fill', qrBgColor.value);
@@ -486,8 +512,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 // If pixel is dark (not white)
                 if (r < 128 && g < 128 && b < 128) {
                     const module = document.createElementNS(svgNS, 'rect');
-                    module.setAttribute('x', x);
-                    module.setAttribute('y', y);
+                    module.setAttribute('x', x + margin);
+                    module.setAttribute('y', y + margin);
                     module.setAttribute('width', moduleSize);
                     module.setAttribute('height', moduleSize);
                     module.setAttribute('fill', qrColor.value);
