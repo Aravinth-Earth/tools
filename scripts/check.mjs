@@ -5,6 +5,10 @@ const root = process.cwd();
 const problems = [];
 const pages = [];
 
+const spritePath = path.join(root, 'assets', 'tool-icons.svg');
+const sprite = fs.existsSync(spritePath) ? fs.readFileSync(spritePath, 'utf8') : '';
+if (!sprite) problems.push('missing assets/tool-icons.svg');
+
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (e.name.startsWith('.') || e.name === 'node_modules') continue;
@@ -85,6 +89,9 @@ for (const file of walk(root)) {
   }
   if (/<script[^>]+(?:goatcounter|posthog|plausible|gtag|analytics)/i.test(html)) {
     problems.push(`${page}: analytics script found`);
+  }
+  for (const m of html.matchAll(/<use\b[^>]*href="\/assets\/tool-icons\.svg#([^"]+)"/gi)) {
+    if (!sprite.includes(`id="${m[1]}"`)) problems.push(`${page}: missing icon symbol ${m[1]}`);
   }
 }
 

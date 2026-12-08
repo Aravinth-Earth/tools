@@ -71,6 +71,9 @@ body.has-site-frame {
 }
 
 .sf-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
     font-family: var(--font-mono, ui-monospace, monospace);
     font-size: 0.66rem;
     letter-spacing: 0.12em;
@@ -79,6 +82,15 @@ body.has-site-frame {
     padding-left: 0.85rem;
     border-left: 1px solid var(--border-strong, #403a2d);
     white-space: nowrap;
+}
+.sf-tool .tool-icon {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    color: var(--accent, #c9a24a);
+}
+.site-frame .sf-tool {
+    padding-left: 0.85rem;
 }
 
 .sf-inner nav {
