@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="current">
+<html lang="en" data-theme="current" data-tool="daily-planner">
 <head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Local Planner — Daily Task Manager</title>
@@ -19,7 +19,17 @@
     <link rel="stylesheet" href="/assets/a11y.css">
     <link rel="stylesheet" href="/assets/themes.css" />
     <link rel="stylesheet" href="/assets/shell.css" />
-    <link rel="icon" type="image/png" href="/assets/favicon.png" />
+    <!-- identity:start -->
+<link rel="stylesheet" href="/assets/tool-tokens.css">
+<link rel="icon" type="image/svg+xml" href="/assets/favicons/daily-planner.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicons/daily-planner-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicons/daily-planner-48.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/favicons/daily-planner-180.png">
+<link rel="mask-icon" href="/assets/favicons/daily-planner-mask.svg" color="#1d35af">
+<meta name="apple-mobile-web-app-title" content="Planner">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3eee3">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0c10">
+<!-- identity:end -->
     <link rel="canonical" href="https://tools.332321.xyz/daily-planner/" />
     <meta property="og:url" content="https://tools.332321.xyz/daily-planner/" />
     <meta property="og:site_name" content="Aravinth" />
@@ -87,6 +97,10 @@
      screen readers only. -->
 <div class="container" id="main-content" role="main" tabindex="-1">
 <h1 class="visually-hidden">Local Planner</h1>
+<div class="planner-head">
+<span class="tool-badge"><svg class="tool-icon" aria-hidden="true"><use href="/assets/tool-icons.svg#i-daily-planner"></use></svg></span>
+<span class="planner-title">Daily Planner</span>
+</div>
 <div class="controls">
 <button id="add-row-btn">
 <span class="icon-symbol icon-add"></span> Add Row

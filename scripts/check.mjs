@@ -9,6 +9,16 @@ const spritePath = path.join(root, 'assets', 'tool-icons.svg');
 const sprite = fs.existsSync(spritePath) ? fs.readFileSync(spritePath, 'utf8') : '';
 if (!sprite) problems.push('missing assets/tool-icons.svg');
 
+const manifestPath = path.join(root, 'tools.json');
+const manifest = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, 'utf8')) : null;
+if (!manifest) problems.push('missing tools.json');
+
+function pngSize(file) {
+  const buf = fs.readFileSync(file);
+  if (buf.toString('ascii', 1, 4) !== 'PNG') return null;
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (e.name.startsWith('.') || e.name === 'node_modules') continue;
@@ -96,6 +106,57 @@ for (const file of walk(root)) {
 }
 
 if (!fs.existsSync(path.join(root, 'index.html'))) problems.push('missing root index.html');
+
+if (manifest) {
+  const favDir = path.join(root, 'assets', 'favicons');
+  const tokensPath = path.join(root, 'assets', 'tool-tokens.css');
+  const tokens = fs.existsSync(tokensPath) ? fs.readFileSync(tokensPath, 'utf8') : '';
+  if (!tokens) problems.push('missing assets/tool-tokens.css');
+
+  const entries = [
+    { slug: 'tools', page: 'index.html' },
+    { slug: 'tools', page: 'privacy/index.html' },
+    ...manifest.tools.map((tool) => ({ slug: tool.slug, page: `${tool.slug}/index.html`, tool })),
+  ];
+
+  for (const entry of entries) {
+    const pagePath = path.join(root, entry.page);
+    if (!fs.existsSync(pagePath)) {
+      problems.push(`identity: missing page ${entry.page}`);
+      continue;
+    }
+    const html = fs.readFileSync(pagePath, 'utf8');
+    if (!html.includes(`/assets/favicons/${entry.slug}.svg`)) {
+      problems.push(`${entry.page}: missing ${entry.slug} favicon block`);
+    }
+    if (!html.includes('/assets/tool-tokens.css')) {
+      problems.push(`${entry.page}: missing tool tokens`);
+    }
+    if (!html.includes('name="apple-mobile-web-app-title"')) {
+      problems.push(`${entry.page}: missing apple mobile title`);
+    }
+    if (entry.tool && !new RegExp(`data-tool="${entry.slug}"`).test(html)) {
+      problems.push(`${entry.page}: missing data-tool="${entry.slug}"`);
+    }
+    if (entry.tool && !tokens.includes(`[data-tool="${entry.slug}"]`)) {
+      problems.push(`tool-tokens.css: missing ${entry.slug}`);
+    }
+
+    for (const suffix of ['.svg', '-32.png', '-48.png', '-180.png', '-mask.svg']) {
+      const file = path.join(favDir, `${entry.slug}${suffix}`);
+      if (!fs.existsSync(file)) problems.push(`${entry.page}: missing assets/favicons/${entry.slug}${suffix}`);
+    }
+    for (const [suffix, expected] of [['-32.png', 32], ['-48.png', 48], ['-180.png', 180]]) {
+      const file = path.join(favDir, `${entry.slug}${suffix}`);
+      if (!fs.existsSync(file)) continue;
+      const size = pngSize(file);
+      if (!size) problems.push(`${entry.page}: ${suffix} is not a PNG`);
+      else if (size.width !== expected || size.height !== expected) {
+        problems.push(`${entry.page}: ${suffix} is ${size.width}x${size.height}, expected ${expected}x${expected}`);
+      }
+    }
+  }
+}
 
 if (problems.length) {
   console.error(`${problems.length} problem(s):`);

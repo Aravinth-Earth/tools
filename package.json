@@ -1,0 +1,13 @@
+{
+  "name": "tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "identity": "node scripts/generate-identity.mjs",
+    "identity:check": "node scripts/generate-identity.mjs --check",
+    "check": "node scripts/check.mjs"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}

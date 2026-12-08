@@ -1,0 +1,172 @@
+{
+  "site": {
+    "slug": "tools",
+    "name": "Tools",
+    "shortName": "Tools",
+    "icon": "tools",
+    "hue": 210,
+    "ink": "#0a0c10"
+  },
+  "tools": [
+    {
+      "slug": "calculator",
+      "name": "Calculator",
+      "shortName": "Calculator",
+      "category": "Everyday",
+      "description": "Quick arithmetic, nothing else.",
+      "icon": "calculator",
+      "hue": 210,
+      "ink": "#0a0c10"
+    },
+    {
+      "slug": "reverse-planning",
+      "name": "Reverse Plan",
+      "shortName": "Reverse Plan",
+      "category": "Everyday",
+      "description": "Work backwards from a date.",
+      "icon": "reverse-planning",
+      "hue": 265,
+      "ink": "#ffffff"
+    },
+    {
+      "slug": "clock",
+      "name": "Clock",
+      "shortName": "Clock",
+      "category": "Everyday",
+      "description": "A quiet digital clock.",
+      "icon": "clock",
+      "hue": 175,
+      "ink": "#0a0c10"
+    },
+    {
+      "slug": "countdown",
+      "name": "Countdown",
+      "shortName": "Countdown",
+      "category": "Everyday",
+      "description": "A countdown to one moment.",
+      "icon": "countdown",
+      "hue": 25,
+      "ink": "#0a0c10"
+    },
+    {
+      "slug": "timestamp",
+      "name": "Timestamp",
+      "shortName": "Timestamp",
+      "category": "Developer",
+      "description": "14 and 17 digit, one click.",
+      "icon": "timestamp",
+      "hue": 285,
+      "ink": "#ffffff"
+    },
+    {
+      "slug": "today-date",
+      "name": "Today's Date",
+      "shortName": "Today",
+      "category": "Everyday",
+      "description": "English and Tamil calendar.",
+      "icon": "today-date",
+      "hue": 145,
+      "ink": "#0a0c10"
+    },
+    {
+      "slug": "decision-helper",
+      "name": "Don’t Get Stuck",
+      "shortName": "Decide",
+      "category": "Everyday",
+      "description": "Weigh a stalled decision.",
+      "icon": "decision-helper",
+      "hue": 45,
+      "ink": "#0a0c10"
+    },
+    {
+      "slug": "password-generator",
+      "name": "Password Generator",
+      "shortName": "Passwords",
+      "category": "Security",
+      "description": "Passwords and passphrases, local.",
+      "icon": "password-generator",
+      "hue": 350,
+      "ink": "#ffffff"
+    },
+    {
+      "slug": "random-number",
+      "name": "Random Number",
+      "shortName": "Random",
+      "category": "Everyday",
+      "description": "One number, and dice, honestly.",
+      "icon": "random-number",
+      "hue": 320,
+      "ink": "#ffffff"
+    },
+    {
+      "slug": "qr-generator",
+      "name": "QR Code",
+      "shortName": "QR Code",
+      "category": "Everyday",
+      "description": "Links, text and contact cards, offline.",
+      "icon": "qr-generator",
+      "hue": 195,
+      "ink": "#0a0c10"
+    },
+    {
+      "slug": "secret-share",
+      "name": "Secret Share",
+      "shortName": "Secret",
+      "category": "Security",
+      "description": "Encrypt a message here, send it anywhere.",
+      "icon": "secret-share",
+      "hue": 275,
+      "ink": "#ffffff"
+    },
+    {
+      "slug": "splitter-local",
+      "name": "Splitter Local",
+      "shortName": "Splitter",
+      "category": "Everyday",
+      "description": "Split a bill with no account and no server.",
+      "icon": "splitter-local",
+      "hue": 100,
+      "ink": "#0a0c10"
+    },
+    {
+      "slug": "simon-game",
+      "name": "Simon",
+      "shortName": "Simon",
+      "category": "Play",
+      "description": "Remember the sequence.",
+      "icon": "simon-game",
+      "hue": 335,
+      "ink": "#ffffff"
+    },
+    {
+      "slug": "daily-planner",
+      "name": "Daily Planner",
+      "shortName": "Planner",
+      "category": "Everyday",
+      "description": "A local task table, kept in your browser.",
+      "icon": "daily-planner",
+      "hue": 230,
+      "ink": "#ffffff"
+    },
+    {
+      "slug": "stock-portfolio-split",
+      "name": "Stock Portfolio Split",
+      "shortName": "Portfolio",
+      "category": "Everyday",
+      "description": "Holdings and allocation, split visually.",
+      "icon": "stock-portfolio-split",
+      "hue": 15,
+      "ink": "#0a0c10"
+    },
+    {
+      "slug": "teach-me",
+      "name": "Teach Me",
+      "shortName": "Teach Me",
+      "category": "Everyday",
+      "description": "Ask a free AI chat to teach you something new.",
+      "icon": "teach-me",
+      "hue": 75,
+      "ink": "#0a0c10"
+    }
+  ]
+}

@@ -86,11 +86,14 @@ body {
     width: 3rem;
     height: 3rem;
     border-radius: var(--radius-md);
-    background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+    background: var(--tool-tile, hsl(var(--tool-hue, 210) 72% 54%));
+    color: var(--tool-ink, #0a0c10);
     display: grid;
     place-items: center;
-    font-size: 1.5rem;
-    box-shadow: 0 0 20px var(--primary-glow);
+}
+.logo .tool-icon {
+    width: 1.75rem;
+    height: 1.75rem;
 }
 
 .header-text h1 {
