@@ -272,7 +272,8 @@ input[type="color"] {
 
 .offline-notice {
     margin-top: 1rem;
-    color: var(--success-color);
+    /* On the white card in both themes: fixed light-theme green (WCAG 1.4.3). */
+    color: #116329;
     font-size: 0.9rem;
     text-align: center;
 }
@@ -478,7 +479,9 @@ footer .visitor-badge {
 
 .library-status.loaded {
     background-color: rgba(25, 135, 84, 0.1);
-    color: var(--success-color);
+    /* Sits on a 10% green tint over the page, so it follows the theme's
+       success text colour (11.9:1 dark, 5.7:1 light). */
+    color: var(--success-text);
     border-color: var(--success-color);
 }
 

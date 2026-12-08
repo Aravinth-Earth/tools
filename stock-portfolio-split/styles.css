@@ -159,7 +159,7 @@ body {
 .btn-danger {
     background: rgba(239, 68, 68, 0.1);
     border-color: var(--danger);
-    color: #fca5a5;
+    color: var(--danger-text, #fca5a5);
 }
 
 .btn-danger:hover {
@@ -274,10 +274,12 @@ body {
     background: var(--bg-tertiary);
 }
 
-.stat-content h3 {
+.stat-content h3,
+.stat-content .stat-value {
     font-size: 1.75rem;
     font-weight: 700;
     color: var(--text-primary);
+    margin: 0;
 }
 
 .stat-content p {

@@ -143,21 +143,21 @@
 <div class="stat-card total">
 <div class="stat-icon">💰</div>
 <div class="stat-content">
-<h3 id="total-value">₹0</h3>
+<p class="stat-value" id="total-value" role="status" aria-live="polite">₹0</p>
 <p>Total Portfolio Value</p>
 </div>
 </div>
 <div class="stat-card count">
 <div class="stat-icon">📈</div>
 <div class="stat-content">
-<h3 id="holding-count">0</h3>
+<p class="stat-value" id="holding-count">0</p>
 <p>Total Holdings</p>
 </div>
 </div>
 <div class="stat-card avg">
 <div class="stat-icon">📊</div>
 <div class="stat-content">
-<h3 id="avg-allocation">0%</h3>
+<p class="stat-value" id="avg-allocation">0%</p>
 <p>Average Allocation</p>
 </div>
 </div>
@@ -166,7 +166,7 @@
 <section class="portfolio-section">
 <div class="portfolio-table-container">
 <h2>Holdings</h2>
-<div class="table-wrapper">
+<div class="table-wrapper" tabindex="0" role="region" aria-label="Portfolio holdings table">
 <table id="portfolio-table">
 <thead>
 <tr>
@@ -202,11 +202,11 @@
 </section>
 </main>
 <!-- Import/Export Modal -->
-<div id="import-modal" class="modal">
+<div id="import-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
 <div class="modal-content">
 <div class="modal-header">
-<h2>Import Portfolio Data</h2>
-<button class="modal-close" id="close-import-modal">✖️</button>
+<h2 id="import-modal-title">Import Portfolio Data</h2>
+<button class="modal-close" id="close-import-modal" aria-label="Close import dialog">✖️</button>
 </div>
 <div class="modal-body">
 <p>Paste your JSON data below or upload a file:</p>

@@ -95,7 +95,9 @@
         }
         .cd-actions button.primary {
             background: var(--accent, #c9a24a);
-            color: var(--tool-ink, #0a0c10);
+            /* WCAG 1.4.3: the light theme's accent is a dark brown, so the
+               button needs the theme's contrast colour, not the tool ink. */
+            color: var(--accent-contrast, var(--tool-ink, #0a0c10));
             border-color: var(--accent, #c9a24a);
         }
         .cd-status-row {
@@ -322,7 +324,13 @@
         if (!target) {
             summaryEl.textContent = 'No target set.';
         } else {
-            summaryEl.textContent = 'Target: ' + formatLocal(target);
+            var when = formatLocal(target);
+            summaryEl.textContent = 'Target: ';
+            var whenEl = document.createElement('span');
+            // Tamil dates inside an English page need their own lang (3.1.2).
+            if (/[\u0B80-\u0BFF]/.test(when)) whenEl.lang = 'ta';
+            whenEl.textContent = when;
+            summaryEl.appendChild(whenEl);
         }
     }
 

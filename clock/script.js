@@ -242,9 +242,17 @@ document.addEventListener('DOMContentLoaded', () => {
         day: 'numeric', month: 'long', year: 'numeric',
     });
 
+    // Tamil script in a date means the element needs its own lang, or a
+    // screen reader reads it with English phonetics (WCAG 3.1.2).
+    var TAMIL = /[\u0B80-\u0BFF]/;
+
     function updateDate(now) {
         els.dateLine.hidden = !prefs.date;
-        if (prefs.date) els.dateLine.textContent = dateFormatter.format(now);
+        if (prefs.date) {
+            var text = dateFormatter.format(now);
+            els.dateLine.textContent = text;
+            els.dateLine.lang = TAMIL.test(text) ? 'ta' : '';
+        }
     }
 
     function updateAccessibleTime(now, d) {
