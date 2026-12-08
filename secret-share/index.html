@@ -52,7 +52,7 @@
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg-primary);color:var(--text-primary);padding:2rem 1rem;min-height:100vh}
-.container{max-width:640px;margin:0 auto}
+.wrap{max-width:640px;margin:0 auto}
 h1{color:var(--accent);margin-bottom:0.3rem}
 .sub{color:var(--text-secondary);font-size:0.9rem;margin-bottom:1.5rem}
 .card{background:var(--bg-elevated);border:1px solid var(--border-strong);border-radius:8px;padding:1.25rem;margin-bottom:1rem}
@@ -94,7 +94,7 @@ textarea{resize:vertical;font-family:monospace}
     </div>
 </header>
 
-<div class="container" id="main-content" tabindex="-1" role="main">
+<div class="wrap" id="main-content" tabindex="-1" role="main">
 <h1>Secret Share</h1>
 <p class="sub">Encrypt messages in your browser. Nothing leaves this device. Uses AES-GCM + PBKDF2 via Web Crypto API.</p>
 

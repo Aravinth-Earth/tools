@@ -25,7 +25,7 @@ p a {
     text-decoration: underline;
 }
 
-.container {
+.wrap {
     max-width: 1200px;
     margin: 0 auto;
     padding: 2rem;
@@ -326,7 +326,7 @@ footer .visitor-badge {
 }
 
 @media (max-width: 600px) {
-    .container {
+    .wrap {
         padding: 1rem;
     }
     
