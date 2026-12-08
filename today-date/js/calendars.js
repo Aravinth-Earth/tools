@@ -62,7 +62,24 @@
        ============================================= */
 
     function getAyanamsa(year) {
-        return 24.0 + (year - 2024) * 0.05;
+        return 24.2203 + (year - 2026) * 0.01397;
+    }
+
+    function civilDay(date) {
+        return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+    }
+
+    function nextBoundary(boundaryDate, monthIdx, ayanamsa) {
+        var target = (((monthIdx + 1) * 30) + ayanamsa) % 360;
+        return Astro.SearchSunLongitude(target, new Date(boundaryDate.getTime() + 86400000), 40);
+    }
+
+    function tamilYearWindow(date) {
+        var startYear = date.getMonth() >= 3 ? date.getFullYear() : date.getFullYear() - 1;
+        var start = Astro.SearchSunLongitude(getAyanamsa(startYear), new Date(startYear, 3, 10), 30);
+        var end = Astro.SearchSunLongitude(getAyanamsa(startYear + 1), new Date(startYear + 1, 3, 10), 30);
+        if (!start || !end) return null;
+        return { start: start.date, end: end.date };
     }
 
     function gregorianToTamil(date) {
@@ -83,8 +100,32 @@
         }
 
         var dayInMonth = 1;
+        var monthLength = 30;
+        var yearProgress = 0;
         if (boundaryDate) {
-            dayInMonth = Math.floor((date - boundaryDate) / 86400000) + 1;
+            // Tamil days begin at sunrise. If the sankranti is after the
+            // morning, the first civil day of the month is the next day.
+            var monthStart = boundaryDate;
+            if (boundaryDate.getHours() >= 6) {
+                monthStart = new Date(boundaryDate.getTime() + 86400000);
+            }
+            dayInMonth = civilDay(date) - civilDay(monthStart) + 1;
+            var next = nextBoundary(boundaryDate, monthIdx, ayanamsa);
+            if (next) {
+                var nextStart = next.date;
+                if (nextStart.getHours() >= 6) {
+                    nextStart = new Date(nextStart.getTime() + 86400000);
+                }
+                monthLength = civilDay(nextStart) - civilDay(monthStart);
+            }
+            dayInMonth = Math.max(1, Math.min(dayInMonth, monthLength));
+        }
+
+        var tamilYear = tamilYearWindow(date);
+        if (tamilYear) {
+            var totalDays = civilDay(tamilYear.end) - civilDay(tamilYear.start);
+            var elapsed = civilDay(date) - civilDay(tamilYear.start);
+            yearProgress = Math.max(0, Math.min(100, Math.round((elapsed / totalDays) * 100)));
         }
 
         var gMonth = date.getMonth();
@@ -98,7 +139,9 @@
             monthEn: TAMIL_MONTHS[monthIdx].en,
             monthTa: TAMIL_MONTHS[monthIdx].ta,
             dayEn: TAMIL_DAYS[date.getDay()].en,
-            dayTa: TAMIL_DAYS[date.getDay()].ta
+            dayTa: TAMIL_DAYS[date.getDay()].ta,
+            monthLength: monthLength,
+            yearProgress: yearProgress
         };
     }
 
@@ -137,25 +180,16 @@
     }
 
     function getGregorianYearProgress(date) {
-        var start = new Date(date.getFullYear(), 0, 0);
-        var dayOfYear = Math.floor((date - start) / 86400000);
-        var totalDays = isLeapYear(date.getFullYear()) ? 366 : 365;
+        var y = date.getFullYear();
+        var start = Date.UTC(y, 0, 1);
+        var today = Date.UTC(y, date.getMonth(), date.getDate());
+        var dayOfYear = Math.floor((today - start) / 86400000) + 1;
+        var totalDays = isLeapYear(y) ? 366 : 365;
         return Math.round((dayOfYear / totalDays) * 100);
     }
 
-    function getTamilMonthProgress(dayInMonth, monthIdx) {
-        var tamilMonthDays = [31, 31, 31, 32, 31, 31, 30, 30, 29, 30, 29, 30];
-        return Math.round((dayInMonth / tamilMonthDays[monthIdx]) * 100);
-    }
-
-    function getTamilYearProgress(dayInMonth, monthIdx) {
-        var tamilMonthDays = [31, 31, 31, 32, 31, 31, 30, 30, 29, 30, 29, 30];
-        var totalDays = 0;
-        for (var i = 0; i < 12; i++) totalDays += tamilMonthDays[i];
-        var daysSoFar = 0;
-        for (var j = 0; j < monthIdx; j++) daysSoFar += tamilMonthDays[j];
-        daysSoFar += dayInMonth;
-        return Math.round((daysSoFar / totalDays) * 100);
+    function getTamilMonthProgress(dayInMonth, monthLength) {
+        return monthLength ? Math.round((dayInMonth / monthLength) * 100) : 0;
     }
 
     /* =============================================
@@ -245,15 +279,15 @@
             els.dayTa.textContent = ta.dayTa + ' (' + ta.dayEn + ')';
             els.monthTa.textContent = ta.monthTa + ' (' + ta.monthEn + ')';
             els.yearTa.textContent = ta.year + ' (' + tamilYearName(ta.year) + ')';
-            els.progressPctMTa.textContent = getTamilMonthProgress(ta.day, ta.month) + '%';
-            els.progressFillMTa.style.width = getTamilMonthProgress(ta.day, ta.month) + '%';
-            els.progressPctYTa.textContent = getTamilYearProgress(ta.day, ta.month) + '%';
-            els.progressFillYTa.style.width = getTamilYearProgress(ta.day, ta.month) + '%';
+            els.progressPctMTa.textContent = getTamilMonthProgress(ta.day, ta.monthLength) + '%';
+            els.progressFillMTa.style.width = getTamilMonthProgress(ta.day, ta.monthLength) + '%';
+            els.progressPctYTa.textContent = ta.yearProgress + '%';
+            els.progressFillYTa.style.width = ta.yearProgress + '%';
         }
     }
 
     function tamilYearName(year) {
-        return TAMIL_YEAR_NAMES[year % 60];
+        return TAMIL_YEAR_NAMES[(((year + 11) % 60) + 60) % 60];
     }
 
     /* =============================================

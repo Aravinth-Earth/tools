@@ -5,22 +5,8 @@
     box-sizing: border-box;
 }
 
-:root {
-    --bg-card: var(--bg-elevated);
-    --text-dim: var(--text-muted);
-    --badge-text: var(--accent-contrast);
-    --accent-en: var(--accent);
-    --accent-ta: var(--accent-alt);
-    --accent-green: var(--success-text);
-    --glass-bg: var(--bg-elevated);
-    --glass-border: var(--border-strong);
-    --shadow-sm: 0 2px 8px var(--shadow-color);
-    --shadow-md: 0 6px 24px var(--shadow-color);
-    --progress-bg: var(--bg-inset);
-}
-
 body {
-    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-sans);
     background: var(--bg-primary);
     color: var(--text-primary);
     min-height: 100vh;
@@ -30,99 +16,73 @@ body {
 
 /* === Container === */
 .wrap {
-    width: min(90vw, 480px);
+    width: min(92vw, 960px);
     margin: 0 auto;
-    padding: clamp(1rem, 3vw, 2rem) clamp(0.75rem, 3vw, 1.5rem);
-    position: relative;
+    padding: clamp(0.5rem, 2vw, 1rem) clamp(1rem, 3vw, 1.5rem) 1.5rem;
     display: flex;
     flex-direction: column;
+    gap: clamp(0.75rem, 2vw, 1.25rem);
 }
 
-/* === Theme Toggle === */
-.theme-toggle {
-    position: absolute;
-    top: clamp(1rem, 3vw, 1.5rem);
-    right: clamp(0.75rem, 3vw, 1.5rem);
-    width: clamp(36px, 8vw, 44px);
-    height: clamp(36px, 8vw, 44px);
-    border-radius: 50%;
-    border: 1px solid var(--glass-border);
-    background: var(--glass-bg);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    cursor: pointer;
-    display: flex;
+/* === Top identity / clock row === */
+.top-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: center;
-    font-size: clamp(1rem, 3vw, 1.25rem);
-    transition: all 0.3s ease;
-    z-index: 10;
-    box-shadow: var(--shadow-sm);
+    gap: 0.5rem 1.5rem;
 }
 
-.theme-toggle:hover {
-    transform: scale(1.08);
-    border-color: var(--accent-ta);
-}
-
-.theme-toggle:active {
-    transform: scale(0.95);
-}
-
-/* === Header === */
 .header {
-    text-align: center;
-    margin-bottom: clamp(0.75rem, 3vw, 1.5rem);
-    padding-top: 0.5rem;
+    text-align: left;
 }
 
 .title-en {
-    font-size: clamp(0.65rem, 2vw, 0.8rem);
+    font-size: clamp(0.7rem, 1.6vw, 0.9rem);
     font-weight: 600;
-    letter-spacing: 0.15em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--text-dim);
-    margin-bottom: 0.15rem;
+    color: var(--text-muted);
+    margin-bottom: 0.1rem;
 }
 
 .title-ta {
-    font-size: clamp(0.85rem, 2.5vw, 1.1rem);
+    font-size: clamp(1rem, 2vw, 1.25rem);
     font-weight: 500;
     color: var(--text-secondary);
+    font-family: var(--font-tamil);
 }
 
 /* === Clock === */
 .clock-section {
-    text-align: center;
-    margin-bottom: clamp(1rem, 4vw, 2rem);
+    text-align: right;
 }
 
 .clock-row {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: clamp(0.4rem, 2vw, 0.85rem);
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 0.5rem;
 }
 
 .clock {
-    font-size: clamp(2.5rem, 10vw, 5rem);
-    font-weight: 200;
+    font-size: clamp(1.75rem, 5vw, 3rem);
+    font-weight: 300;
     color: var(--text-primary);
     line-height: 1;
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.02em;
 }
 
 .clock-tz {
-    font-size: clamp(0.55rem, 1.5vw, 0.7rem);
+    font-size: 0.65rem;
     font-weight: 600;
-    color: var(--text-dim);
+    color: var(--text-muted);
     letter-spacing: 0.06em;
-    background: var(--progress-bg);
-    padding: 0.15rem 0.5rem;
-    border-radius: 4px;
+    background: var(--bg-inset);
+    padding: 0.1rem 0.4rem;
+    border-radius: var(--radius-sm);
     align-self: flex-end;
-    margin-bottom: 0.4rem;
+    margin-bottom: 0.25rem;
 }
 
 /* === Day Progress === */
@@ -130,63 +90,71 @@ body {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    margin-top: 0.5rem;
-    justify-content: center;
+    margin-top: 0.35rem;
+    justify-content: flex-end;
 }
 
 .day-progress-label {
-    font-size: clamp(0.5rem, 1.5vw, 0.65rem);
+    font-size: 0.6rem;
     font-weight: 600;
-    color: var(--text-dim);
+    color: var(--text-muted);
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    min-width: 2rem;
-    text-align: right;
 }
 
 .day-progress-bar {
-    width: clamp(80px, 25vw, 160px);
-    height: 3px;
+    width: clamp(90px, 18vw, 160px);
+    height: 6px;
     border-radius: 3px;
-    background: var(--progress-bg);
+    background: var(--bg-inset);
     overflow: hidden;
 }
 
 .day-progress-fill {
     height: 100%;
     border-radius: 3px;
-    background: var(--accent-green);
+    background: var(--success-text);
     transition: width 1s linear;
 }
 
 .day-progress-pct {
-    font-size: clamp(0.5rem, 1.5vw, 0.65rem);
+    font-size: 0.6rem;
     font-weight: 600;
-    color: var(--text-dim);
+    color: var(--text-muted);
     font-variant-numeric: tabular-nums;
     min-width: 2rem;
+    text-align: left;
 }
 
 /* === Cards === */
 .cards {
     display: grid;
     grid-template-columns: 1fr;
-    gap: clamp(0.6rem, 2vw, 1rem);
-    flex: 1;
-    align-items: start;
+    gap: clamp(0.75rem, 2vw, 1rem);
+    align-items: stretch;
+}
+
+@media (min-width: 721px) {
+    .cards {
+        grid-template-columns: 1fr 1fr;
+        gap: clamp(0.75rem, 2vw, 1.25rem);
+    }
 }
 
 .card {
-    border-radius: clamp(12px, 3vw, 18px);
-    padding: clamp(1rem, 3vw, 1.5rem);
-    border: 1px solid var(--glass-border);
-    background: var(--bg-card);
-    transition: all 0.3s ease;
+    border-radius: var(--radius-xl);
+    padding: clamp(1rem, 2.5vw, 1.25rem);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
     box-shadow: var(--shadow-md);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    transition: box-shadow 0.3s ease;
 }
 
 .card:hover {
-    box-shadow: var(--shadow-md), 0 0 0 1px var(--glass-border);
+    box-shadow: var(--shadow-md), 0 0 0 1px var(--border-strong);
 }
 
 /* === Card Label === */
@@ -194,63 +162,57 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: clamp(0.5rem, 2vw, 0.85rem);
-}
-
-.card-label {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
 }
 
 .card-lang {
-    font-size: clamp(0.55rem, 1.5vw, 0.7rem);
+    font-size: 0.65rem;
     font-weight: 700;
-    padding: 0.2rem 0.55rem;
-    border-radius: 4px;
+    padding: 0.2rem 0.5rem;
+    border-radius: var(--radius-sm);
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
 
 .card-english .card-lang {
-    background: var(--accent-en);
-    color: var(--badge-text);
+    background: var(--accent);
+    color: var(--accent-contrast);
 }
 
 .card-tamil .card-lang {
-    background: var(--accent-ta);
-    color: var(--badge-text);
+    background: var(--accent-alt);
+    color: var(--accent-contrast);
 }
 
 .card-system {
-    font-size: clamp(0.5rem, 1.5vw, 0.65rem);
-    color: var(--text-dim);
+    font-size: 0.6rem;
+    color: var(--text-muted);
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
 
 /* === Card Date === */
 .card-date {
-    font-size: clamp(1.5rem, 5vw, 2.2rem);
+    font-size: clamp(1.35rem, 3vw, 1.9rem);
     font-weight: 700;
-    margin-bottom: clamp(0.4rem, 2vw, 0.7rem);
     line-height: 1.1;
     letter-spacing: -0.01em;
+    margin: 0.15rem 0 0.25rem;
 }
 
 .card-english .card-date {
-    color: var(--accent-en);
+    color: var(--accent);
 }
 
 .card-tamil .card-date {
-    color: var(--accent-ta);
+    color: var(--accent-alt);
+    font-family: var(--font-tamil);
 }
 
 /* === Card Details === */
 .card-details {
-    display: flex;
-    gap: clamp(0.75rem, 3vw, 1.4rem);
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
 }
 
 .card-detail {
@@ -260,27 +222,31 @@ body {
 }
 
 .card-detail-label {
-    font-size: clamp(0.45rem, 1.3vw, 0.6rem);
+    font-size: 0.6rem;
     font-weight: 600;
-    color: var(--text-dim);
+    color: var(--text-muted);
     letter-spacing: 0.1em;
     text-transform: uppercase;
 }
 
 .card-detail-value {
-    font-size: clamp(0.75rem, 2vw, 0.95rem);
+    font-size: 0.85rem;
     font-weight: 500;
     color: var(--text-secondary);
 }
 
+.card-tamil .card-detail-value {
+    font-family: var(--font-tamil);
+}
+
 /* === Progress Bars === */
 .progress-section {
-    margin-top: clamp(0.5rem, 2vw, 0.8rem);
-    padding-top: clamp(0.5rem, 2vw, 0.7rem);
+    margin-top: auto;
+    padding-top: 0.6rem;
     border-top: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    gap: clamp(0.35rem, 1.5vw, 0.55rem);
+    gap: 0.5rem;
 }
 
 .progress-row {
@@ -296,23 +262,23 @@ body {
 }
 
 .progress-text {
-    font-size: clamp(0.45rem, 1.3vw, 0.6rem);
-    color: var(--text-dim);
+    font-size: 0.6rem;
+    color: var(--text-muted);
     letter-spacing: 0.06em;
     text-transform: uppercase;
 }
 
 .progress-pct {
-    font-size: clamp(0.45rem, 1.3vw, 0.6rem);
+    font-size: 0.6rem;
     font-weight: 600;
     color: var(--text-secondary);
     font-variant-numeric: tabular-nums;
 }
 
 .progress-bar {
-    height: 3px;
+    height: 6px;
     border-radius: 3px;
-    background: var(--progress-bg);
+    background: var(--bg-inset);
     overflow: hidden;
 }
 
@@ -323,11 +289,11 @@ body {
 }
 
 .card-english .progress-fill {
-    background: var(--accent-en);
+    background: var(--accent);
 }
 
 .card-tamil .progress-fill {
-    background: var(--accent-ta);
+    background: var(--accent-alt);
 }
 
 .progress-fill-year {
@@ -337,76 +303,48 @@ body {
 /* === Footer === */
 .footer {
     text-align: center;
-    padding-top: clamp(0.75rem, 3vw, 1.25rem);
-    margin-top: auto;
+    padding-top: 0.5rem;
 }
 
 .footer-note,
 .footer-note-ta {
-    font-size: clamp(0.5rem, 1.5vw, 0.65rem);
-    color: var(--text-dim);
+    font-size: 0.6rem;
+    color: var(--text-muted);
     line-height: 1.5;
 }
 
 .footer-note-ta {
     font-style: italic;
+    font-family: var(--font-tamil);
 }
 
-.footer-back {
-    margin-top: 0.5rem;
-}
-
-.footer-back a {
-    font-size: clamp(0.5rem, 1.5vw, 0.65rem);
-    color: var(--accent-ta);
-    text-decoration: none;
-    transition: opacity 0.2s;
-}
-
-.footer-back a:hover {
-    opacity: 0.8;
-}
-
-/* === TABLET (481px – 768px) === */
-@media (min-width: 481px) {
-    .wrap {
-        width: min(85vw, 560px);
-    }
-}
-
-/* === DESKTOP (769px+) === */
-@media (min-width: 769px) {
-    .wrap {
-        width: min(80vw, 720px);
+/* === Responsive: stack top row on small screens === */
+@media (max-width: 720px) {
+    .top-row {
+        grid-template-columns: 1fr;
+        text-align: center;
     }
 
-    /* Side-by-side cards on wide screens */
-    .cards {
-        grid-template-columns: 1fr 1fr;
-        gap: clamp(0.75rem, 2vw, 1.25rem);
-        align-items: start;
+    .header {
+        text-align: center;
     }
 
-    /* Slightly larger clock on desktop */
-    .clock {
-        font-size: clamp(3.5rem, 6vw, 5.5rem);
-    }
-}
-
-/* === LARGE DESKTOP (1200px+) === */
-@media (min-width: 1200px) {
-    .wrap {
-        width: min(75vw, 860px);
+    .clock-section {
+        text-align: center;
     }
 
-    .card-date {
-        font-size: clamp(1.8rem, 3vw, 2.5rem);
+    .clock-row {
+        justify-content: center;
+    }
+
+    .day-progress {
+        justify-content: center;
     }
 }
 
 /* === Animations === */
 @keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(12px); }
+    from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
@@ -416,24 +354,24 @@ body {
 }
 
 .card {
-    animation: fadeInUp 0.5s ease forwards;
+    animation: fadeInUp 0.4s ease forwards;
     opacity: 0;
 }
 
-.card:nth-child(1) { animation-delay: 0.1s; }
-.card:nth-child(2) { animation-delay: 0.2s; }
+.card:nth-child(1) { animation-delay: 0.05s; }
+.card:nth-child(2) { animation-delay: 0.1s; }
 
 .header {
-    animation: fadeIn 0.6s ease forwards;
+    animation: fadeIn 0.4s ease forwards;
 }
 
 .clock-section {
-    animation: fadeIn 0.8s ease 0.2s forwards;
+    animation: fadeIn 0.5s ease 0.1s forwards;
     opacity: 0;
 }
 
 /* === Selection === */
 ::selection {
-    background: var(--accent-ta);
+    background: var(--accent-alt);
     color: #fff;
 }
