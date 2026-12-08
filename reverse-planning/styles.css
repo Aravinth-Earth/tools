@@ -30,7 +30,7 @@ body {
 .rp-wrap {
   max-width: 1100px;
   margin: 0 auto;
-  padding: var(--space-4) clamp(var(--space-3), 3vw, var(--space-6));
+  padding: var(--space-6) clamp(var(--space-3), 3vw, var(--space-6));
 }
 
 .rp-title {

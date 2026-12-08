@@ -292,7 +292,7 @@ function blockFor(slug, tool, tile) {
   const title = tool.shortName.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
   return `${START}
 <link rel="stylesheet" href="/assets/tool-tokens.css">
-${slug === 'tools' ? '' : '<link rel="stylesheet" href="/assets/tool-themes.css">\n'}<link rel="icon" type="image/svg+xml" href="${base}.svg">
+${slug === 'tools' ? '' : '<link rel="stylesheet" href="/assets/tool-themes.css">\n<link rel="stylesheet" href="/assets/tool-type.css">\n'}<link rel="icon" type="image/svg+xml" href="${base}.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="${base}-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="${base}-48.png">
 <link rel="apple-touch-icon" sizes="180x180" href="${base}-180.png">

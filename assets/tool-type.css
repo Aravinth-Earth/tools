@@ -1,0 +1,19 @@
+/* Shared type roles for tool pages.
+   Tools own their colours, controls and display numerals; this file only
+   aligns the page title and section headings so every tool reads the same
+   when you move between them. */
+
+body.tool-page h1:not(.visually-hidden):not(.app-logo):not(.title-en):not(.game-title) {
+    font-size: var(--type-title-size);
+    font-weight: var(--type-title-weight);
+    line-height: var(--type-title-line);
+    letter-spacing: var(--type-title-tracking);
+    text-wrap: balance;
+}
+
+body.tool-page h2 {
+    font-size: var(--type-section-size);
+    font-weight: var(--type-section-weight);
+    line-height: var(--type-section-line);
+    letter-spacing: -0.01em;
+}

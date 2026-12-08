@@ -27,6 +27,7 @@ body {
 }
 
 .game-container {
+  padding-top: 1.5rem;
   width: min(420px, 88vw);
   text-align: center;
   display: flex;

@@ -25,7 +25,7 @@ Small, offline, single-page utilities. Target: **https://tools.332321.xyz**
 ├─ teach-me/                 ask a free AI chat to teach you something
 ├─ simon-game/               the memory sequence game
 ├─ privacy/index.html        shared privacy note
-└─ assets/                   tokens, base, themes, a11y, shell, tool icons, favicons, tool themes
+└─ assets/                   tokens, base, themes, a11y, shell, tool icons, favicons, tool themes, tool type
 ```
 
 ## Tool identity
