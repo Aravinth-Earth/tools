@@ -92,8 +92,21 @@
             })();
         </script>
 </head>
-<body>
+<body class="has-site-frame tool-page">
 <a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="site-frame">
+    <div class="sf-inner">
+        <a class="sf-brand" href="https://www.332321.xyz/">Aravinth<span>.</span></a>
+        <span class="sf-tool"><svg class="tool-icon" aria-hidden="true"><use href="/assets/tool-icons.svg#i-daily-planner"></use></svg>Daily Planner</span>
+        <nav aria-label="Site">
+            <a class="sf-link" href="/">All tools</a>
+            <button class="sf-theme" type="button" data-site-theme aria-label="Switch to the paper palette">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"></path></svg>
+            </button>
+        </nav>
+    </div>
+</header>
 <!-- The planner has no visible title, so the page heading is kept for
      screen readers only. -->
 <div class="container" id="main-content" role="main" tabindex="-1">
@@ -134,6 +147,17 @@
 </table>
 </div>
 </div>
+<footer class="site-frame-foot">
+    <div class="sf-foot-inner">
+        <span class="sf-foot-brand">Aravinth<span>.</span></span>
+        <nav aria-label="Site footer">
+            <a href="/">All tools</a>
+            <a href="https://github.com/Aravinth-Earth/tools" target="_blank" rel="noopener">Source</a>
+            <a class="sf-foot-link" href="/privacy/">Privacy</a>
+        </nav>
+    </div>
+</footer>
+
 <!-- Scripts -->
 <script src="js/indexeddb.js"></script>
 <script src="js/operations.js"></script>
@@ -141,5 +165,6 @@
 <script src="js/events.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/app.js"></script>
+<script src="/assets/shell.js" defer></script>
     </body>
 </html>
