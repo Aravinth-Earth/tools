@@ -27,6 +27,9 @@
 }
 
 .ts-label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
     margin: 0;
     color: var(--text-secondary);
     font-size: 0.76rem;
@@ -121,6 +124,9 @@
 }
 
 .ts-format-row label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
     color: var(--text-secondary);
     font-size: 0.82rem;
     font-weight: 600;
@@ -158,6 +164,9 @@
 }
 
 .ts-help summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
     color: var(--text-primary);
     font-weight: 600;
     cursor: pointer;
