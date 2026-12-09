@@ -166,6 +166,19 @@ body.tool-page .sf-foot-inner {
     margin-left: auto;
 }
 
+/* Tools landmark: holds the brand, the current tool name, and the All tools link. */
+.sf-inner > nav[aria-label="Tools"] {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    flex: 1 1 auto;
+    margin-left: 0;
+    min-width: 0;
+}
+.sf-inner > nav[aria-label="Tools"] .sf-link {
+    margin-left: auto;
+}
+
 .sf-link {
     display: inline-flex;
     align-items: center;
