@@ -314,7 +314,18 @@ footer.site-frame-foot {
         gap: 0.6rem;
     }
     .sf-tool {
-        display: none;
+        /* Carries aria-current="page"; display:none would drop the location
+           cue on every phone. Clipped instead, so it stays in the a11y tree
+           while the header looks exactly as before. */
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
     }
     .sf-inner nav {
         gap: 0.7rem;
