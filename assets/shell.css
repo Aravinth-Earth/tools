@@ -94,6 +94,10 @@ body.tool-page .sf-foot-inner {
 }
 
 .sf-brand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
     font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
     font-size: 1.05rem;
     line-height: 1;
@@ -163,6 +167,11 @@ body.tool-page .sf-foot-inner {
 }
 
 .sf-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
     font-family: var(--font-mono, ui-monospace, monospace);
     font-size: 0.68rem;
     letter-spacing: 0.12em;
@@ -269,6 +278,8 @@ footer.site-frame-foot {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
+    min-width: 2.75rem;
+    justify-content: center;
     font-family: var(--font-mono, ui-monospace, monospace);
     font-size: 0.66rem;
     letter-spacing: 0.12em;

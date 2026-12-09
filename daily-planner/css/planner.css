@@ -374,8 +374,8 @@ th:focus-within .header-actions {
 .icon-btn {
     font-family: var(--font-sans, system-ui, sans-serif);
     font-size: 14px;
-    min-width: 32px;
-    min-height: 32px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 4px;
     border-radius: 7px;
     background: transparent;
@@ -413,8 +413,8 @@ th:focus-within .header-actions {
     align-items: center;
 }
 .action-buttons .icon-btn {
-    min-width: 34px;
-    min-height: 34px;
+    min-width: 44px;
+    min-height: 44px;
 }
 
 /* Column type badge */
@@ -454,7 +454,7 @@ th:focus-within .header-actions {
 .filter-input {
     width: 100%;
     min-width: 90px;
-    min-height: 36px;
+    min-height: 44px;
     padding: 7px 10px;
     background: var(--pl-bg-primary);
     border: 1px solid var(--pl-border-color);
@@ -970,8 +970,8 @@ tr.drag-over { border-top: 2px solid var(--pl-accent); }
         gap: 2px;
     }
     .action-buttons .icon-btn {
-        min-width: 36px;
-        min-height: 36px;
+        min-width: 44px;
+        min-height: 44px;
     }
 }
 

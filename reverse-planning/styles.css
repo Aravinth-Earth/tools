@@ -88,6 +88,9 @@ body {
 }
 
 .rp-control-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
   letter-spacing: 0.12em;
@@ -142,6 +145,9 @@ body {
 }
 
 .rp-field label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
   font-weight: 600;
   font-size: var(--font-size-sm);
   color: var(--text-secondary);

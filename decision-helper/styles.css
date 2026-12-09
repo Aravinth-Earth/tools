@@ -103,8 +103,8 @@ header {
 }
 
 .lang-btn {
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--surface-highlight);
@@ -247,6 +247,8 @@ main {
 
 .choice input {
   position: absolute;
+  width: 2.75rem;
+  height: 2.75rem;
   opacity: 0;
   pointer-events: none;
 }
@@ -256,6 +258,7 @@ main {
   align-items: center;
   justify-content: center;
   padding: 0.5rem 0;
+  min-height: 2.75rem;
   border-radius: var(--radius-sm);
   font-size: 0.9rem;
   font-weight: 600;
