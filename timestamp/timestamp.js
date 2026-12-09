@@ -101,6 +101,9 @@
         // DOM write on the other nineteen ticks.
         if (stamp !== lastValue) {
             valueEl.textContent = stamp;
+            // A Tamil-formatted stamp on an English page needs lang (3.1.2).
+            if (/[\u0B80-\u0BFF]/.test(stamp)) valueEl.lang = 'ta';
+            else valueEl.removeAttribute('lang');
             lastValue = stamp;
         }
 
@@ -109,7 +112,12 @@
         var secondKey = Math.floor(now.getTime() / 1000);
         if (secondKey !== lastHumanSecond) {
             lastHumanSecond = secondKey;
-            if (humanEl) humanEl.textContent = formatHuman(now);
+            if (humanEl) {
+                var human = formatHuman(now);
+                humanEl.textContent = human;
+                if (/[\u0B80-\u0BFF]/.test(human)) humanEl.lang = 'ta';
+                else humanEl.removeAttribute('lang');
+            }
             var timezone = formatTimezone(now);
             if (timezoneEl && timezone !== lastTimezone) {
                 timezoneEl.textContent = timezone;

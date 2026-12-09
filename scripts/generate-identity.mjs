@@ -168,7 +168,7 @@ html[data-tool="stock-portfolio-split"] .btn-primary {
   color: var(--accent-contrast);
 }
 html[data-tool="stock-portfolio-split"] .btn-danger {
-  color: var(--danger);
+  color: var(--danger-text, var(--danger));
 }
 
 /* Teach Me has its own --bg/--panel/--text vocabulary. */

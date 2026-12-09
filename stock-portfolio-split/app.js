@@ -606,13 +606,40 @@ class PortfolioManager {
     }
 
     openImportModal() {
-        document.getElementById('import-modal').classList.add('show');
+        var modal = document.getElementById('import-modal');
+        // aria-modal="true" tells assistive tech the rest of the page is
+        // inert, so focus has to actually go in, stay in, and come back
+        // (WCAG 2.4.3). Without this the dialog is announced but the tab
+        // order still walks the page behind it.
+        this._importReturnFocus = document.activeElement;
+        modal.classList.add('show');
         document.getElementById('import-textarea').value = '';
         document.getElementById('file-name').textContent = '';
+        var closeBtn = document.getElementById('close-import-modal');
+        if (closeBtn) closeBtn.focus();
+        if (!this._importKeyHandler) {
+            var self = this;
+            this._importKeyHandler = function (e) {
+                var open = document.getElementById('import-modal').classList.contains('show');
+                if (!open) return;
+                if (e.key === 'Escape') { e.preventDefault(); self.closeImportModal(); return; }
+                if (e.key !== 'Tab') return;
+                var focusables = document.getElementById('import-modal')
+                    .querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+                if (!focusables.length) return;
+                var first = focusables[0], last = focusables[focusables.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            };
+            document.addEventListener('keydown', this._importKeyHandler);
+        }
     }
 
     closeImportModal() {
         document.getElementById('import-modal').classList.remove('show');
+        if (this._importReturnFocus && typeof this._importReturnFocus.focus === 'function') {
+            this._importReturnFocus.focus();
+        }
     }
 
     handleFileUpload(event) {

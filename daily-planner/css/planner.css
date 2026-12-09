@@ -19,6 +19,9 @@
     --pl-accent-soft: color-mix(in srgb, var(--pl-accent) 14%, transparent);
     --pl-danger: var(--danger, #e06a5f);
     --pl-success: var(--success, #5fb37a);
+    --pl-success-text: var(--success-text, #8ad6a2);
+    --pl-danger-text: var(--danger-text, #ff9b9b);
+    --pl-accent-text: color-mix(in srgb, var(--pl-accent) 55%, var(--pl-text-primary));
     --pl-radius: 10px;
     --pl-radius-lg: 16px;
     --pl-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 16px rgba(0, 0, 0, 0.06);
@@ -424,7 +427,7 @@ th:focus-within .header-actions {
     padding: 3px 8px;
     min-height: 24px;
     background: var(--pl-accent-soft);
-    color: var(--pl-accent);
+    color: var(--pl-accent-text);
     border: 1px solid color-mix(in srgb, var(--pl-accent) 28%, transparent);
     border-radius: 999px;
     margin-left: 4px;
@@ -562,12 +565,12 @@ th:focus-within .header-actions {
 }
 .status-indicator.saved {
     background: color-mix(in srgb, var(--pl-success) 12%, var(--pl-bg-secondary));
-    color: var(--pl-success);
+    color: var(--pl-success-text);
     border-color: color-mix(in srgb, var(--pl-success) 30%, var(--pl-border-color));
 }
 .status-indicator.error {
     background: color-mix(in srgb, var(--pl-danger) 12%, var(--pl-bg-secondary));
-    color: var(--pl-danger);
+    color: var(--pl-danger-text);
     border-color: color-mix(in srgb, var(--pl-danger) 30%, var(--pl-border-color));
 }
 .status-indicator.hidden {
