@@ -259,7 +259,7 @@ main {
   border-radius: var(--radius-sm);
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--text-muted);
+  color: color-mix(in srgb, var(--text-primary) 10%, var(--text-secondary));
   cursor: pointer;
   transition: var(--transition);
 }
@@ -371,7 +371,7 @@ main {
 }
 
 .result-badge.small {
-  color: var(--primary);
+  color: var(--success-text, #116329);
   background: rgba(16, 185, 129, 0.1);
   border: 1px solid rgba(16, 185, 129, 0.2);
 }
