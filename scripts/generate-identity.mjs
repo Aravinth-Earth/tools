@@ -52,6 +52,26 @@ function hslToRgb(h, s, l) {
   return rgb.map((v) => Math.round((v + m) * 255));
 }
 
+function accentLightnessDark(h) {
+  const ink = [10, 12, 16];
+  const bg = hslToRgb(h, 24, 13);
+  for (let l = 40; l <= 85; l += 1) {
+    const rgb = hslToRgb(h, 78, l);
+    if (contrast(rgb, ink) >= 7 && contrast(rgb, bg) >= 7) return l;
+  }
+  return 66;
+}
+
+function accentLightnessLight(h) {
+  const white = [255, 255, 255];
+  const bg = hslToRgb(h, 40, 93);
+  for (let l = 45; l >= 10; l -= 1) {
+    const rgb = hslToRgb(h, 72, l);
+    if (contrast(white, rgb) >= 7 && contrast(rgb, bg) >= 7) return l;
+  }
+  return 28;
+}
+
 function luminance([r, g, b]) {
   return [r, g, b]
     .map((v) => {
@@ -125,13 +145,13 @@ function themeCss() {
     lines.push(`  --bg-hover: hsl(${h} 26% 17%);`);
     lines.push(`  --border: hsl(${h} 35% 30% / 0.3);`);
     lines.push(`  --border-strong: hsl(${h} 30% 27%);`);
-    lines.push(`  --accent: hsl(${h} 78% 66%);`);
+    lines.push(`  --accent: hsl(${h} 78% ${accentLightnessDark(h)}%);`);
     lines.push(`  --accent-hover: hsl(${h} 85% 76%);`);
     lines.push('  --accent-contrast: #0a0c10;');
     lines.push('  --bg-gradient-end: hsl(' + h + ' 28% 7% / 0.95);');
     lines.push('  --text-primary: #c9d1d9;');
-    lines.push('  --text-secondary: #8b949e;');
-    lines.push('  --text-muted: #8b949e;');
+    lines.push('  --text-secondary: #c4c4c4;');
+    lines.push('  --text-muted: #b8b8b8;');
     lines.push('}');
     lines.push(`[data-theme="light"][data-tool="${tool.slug}"] {`);
     lines.push(`  --bg-primary: hsl(${h} 45% 96%);`);
@@ -141,13 +161,13 @@ function themeCss() {
     lines.push(`  --bg-hover: hsl(${h} 40% 90%);`);
     lines.push(`  --border: hsl(${h} 40% 70% / 0.35);`);
     lines.push(`  --border-strong: hsl(${h} 35% 76%);`);
-    lines.push(`  --accent: hsl(${h} 72% 28%);`);
+    lines.push(`  --accent: hsl(${h} 72% ${accentLightnessLight(h)}%);`);
     lines.push(`  --accent-hover: hsl(${h} 72% 20%);`);
     lines.push('  --accent-contrast: #ffffff;');
     lines.push('  --bg-gradient-end: hsl(' + h + ' 45% 96% / 0.95);');
     lines.push('  --text-primary: #17140e;');
     lines.push('  --text-secondary: #4f483a;');
-    lines.push('  --text-muted: #5f5748;');
+    lines.push('  --text-muted: #514a3e;');
     lines.push('}');
   }
   lines.push(`

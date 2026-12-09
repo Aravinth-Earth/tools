@@ -21,7 +21,7 @@
     --pl-success: var(--success, #5fb37a);
     --pl-success-text: var(--success-text, #8ad6a2);
     --pl-danger-text: var(--danger-text, #ff9b9b);
-    --pl-accent-text: color-mix(in srgb, var(--pl-accent) 55%, var(--pl-text-primary));
+    --pl-accent-text: color-mix(in srgb, var(--pl-accent) 35%, var(--pl-text-primary));
     --pl-radius: 10px;
     --pl-radius-lg: 16px;
     --pl-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 16px rgba(0, 0, 0, 0.06);

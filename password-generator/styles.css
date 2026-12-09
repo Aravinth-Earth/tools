@@ -543,8 +543,8 @@ input[type='range']:active::-moz-range-thumb {
 
 .pg-chip.is-active {
     border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-contrast);
 }
 
 /* --- Class toggles ------------------------------------------------------- */
