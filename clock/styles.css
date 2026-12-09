@@ -330,7 +330,7 @@ body[data-ambient="light"] .wallpaper {
 .world-empty {
   margin: 0;
   font-size: 0.85rem;
-  color: color-mix(in srgb, var(--stage-ink) 55%, transparent);
+  color: color-mix(in srgb, var(--stage-ink) 65%, transparent);
 }
 .world-chip {
   display: inline-flex;
