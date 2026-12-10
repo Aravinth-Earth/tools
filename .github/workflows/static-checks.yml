@@ -10,6 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Full history: gen-sitemap.mjs dates each page by its last commit, and
+          # a shallow clone would make every page look as new as HEAD.
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -17,3 +21,4 @@ jobs:
       - run: npm ci
       - run: node scripts/generate-identity.mjs --check
       - run: node scripts/check.mjs
+      - run: node scripts/gen-sitemap.mjs --check
