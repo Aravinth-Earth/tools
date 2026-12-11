@@ -143,8 +143,8 @@
                     <input id="show-date" type="checkbox" checked>
                 </label>
                 <div class="range-row">
-                    <label for="font-size">Clock size <output id="font-size-value" for="font-size">84px</output></label>
-                    <input id="font-size" type="range" min="15" max="150" value="84">
+                    <label for="font-size">Clock size <output id="font-size-value" for="font-size">100%</output></label>
+                    <input id="font-size" type="range" min="30" max="100" value="100">
                 </div>
             </fieldset>
 
@@ -196,6 +196,7 @@
                     </div>
                 </div>
                 <p class="hint">Up to six cities. Times update automatically and work offline.</p>
+                <p id="city-feedback" class="city-feedback" role="status"></p>
             </fieldset>
 
             <button id="reset-button" class="reset-btn" type="button">Reset to defaults</button>
@@ -222,8 +223,6 @@
 
     <p id="status" class="visually-hidden" role="status" aria-live="polite"></p>
 
-
-        </div>
     <footer class="site-frame-foot">
     <div class="sf-foot-inner">
         <span class="sf-foot-brand">Aravinth <span>Earth</span></span>

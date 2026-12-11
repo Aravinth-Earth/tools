@@ -18,6 +18,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const BACKGROUNDS = ['off', 'stars', 'matrix'];
     const SOUNDS = ['off', 'rain', 'brown'];
     const PREFS_KEY = 'clock.prefs';
+    const PREFS_VERSION = 2;
+    const MAX_CITIES = 6;
+    const SIZE_MIN = 30;
+    const SIZE_MAX = 100;
     const LEGACY_KEYS = ['clock.is24HourFormat', 'clock.colorMode', 'clock.fontSize'];
 
     // Static city list — enough to be useful, small enough to keep offline.
@@ -52,15 +56,32 @@ document.addEventListener('DOMContentLoaded', () => {
         ['Honolulu', 'Pacific/Honolulu'],
     ];
 
+    /* Common names that no IANA zone ID carries, so free text still works. */
+    const CITY_ALIASES = [
+        ['Kyiv', 'Europe/Kyiv'], ['Kyiv', 'Europe/Kiev'],
+        ['Bengaluru', 'Asia/Kolkata'], ['Bangalore', 'Asia/Kolkata'],
+        ['Bombay', 'Asia/Kolkata'], ['Madras', 'Asia/Kolkata'],
+        ['Saigon', 'Asia/Ho_Chi_Minh'], ['Ho Chi Minh', 'Asia/Ho_Chi_Minh'],
+        ['Rangoon', 'Asia/Yangon'], ['Peking', 'Asia/Shanghai'],
+        ['Canton', 'Asia/Shanghai'], ['Geneva', 'Europe/Zurich'],
+        ['Munich', 'Europe/Berlin'], ['Frankfurt', 'Europe/Berlin'],
+        ['Hamburg', 'Europe/Berlin'], ['Cologne', 'Europe/Berlin'],
+        ['The Hague', 'Europe/Amsterdam'], ['Rotterdam', 'Europe/Amsterdam'],
+        ['Washington', 'America/New_York'], ['Boston', 'America/New_York'],
+        ['Miami', 'America/New_York'], ['Atlanta', 'America/New_York'],
+        ['San Francisco', 'America/Los_Angeles'], ['Seattle', 'America/Los_Angeles'],
+        ['Houston', 'America/Chicago'], ['Dallas', 'America/Chicago'],
+    ];
+
     const DEFAULTS = Object.freeze({
-        h24: true, seconds: true, date: true, face: 'classic', size: 84,
+        h24: true, seconds: true, date: true, face: 'classic', size: 100,
         ambient: 'off', wallpaper: 'off', sound: 'off', speak: false,
         wake: true, cities: [],
     });
 
     const els = {
         clock: $('clock'), faceShell: $('face-shell'), dateLine: $('date-line'),
-        worldStrip: $('world-strip'), accessibleTime: $('accessible-time'),
+        stage: $('main-content'), worldStrip: $('world-strip'), accessibleTime: $('accessible-time'),
         wallpaper: $('wallpaper'), toolbar: $('toolbar'), status: $('status'),
         settingsButton: $('settings-button'), settingsPanel: $('settings-panel'),
         closeSettings: $('close-settings'), toggleFullscreen: $('toggle-fullscreen'),
@@ -68,6 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
         faceLabel: $('face-label'), facePrev: $('face-prev'), faceNext: $('face-next'),
         faceGrid: $('face-grid'), copyLink: $('copy-link'),
         cityInput: $('city-input'), cityOptions: $('city-options'), addCity: $('add-city'),
+        cityFeedback: $('city-feedback'),
         format24: $('format-24'), showSeconds: $('show-seconds'), showDate: $('show-date'),
         ambientMode: $('ambient-mode'), wallpaperMode: $('wallpaper-mode'),
         soundMode: $('sound-mode'), speakHour: $('speak-hour'), wakeLock: $('wake-lock'),
@@ -88,6 +110,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const pad = (n) => String(n).padStart(2, '0');
     const clamp = (n, min, max) => Math.min(max, Math.max(min, Number(n) || min));
+    // `size` is the share of the available box the digits may fill, not a
+    // pixel value, so the clock scales with the window and with fullscreen.
+    const clampSize = (n) => Math.round(clamp(n, SIZE_MIN, SIZE_MAX));
     const validFace = (v) => FACES.some((f) => f.id === v);
     const validTimeZone = (v) => {
         if (typeof v !== 'string' || !v) return false;
@@ -96,6 +121,89 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     /* ---------- storage, hash and validation ---------------------------- */
+
+    /* Matching is accent- and case-insensitive so "sao paulo" finds
+       "São Paulo" and "KYIV" finds a zone. */
+    const norm = (value) => String(value || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/_/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+
+    function labelForZone(zone) {
+        const hit = CITIES.find((c) => c[1] === zone);
+        if (hit) return hit[0];
+        const last = zone.split('/').pop();
+        return last ? last.replace(/_/g, ' ') : zone;
+    }
+
+    /* Every zone the browser knows, keyed by its city segment, so a city
+       outside the short list above still resolves instead of being refused. */
+    let zoneIndex = null;
+    function cityIndex() {
+        if (zoneIndex) return zoneIndex;
+        let zones = [];
+        try {
+            if (typeof Intl.supportedValuesOf === 'function') {
+                zones = Intl.supportedValuesOf('timeZone');
+            }
+        } catch (e) { zones = []; }
+        if (!zones.length) zones = CITIES.map((c) => c[1]);
+        zoneIndex = new Map();
+        for (const zone of zones) {
+            const key = norm(zone.split('/').pop());
+            if (key && !zoneIndex.has(key)) zoneIndex.set(key, zone);
+        }
+        // Aliases win only where no zone carries the name, and only when the
+        // zone they point at actually exists in this browser.
+        for (const [name, zone] of CITY_ALIASES) {
+            const key = norm(name);
+            if (key && !zoneIndex.has(key) && validTimeZone(zone)) zoneIndex.set(key, zone);
+        }
+        return zoneIndex;
+    }
+
+    /* Returns { zone, name } or null. */
+    function resolveZone(input) {
+        const raw = String(input || '').trim();
+        if (!raw) return null;
+        const key = norm(raw);
+
+        const named = CITIES.find((c) => norm(c[0]) === key);
+        if (named) return { zone: named[1], name: named[0] };
+
+        const listed = CITIES.find((c) =>
+            norm(c[1]) === key || norm(c[1].replace(/\//g, ' ')) === key);
+        if (listed) return { zone: listed[1], name: listed[0] };
+
+        const direct = raw.replace(/\s+/g, '_');
+        if (validTimeZone(direct)) return { zone: direct, name: labelForZone(direct) };
+
+        const found = cityIndex().get(key);
+        if (found) {
+            // Keep the spelling the visitor typed; "Osaka" should not turn
+            // into "Tokyo" just because they share a zone.
+            const name = raw.replace(/\s+/g, ' ')
+                .replace(/(^|\s)(\p{L})/gu, (m, sp, ch) => sp + ch.toUpperCase());
+            return { zone: found, name };
+        }
+        return null;
+    }
+
+    /* Cities are stored as { zone, name }: the zone decides the time, the
+       name decides the label, and the same zone is never listed twice. */
+    function normalizeCities(value) {
+        const out = [];
+        if (!Array.isArray(value)) return out;
+        for (const entry of value) {
+            const zone = typeof entry === 'string' ? entry
+                : (entry && typeof entry === 'object') ? entry.zone : null;
+            if (!validTimeZone(zone) || out.some((c) => c.zone === zone)) continue;
+            if (out.length >= MAX_CITIES) break;
+            const name = (entry && typeof entry === 'object' && typeof entry.name === 'string')
+                ? entry.name.trim() : '';
+            out.push({ zone, name: name || labelForZone(zone) });
+        }
+        return out;
+    }
 
     function migrateLegacy() {
         try {
@@ -109,7 +217,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (c === 'pitch-dark') out.ambient = 'dark';
             else if (c === 'classic-white') out.ambient = 'light';
             else if (c === 'dynamic-color') out.ambient = 'time';
-            if (s !== null) out.size = clamp(s, 15, 150);
+            if (s !== null) out.size = clampSize(s);
             localStorage.setItem('clock.prefs', JSON.stringify(out));
             LEGACY_KEYS.forEach((key) => localStorage.removeItem(key));
         } catch (e) { /* storage unavailable — defaults are fine */ }
@@ -124,8 +232,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (h === '24' || h === '12') out.h24 = h === '24';
         const face = q.get('face');
         if (validFace(face)) out.face = face;
-        const size = q.get('size');
-        if (size !== null && /^\d+$/.test(size)) out.size = clamp(size, 15, 150);
+        // `fit` replaced the old pixel `size`; old links simply get the
+        // default fill rather than a stale ceiling.
+        const fit = q.get('fit');
+        if (fit !== null && /^\d+$/.test(fit)) out.size = clampSize(fit);
         if (q.get('sec') === '0' || q.get('sec') === '1') out.seconds = q.get('sec') === '1';
         if (q.get('date') === '0' || q.get('date') === '1') out.date = q.get('date') === '1';
         const amb = q.get('amb');
@@ -141,7 +251,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Always written by writeHash, so an empty value means "no cities"
         // rather than "keep whatever this visitor had saved".
         if (q.has('xc')) {
-            out.cities = q.get('xc').split(',').filter(Boolean).filter(validTimeZone).slice(0, 6);
+            out.cities = normalizeCities(q.get('xc').split(',').filter(Boolean));
         }
         return out;
     }
@@ -160,10 +270,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (AMBIENTS.includes(obj.ambient)) out.ambient = obj.ambient;
                     if (BACKGROUNDS.includes(obj.wallpaper)) out.wallpaper = obj.wallpaper;
                     if (SOUNDS.includes(obj.sound)) out.sound = obj.sound;
-                    if (obj.size !== undefined) out.size = clamp(obj.size, 15, 150);
-                    if (Array.isArray(obj.cities)) {
-                        out.cities = obj.cities.filter(validTimeZone).slice(0, 6);
+                    // A stored size from before the fit rework was a fixed
+                    // pixel value, so it is dropped rather than read as a
+                    // percentage. PREFS_VERSION marks the new meaning.
+                    if (obj.pv === PREFS_VERSION && obj.size !== undefined) {
+                        out.size = clampSize(obj.size);
                     }
+                    if (Array.isArray(obj.cities)) out.cities = normalizeCities(obj.cities);
                 }
             }
         } catch (e) { /* corrupt data — fall back to defaults */ }
@@ -172,15 +285,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function savePrefs() {
-        try { localStorage.setItem('clock.prefs', JSON.stringify(prefs)); }
-        catch (e) { /* private mode — the page still works */ }
+        try {
+            localStorage.setItem(PREFS_KEY, JSON.stringify({ ...prefs, pv: PREFS_VERSION }));
+        } catch (e) { /* private mode — the page still works */ }
     }
 
     function writeHash() {
         const q = new URLSearchParams();
         q.set('h', prefs.h24 ? '24' : '12');
         q.set('face', prefs.face);
-        q.set('size', String(prefs.size));
+        q.set('fit', String(prefs.size));
         q.set('sec', prefs.seconds ? '1' : '0');
         q.set('date', prefs.date ? '1' : '0');
         q.set('amb', prefs.ambient);
@@ -188,7 +302,7 @@ document.addEventListener('DOMContentLoaded', () => {
         q.set('snd', prefs.sound);
         if (prefs.speak) q.set('voice', '1');
         if (!prefs.wake) q.set('wake', '0');
-        q.set('xc', prefs.cities.join(','));
+        q.set('xc', prefs.cities.map((c) => c.zone).join(','));
         try {
             history.replaceState(null, '', location.pathname + location.search + '#' + q.toString());
         } catch (e) { /* file:// or restricted context */ }
@@ -262,20 +376,73 @@ document.addEventListener('DOMContentLoaded', () => {
             (d.ampm ? ' ' + d.ampm : '');
     }
 
-    function fitClock() {
-        if (prefs.face === 'analog') {
-            els.clock.style.removeProperty('--clock-size');
-            return;
+    /* Fit the clock to the space the stage gives it.
+       The digits are measured once at a probe size, so the rendered size is
+       proportional to that, on both axes, for every face — digital text, flip
+       cells and the analog dial are all em/size driven. Nothing is re-measured
+       unless the box or the shape of the content changed, so the once-a-second
+       tick stays cheap. */
+    let fitSignature = '';
+
+    /* Everything in the stage except the face: the date line and the chips.
+       Their height is what the clock cannot use. */
+    function stageExtras() {
+        let total = 0;
+        for (const child of els.stage.children) {
+            if (child === els.faceShell || child.hidden) continue;
+            const cs = getComputedStyle(child);
+            if (cs.display === 'none') continue;
+            total += child.offsetHeight +
+                (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
         }
-        const cap = clamp(prefs.size, 15, 150);
-        els.clock.style.setProperty('--clock-size', cap + 'px');
-        const available = els.faceShell.clientWidth;
-        if (!available) return;
-        let size = cap;
-        let guard = 0;
-        while (els.clock.scrollWidth > available && size > 8 && guard++ < 16) {
-            size = Math.max(8, Math.floor(size * available / els.clock.scrollWidth));
-            els.clock.style.setProperty('--clock-size', size + 'px');
+        return total;
+    }
+
+    function fitClock(force) {
+        const pct = clampSize(prefs.size) / 100;
+        const stageW = els.stage.clientWidth;
+        const stageH = els.stage.clientHeight;
+        if (!stageW || !stageH) return;
+        const extras = stageExtras();
+        const boxW = stageW;
+        const boxH = Math.max(0, stageH - extras);
+        const signature = [stageW, stageH, extras, prefs.face, pct,
+            prefs.seconds ? 1 : 0, prefs.h24 ? 1 : 0, prefs.date ? 1 : 0,
+            prefs.cities.length].join('|');
+        if (!force && signature === fitSignature) return;
+        fitSignature = signature;
+        if (boxW < 8 || boxH < 8) return;
+
+        const PROBE = 100;
+        els.clock.style.setProperty('--clock-size', PROBE + 'px');
+        // max-content + no shrink keeps the measurement on layout (away from
+        // the flip animation's transforms) and stops the flex container from
+        // clamping the probe to its own width.
+        els.clock.style.width = 'max-content';
+        els.clock.style.flex = '0 0 auto';
+        const probeW = els.clock.offsetWidth || PROBE;
+        const probeH = els.clock.offsetHeight || PROBE;
+        els.clock.style.width = '';
+        els.clock.style.flex = '';
+
+        // 0.96 leaves a little air at the edges.
+        const scale = Math.min(boxW * pct / probeW, boxH * pct / probeH) * 0.96;
+        const size = Math.max(12, Math.min(640, Math.floor(PROBE * scale)));
+        els.clock.style.setProperty('--clock-size', size + 'px');
+
+        // One corrective pass: if the probe was taken before the face or the
+        // font had settled, the rendered box is the truth, so shrink to it
+        // rather than leave the digits spilling out of the stage.
+        els.clock.style.width = 'max-content';
+        els.clock.style.flex = '0 0 auto';
+        const realW = els.clock.offsetWidth;
+        const realH = els.clock.offsetHeight;
+        els.clock.style.width = '';
+        els.clock.style.flex = '';
+        if (realW > boxW || realH > boxH) {
+            const fix = Math.min(boxW / realW, boxH / realH);
+            els.clock.style.setProperty('--clock-size',
+                Math.max(12, Math.floor(size * fix)) + 'px');
         }
     }
 
@@ -289,7 +456,7 @@ document.addEventListener('DOMContentLoaded', () => {
         secondTurns = 0;
         lastSecond = -1;
         els.clock.className = 'clock face-' + id;
-        els.clock.style.removeProperty('--clock-size');
+        fitSignature = '';
         if (id === 'analog') {
             let ticks = '';
             for (let i = 0; i < 60; i++) {
@@ -386,11 +553,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /* ---------- world clocks -------------------------------------------- */
 
-    function cityLabel(zone) {
-        const hit = CITIES.find((c) => c[1] === zone);
-        return hit ? hit[0] : zone.split('/').pop().replace(/_/g, ' ');
-    }
-
     function offsetLabel(now, p) {
         const asUTC = Date.UTC(p.year, p.month - 1, p.day, p.h, p.m, p.s);
         const diff = Math.round((asUTC - Math.floor(now.getTime() / 1000) * 1000) / 60000);
@@ -402,14 +564,16 @@ document.addEventListener('DOMContentLoaded', () => {
         els.worldStrip.textContent = '';
         worldNodes = new Map();
         if (!prefs.cities.length) {
-            const p = document.createElement('p');
-            p.className = 'world-empty';
-            p.textContent = 'Add a city to compare time zones';
-            els.worldStrip.appendChild(p);
+            // A real control, not a paragraph that reads like a dead button.
+            const add = document.createElement('button');
+            add.type = 'button';
+            add.className = 'world-empty';
+            add.textContent = 'Add a city';
+            add.setAttribute('aria-label', 'Add a city to compare time zones');
+            els.worldStrip.appendChild(add);
             return;
         }
-        prefs.cities.forEach((zone) => {
-            const label = cityLabel(zone);
+        prefs.cities.forEach(({ zone, name: label }) => {
             const chip = document.createElement('div');
             chip.className = 'world-chip';
             const dot = document.createElement('span');
@@ -435,7 +599,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateWorld(now) {
         if (!prefs.cities.length) return;
-        for (const zone of prefs.cities) {
+        for (const { zone } of prefs.cities) {
             const node = worldNodes.get(zone);
             if (!node) continue;
             const p = getParts(now, zone);
@@ -450,15 +614,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function resolveZone(input) {
-        const raw = input.trim();
-        if (!raw) return null;
-        const byName = CITIES.find((c) => c[0].toLowerCase() === raw.toLowerCase());
-        if (byName) return byName[1];
-        const byZone = CITIES.find((c) => c[1].toLowerCase() === raw.toLowerCase());
-        if (byZone) return byZone[1];
-        const candidate = raw.replace(/\s+/g, '_');
-        return validTimeZone(candidate) ? candidate : null;
+    /* Answer city actions where the person is looking: the panel's own line
+       when it is open, the hidden live region when it is not. */
+    function cityFeedback(message, isError) {
+        if (els.cityFeedback) {
+            els.cityFeedback.textContent = message;
+            els.cityFeedback.classList.toggle('is-error', !!isError);
+        }
+        if (!els.settingsPanel || els.settingsPanel.hidden) announce(message);
     }
 
     function populateCityOptions() {
@@ -745,7 +908,7 @@ document.addEventListener('DOMContentLoaded', () => {
         els.showSeconds.checked = prefs.seconds;
         els.showDate.checked = prefs.date;
         els.fontSize.value = String(prefs.size);
-        els.fontSizeValue.textContent = prefs.size + 'px';
+        els.fontSizeValue.textContent = prefs.size + '%';
         els.ambientMode.value = prefs.ambient;
         els.wallpaperMode.value = prefs.wallpaper;
         els.soundMode.value = prefs.sound;
@@ -777,13 +940,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const index = AMBIENTS.indexOf(prefs.ambient);
         prefs.ambient = AMBIENTS[(index + 1) % AMBIENTS.length];
         syncControls();
-        document.addEventListener('site-theme-change', function () {
-        prefs.ambient = 'off';
-        savePrefs();
         applyAmbient(new Date());
-    });
-
-    applyAmbient(new Date());
         commit();
     }
 
@@ -821,6 +978,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    /* In fullscreen the toolbar is hidden so only the clock and the date are
+       on screen. Any pointer or key movement brings it back for a moment. */
+    let peekTimer = null;
+    function peekControls() {
+        if (!document.body.classList.contains('fullscreen')) return;
+        document.body.classList.add('show-controls');
+        clearTimeout(peekTimer);
+        peekTimer = setTimeout(() => {
+            if (els.settingsPanel.hidden) document.body.classList.remove('show-controls');
+        }, 2600);
+    }
+
     async function copyLink() {
         writeHash();
         const url = location.href;
@@ -842,19 +1011,32 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function addCityFromInput() {
-        const zone = resolveZone(els.cityInput.value);
-        if (!zone) { announce('Unknown city or time zone.'); return; }
-        if (prefs.cities.includes(zone)) {
-            els.cityInput.value = '';
-            announce('That city is already shown.');
+        const query = els.cityInput.value.trim();
+        if (!query) { cityFeedback('Type a city or time zone first.', true); return; }
+        const hit = resolveZone(query);
+        if (!hit) {
+            cityFeedback('No match for \u201c' + query + '\u201d. Try a city name, ' +
+                'or a zone such as Europe/Vienna.', true);
             return;
         }
-        if (prefs.cities.length >= 6) { announce('Six cities is the limit.'); return; }
-        prefs.cities.push(zone);
+        const existing = prefs.cities.find((c) => c.zone === hit.zone);
+        if (existing) {
+            els.cityInput.value = '';
+            cityFeedback(norm(existing.name) === norm(hit.name)
+                ? existing.name + ' is already shown.'
+                : hit.name + ' keeps the same time as ' + existing.name + '.', true);
+            return;
+        }
+        if (prefs.cities.length >= MAX_CITIES) {
+            cityFeedback('Six cities is the limit. Remove one first.', true);
+            return;
+        }
+        prefs.cities.push(hit);
         els.cityInput.value = '';
         rebuildWorld();
         render(new Date());
         commit();
+        cityFeedback(hit.name + ' added.');
     }
 
     function resetPrefs() {
@@ -862,32 +1044,21 @@ document.addEventListener('DOMContentLoaded', () => {
         savePrefs();
         writeHash();
         syncControls();
-        document.addEventListener('site-theme-change', function () {
-        prefs.ambient = 'off';
-        savePrefs();
         applyAmbient(new Date());
-    });
-
-    applyAmbient(new Date());
         restartWallpaper();
         applySound(false);
         updateWakeLock();
         rebuildWorld();
         prepareFace(prefs.face);
         render(new Date());
+        cityFeedback('');
         announce('Settings reset to defaults.');
     }
 
     function applyHashState() {
         Object.assign(prefs, readHash());
         syncControls();
-        document.addEventListener('site-theme-change', function () {
-        prefs.ambient = 'off';
-        savePrefs();
         applyAmbient(new Date());
-    });
-
-    applyAmbient(new Date());
         restartWallpaper();
         applySound(false);
         updateWakeLock();
@@ -924,9 +1095,9 @@ document.addEventListener('DOMContentLoaded', () => {
             prefs.date = e.target.checked; render(new Date()); commit();
         });
         els.fontSize.addEventListener('input', (e) => {
-            prefs.size = clamp(e.target.value, 15, 150);
-            els.fontSizeValue.textContent = prefs.size + 'px';
-            fitClock();
+            prefs.size = clampSize(e.target.value);
+            els.fontSizeValue.textContent = prefs.size + '%';
+            fitClock(true);
             commit();
         });
         els.ambientMode.addEventListener('change', (e) => {
@@ -950,17 +1121,38 @@ document.addEventListener('DOMContentLoaded', () => {
             if (e.key === 'Enter') { e.preventDefault(); addCityFromInput(); }
         });
         els.worldStrip.addEventListener('click', (e) => {
+            const empty = e.target.closest('.world-empty');
+            if (empty) {
+                setSettings(true);
+                els.cityInput.focus();
+                return;
+            }
             const button = e.target.closest('.world-remove');
             if (!button) return;
-            prefs.cities = prefs.cities.filter((z) => z !== button.dataset.tz);
+            const zone = button.dataset.tz;
+            const gone = prefs.cities.find((c) => c.zone === zone);
+            prefs.cities = prefs.cities.filter((c) => c.zone !== zone);
             rebuildWorld();
             render(new Date());
+            commit();
+            if (gone) cityFeedback(gone.name + ' removed.');
+        });
+
+        // The site palette switch drops the clock's own colour override so it
+        // follows the site again. Registered once, not once per key press.
+        document.addEventListener('site-theme-change', () => {
+            if (prefs.ambient === 'off') return;
+            prefs.ambient = 'off';
+            syncControls();
+            applyAmbient(new Date());
             commit();
         });
 
         document.addEventListener('fullscreenchange', () => {
-            document.body.classList.toggle('fullscreen', !!document.fullscreenElement);
-            fitClock();
+            const on = !!document.fullscreenElement;
+            document.body.classList.toggle('fullscreen', on);
+            document.body.classList.remove('show-controls');
+            fitClock(true);
             updateWakeLock();
         });
 
@@ -977,9 +1169,16 @@ document.addEventListener('DOMContentLoaded', () => {
         window.addEventListener('hashchange', applyHashState);
         window.addEventListener('resize', () => { fitClock(); restartWallpaper(); });
 
+        // The fit follows the box it lives in, not just window resize events.
+        if (window.ResizeObserver) {
+            new ResizeObserver(() => fitClock()).observe(els.faceShell);
+        }
+        document.addEventListener('pointermove', peekControls, { passive: true });
+
         document.addEventListener('pointerdown', unlockAudio);
         document.addEventListener('keydown', (e) => {
             unlockAudio();
+            peekControls();
             if (e.altKey || e.ctrlKey || e.metaKey) return;
             const target = e.target;
             if (target && (target.matches('input, select, textarea') || target.isContentEditable)) return;
@@ -1008,12 +1207,6 @@ document.addEventListener('DOMContentLoaded', () => {
     syncControls();
     populateCityOptions();
     rebuildWorld();
-    document.addEventListener('site-theme-change', function () {
-        prefs.ambient = 'off';
-        savePrefs();
-        applyAmbient(new Date());
-    });
-
     applyAmbient(new Date());
     restartWallpaper();
     applySound(false);
@@ -1024,5 +1217,7 @@ document.addEventListener('DOMContentLoaded', () => {
     scheduleTick();
     bind();
 
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitClock);
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => fitClock(true));
+    }
 });

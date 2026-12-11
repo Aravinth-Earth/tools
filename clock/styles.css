@@ -93,7 +93,7 @@ body[data-ambient="light"] .wallpaper {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 2rem 1rem 8rem;
+  padding: var(--app-pad, 2rem 1rem 8rem);
   box-sizing: border-box;
 }
 
@@ -108,6 +108,9 @@ body[data-ambient="light"] .wallpaper {
   max-width: 1400px;
   outline: none;
   flex: 1;
+  /* Without this the sized face would set the stage's min-content height and
+     push the page taller on every fit. */
+  min-height: 0;
   /* The pool below is drawn 8% past each side; clip it so it cannot widen the page. */
   overflow: hidden;
 }
@@ -126,13 +129,17 @@ body[data-ambient="light"] .wallpaper {
     transparent 74%);
 }
 
+/* The stage hands the clock its space; the fit in script.js sizes the digits
+   to the stage height minus the date line, and this box simply wraps them, so
+   the clock and the date centre as one group instead of the date being pinned
+   to the bottom edge. */
 .face-shell {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   min-width: 0;
-  min-height: 1.2em;
+  flex: 0 0 auto;
 }
 
 .clock {
@@ -265,8 +272,9 @@ body[data-ambient="light"] .wallpaper {
 /* Analog face */
 .analog {
   display: block;
-  width: min(62vmin, 560px);
+  width: var(--clock-size, min(62vmin, 560px));
   height: auto;
+  aspect-ratio: 1;
   overflow: visible;
 }
 .analog .dial {
@@ -329,8 +337,18 @@ body[data-ambient="light"] .wallpaper {
 }
 .world-empty {
   margin: 0;
+  padding: 0.45rem 0.95rem;
   font-size: 0.85rem;
   color: color-mix(in srgb, var(--stage-ink) 65%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--stage-ink) 26%, transparent);
+  border-radius: var(--radius-full, 999px);
+  background: transparent;
+  cursor: pointer;
+}
+.world-empty:hover,
+.world-empty:focus-visible {
+  color: var(--stage-ink);
+  border-color: color-mix(in srgb, var(--stage-accent) 60%, transparent);
 }
 .world-chip {
   display: inline-flex;
@@ -601,6 +619,17 @@ input {
   color: var(--text-secondary, #8b949e);
 }
 
+/* Visible answer to "why did nothing happen?" — the old feedback went only
+   to the visually hidden status line. */
+.city-feedback {
+  margin: 0.55rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--accent-hover, #79c0ff);
+}
+.city-feedback:empty { display: none; }
+.city-feedback.is-error { color: #f85149; }
+
 .reset-btn {
   width: 100%;
   min-height: 44px;
@@ -645,16 +674,34 @@ input {
 
 /* The shared shell footer is in flow; the clock toolbar sits above it. */
 
-/* --- Fullscreen / kiosk -------------------------------------------------- */
+/* --- Fullscreen / kiosk --------------------------------------------------
+   Fullscreen is the clock, nothing else: no site frame, no toolbar, no world
+   chips. The toolbar comes back only while the pointer is moving (JS adds
+   .show-controls), so a kiosk stays clean but Esc or a wiggle still finds the
+   way out. */
+/* shell.css forces `display: block !important` on the frame, so hiding it
+   here needs the same weight. */
+body.fullscreen header.site-frame { display: none !important; }
 body.fullscreen footer.site-frame-foot { display: none; }
 body.fullscreen.tool-page { padding-bottom: 0; }
-body.fullscreen .toolbar {
-  bottom: 1.25rem;
-  opacity: 0.28;
+body.fullscreen .app {
+  --app-pad: 0;
+  min-height: 100svh;
 }
-body.fullscreen .toolbar:hover,
-body.fullscreen .toolbar:focus-within { opacity: 1; }
-body.fullscreen .world-strip { margin-top: 2rem; }
+body.fullscreen .stage { max-width: none; }
+body.fullscreen .world-strip { display: none; }
+
+body.fullscreen .toolbar {
+  bottom: 1rem;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(0.6rem);
+}
+body.fullscreen.show-controls .toolbar {
+  opacity: 0.94;
+  pointer-events: auto;
+  transform: translateX(-50%);
+}
 
 /* --- Responsive ---------------------------------------------------------- */
 @media (max-width: 640px) {
