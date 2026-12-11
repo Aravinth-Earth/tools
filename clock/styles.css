@@ -705,9 +705,10 @@ body.fullscreen.show-controls .toolbar {
 
 /* --- Responsive ---------------------------------------------------------- */
 @media (max-width: 640px) {
-  .app { padding: 1.25rem 0.75rem 7rem; }
+  /* The shell already reserves --footer-h below the body; the extra padding
+     here only has to clear the toolbar that floats above that footer. */
+  .app { padding: 1.25rem 0.75rem 4rem; }
   .toolbar {
-    bottom: 2.8rem;
     gap: 0.25rem;
     padding: 0.25rem;
   }
