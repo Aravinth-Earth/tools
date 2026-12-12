@@ -9,14 +9,6 @@
 (function () {
     'use strict';
 
-    // First-party usage counts: one page view, then clicks on named elements.
-    // Same origin, so blockers never see a third-party request, and nothing is
-    // stored that can be joined back to a person. Fails silently.
-    var tracked = document.createElement('script');
-    tracked.src = '/e.js';
-    tracked.defer = true;
-    document.head.appendChild(tracked);
-
     var root = document.documentElement;
     var btn = document.querySelector('[data-site-theme]');
     if (!btn) return;
