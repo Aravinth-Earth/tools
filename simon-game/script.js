@@ -4,6 +4,13 @@
   var tiles, startBtn, roundDisplay, bestDisplay, stepsDisplay, statusText;
   var overlay, finalRound, finalBest, restartBtn, infoBtn, infoOverlay, infoCloseBtn;
   var sequence = [], playerStep = 0, round = 0, highScore = 0, timeoutIds = [];
+
+  // Usage counts: which round a player actually reached. A round advancing is
+  // not a click, so the game has to say so itself. Silent when the tracker is
+  // blocked, and it sends a number, never a score or an identity.
+  function track(event, value) {
+    try { if (window.insights) window.insights(event, value); } catch (e) {}
+  }
   var isShowing = false, isPlayerTurn = false, isGameOver = false, isLocked = false;
 
   function setStatus(state) {
@@ -83,6 +90,7 @@
     sequence.push(Math.floor(Math.random() * 4));
     round++;
     roundDisplay.textContent = round;
+    track('level', round);
     startBtn.textContent = 'Round ' + round;
     playerStep = 0;
     updateStepsDisplay();
@@ -118,6 +126,8 @@
     updateStepsDisplay();
     setStatus('gameover');
     var finalRoundNum = round - 1;
+    track('game', 'over');
+    track('reached', finalRoundNum);
     if (finalRoundNum < 0) finalRoundNum = 0;
     if (finalRoundNum > highScore) {
       highScore = finalRoundNum;
@@ -151,6 +161,7 @@
   function startGame() {
     clearTimeouts();
     overlay.classList.remove('show');
+    track('game', 'start');
     sequence = []; playerStep = 0; round = 0;
     isGameOver = false; isLocked = false;
     roundDisplay.textContent = '0';
