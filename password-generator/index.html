@@ -169,7 +169,7 @@
                 </dl>
 
                 <div class="pg-actions">
-                    <button type="button" id="regenBtn" class="btn btn-primary pg-regen">
+                    <button type="button" id="regenBtn" class="btn btn-primary pg-regen" data-e="pw:regen">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path d="M21 2v6h-6"></path>
                             <path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path>
@@ -178,7 +178,7 @@
                         </svg>
                         Generate new
                     </button>
-                    <button type="button" id="copyBtn" class="btn pg-copy">
+                    <button type="button" id="copyBtn" class="btn pg-copy" data-e="pw:copy">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <rect x="9" y="9" width="13" height="13" rx="2"></rect>
                             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
@@ -237,7 +237,7 @@
                             </legend>
 
                             <div class="pg-length-row">
-                                <input type="range" id="lengthSlider" min="4" max="256" step="1" value="20" aria-label="Password length">
+                                <input type="range" id="lengthSlider" min="4" max="256" step="1" value="20" data-e="pw:length" aria-label="Password length">
                                 <input type="number" id="lengthNum" class="input pg-number" min="4" max="256" step="1" value="20" aria-label="Password length, exact">
                             </div>
 
@@ -267,7 +267,7 @@
                                     <span class="pg-toggle-text">Numbers<small>0–9</small></span>
                                 </label>
                                 <label class="pg-toggle">
-                                    <input type="checkbox" id="clsSymbol" checked>
+                                    <input type="checkbox" id="clsSymbol" checked data-e="pw:symbols">
                                     <span class="pg-toggle-text">Symbols<small>!@#$</small></span>
                                 </label>
                             </div>
@@ -277,7 +277,7 @@
                             <legend>Symbols</legend>
                             <div class="pg-field">
                                 <label for="symbolSet">Character set</label>
-                                <select id="symbolSet" class="select">
+                                <select id="symbolSet" class="select" data-e="pw:symbol-set">
                                     <option value="basic">Basic — !@#$%^&amp;*</option>
                                     <option value="extended">Extended — adds brackets and punctuation</option>
                                     <option value="ascii">Full printable ASCII</option>
@@ -293,7 +293,7 @@
                         <fieldset class="pg-group">
                             <legend>Exclusions</legend>
                             <label class="pg-check">
-                                <input type="checkbox" id="excludeAmbiguous" checked>
+                                <input type="checkbox" id="excludeAmbiguous" checked data-e="pw:no-ambiguous">
                                 Avoid look-alike characters (I l 1 O 0 o)
                             </label>
                             <div class="pg-field">
