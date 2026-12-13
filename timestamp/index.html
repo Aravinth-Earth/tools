@@ -112,14 +112,14 @@
 
             <div class="ts-format-row">
                 <label for="format-select">Format</label>
-                <select id="format-select" class="ts-select">
+                <select id="format-select" class="ts-select" data-e="ts:format">
                     <option value="ms" selected>YYYYMMDDHHMMSSZZZ — milliseconds</option>
                     <option value="seconds">YYYYMMDDHHMMSS — seconds only</option>
                 </select>
             </div>
 
             <div class="ts-actions">
-                <button type="button" id="copy-timestamp" class="btn btn-primary ts-copy">
+                <button type="button" id="copy-timestamp" class="btn btn-primary ts-copy" data-e="ts:copy">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <rect x="9" y="9" width="13" height="13" rx="2"></rect>
                         <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>

@@ -44,9 +44,15 @@ function rel(f) {
   return path.relative(root, f).split(path.sep).join('/');
 }
 
+/* Paths the site serves from the edge rather than from this repository.
+   /e.js is the first-party usage counter: a Worker route answers it on each
+   host, so there is no file to find here and none should be added. */
+const SERVED_AT_THE_EDGE = new Set(['/e.js']);
+
 function resolveLocal(file, url) {
   const clean = url.split('#')[0].split('?')[0];
   if (!clean || clean.startsWith('http') || clean.startsWith('mailto:') || clean.startsWith('tel:')) return null;
+  if (SERVED_AT_THE_EDGE.has(clean)) return null;
   let target = clean.startsWith('/') ? path.join(root, clean) : path.resolve(path.dirname(file), clean);
   if (fs.existsSync(target) && fs.statSync(target).isDirectory()) target = path.join(target, 'index.html');
   return target;
