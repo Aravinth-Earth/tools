@@ -1562,6 +1562,20 @@
         lastSeen: Date.now()
       }));
       announce(msg);
+      if (key === STORE_KEY) {
+        // Adopted copy is now the live local sheet: leave read-only mode.
+        sharedMode = false;
+        localState = null;
+        if (shareBtn) { shareBtn.textContent = 'Share sheet'; }
+        if (layout()) { renderScene(); placeInk(); }
+        updateAbout();
+        saveBtn.disabled = state.loops.length === 0;
+        undoBtn.disabled = state.loops.length === 0;
+        if (shareBtn) shareBtn.disabled = state.loops.length === 0;
+        hint.hidden = state.loops.length > 0;
+        if (state.loops.length) restoreView();
+        renderGhost();
+      }
     } catch (e) {
       announce('This browser refused to store the copy.');
     }
