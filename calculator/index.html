@@ -259,28 +259,71 @@
     </div>
 
     <script>
+        /* First-party usage signal only. This repo has no JS layer shared by
+           the six pages that own this branch, so the guarded helper is kept
+           identical in each page. Never break the tool if the tracker is off. */
+        function track(name, value) {
+            if (typeof window.insights !== 'function') return;
+            try { window.insights(name, value === undefined ? '' : String(value)); }
+            catch (e) { /* tracker unavailable -- never break the tool */ }
+        }
+
         let memory = 0;
         let hasMemory = false;
+        let calcStarted = false;
+        let calcCompleted = false;
+
+        /* Classifies the expression locally; the operands are never emitted. */
+        function opCategory(expr) {
+            var s = String(expr);
+            var ops = (s.indexOf('+') !== -1 ? 1 : 0) +
+                      (s.indexOf('-') !== -1 ? 1 : 0) +
+                      (s.indexOf('*') !== -1 ? 1 : 0) +
+                      (s.indexOf('/') !== -1 ? 1 : 0);
+            if (ops > 1) return 'mixed';
+            if (s.indexOf('+') !== -1) return 'add';
+            if (s.indexOf('-') !== -1) return 'sub';
+            if (s.indexOf('*') !== -1) return 'mul';
+            if (s.indexOf('/') !== -1) return 'div';
+            return 'value';
+        }
+
+        track('calc:open');
 
         function appendToDisplay(value) {
             document.getElementById('display').value += value;
+            calcStarted = true;
         }
         function clearDisplay() {
             document.getElementById('display').value = '';
+            calcStarted = false;
+            calcCompleted = false;
         }
         function calculateResult() {
+            var expr = document.getElementById('display').value;
             try {
-                const result = eval(document.getElementById('display').value);
+                const result = eval(expr);
                 document.getElementById('display').value = result;
+                track('calc:op_' + opCategory(expr));
+                track('calc:result', 'ok');
+                calcCompleted = true;
             } catch (e) {
                 document.getElementById('display').value = 'Error';
+                track('calc:op_' + opCategory(expr));
+                track('calc:fail', 'parse');
+                calcCompleted = true;
             }
         }
+
+        window.addEventListener('pagehide', function () {
+            if (calcStarted && !calcCompleted) track('calc:abandon', 'expression');
+        });
 
         // Memory Clear (MC): Erases the stored value
         function memoryClear() {
             memory = 0;
             hasMemory = false;
+            track('calc:memory', 'clear');
             updateMemoryIndicator();
             // Optional: Show feedback
             document.getElementById('display').value = 'Memory Cleared';
@@ -293,7 +336,9 @@
         function memoryRecall() {
             if (hasMemory) {
                 document.getElementById('display').value = memory;
+                track('calc:memory', 'recall');
             } else {
+                track('calc:fail', 'memory_empty');
                 document.getElementById('display').value = 'No Memory';
                 setTimeout(() => {
                     document.getElementById('display').value = '';
@@ -307,6 +352,7 @@
                 const currentValue = eval(document.getElementById('display').value);
                 memory += currentValue;
                 hasMemory = true;
+                track('calc:memory', 'add');
                 updateMemoryIndicator();
                 // Show feedback
                 const prevValue = document.getElementById('display').value;
@@ -315,6 +361,7 @@
                     document.getElementById('display').value = prevValue;
                 }, 500);
             } catch (e) {
+                track('calc:fail', 'memory_parse');
                 document.getElementById('display').value = 'Error';
             }
         }
@@ -329,31 +376,30 @@
             }
         }
 
-        function squareRoot() {
+        function unary(category, fn) {
+            var expr = document.getElementById('display').value;
             try {
-                const value = eval(document.getElementById('display').value);
-                document.getElementById('display').value = Math.sqrt(value);
+                document.getElementById('display').value = fn(eval(expr));
+                track('calc:op_' + category);
+                track('calc:result', 'ok');
+                calcCompleted = true;
             } catch (e) {
+                track('calc:op_' + category);
+                track('calc:fail', 'parse');
                 document.getElementById('display').value = 'Error';
             }
+        }
+
+        function squareRoot() {
+            unary('sqrt', Math.sqrt);
         }
 
         function square() {
-            try {
-                const value = eval(document.getElementById('display').value);
-                document.getElementById('display').value = value * value;
-            } catch (e) {
-                document.getElementById('display').value = 'Error';
-            }
+            unary('square', function (v) { return v * v; });
         }
 
         function percentage() {
-            try {
-                const value = eval(document.getElementById('display').value);
-                document.getElementById('display').value = value / 100;
-            } catch (e) {
-                document.getElementById('display').value = 'Error';
-            }
+            unary('percent', function (v) { return v / 100; });
         }
     </script>
     <footer class="site-frame-foot">

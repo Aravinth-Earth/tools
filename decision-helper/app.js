@@ -2,6 +2,20 @@
 (function() {
   'use strict';
 
+  /* First-party usage signal only. This repo has no JS layer shared by the
+     six pages that own this branch, so the helper is duplicated per page. */
+  function track(name, value) {
+    if (typeof window.insights !== 'function') return;
+    try { window.insights(name, value === undefined ? '' : String(value)); }
+    catch (e) { /* tracker unavailable -- never break the tool */ }
+  }
+  let rated = false;
+  track('decision:open');
+
+  window.addEventListener('pagehide', function () {
+    if (!rated) track('decision:abandon', 'unrated');
+  });
+
   // DOM elements
   const els = {
     factors: document.getElementById('factors'),
@@ -58,8 +72,10 @@
   function onFactorChange(e) {
     if (e.target.type !== 'radio') return;
     const name = e.target.name;
+    track('decision:op_rate', name);
+    rated = true;
     document.getElementById(`${name}-val`).textContent = getValue(name);
-    updateResult();
+    track('decision:result', updateResult());
   }
 
   function updateResult() {
@@ -81,16 +97,20 @@
 
     // Determine result
     let result;
+    let band;
     const pct = score / maxScore;
     if (pct <= 0.4) {
+      band = 'small';
       result = results.small;
       els.scoreFill.style.stroke = 'var(--accent)';
       els.badge.className = 'result-badge small';
     } else if (pct <= 0.6) {
+      band = 'medium';
       result = results.medium;
       els.scoreFill.style.stroke = 'var(--warn)';
       els.badge.className = 'result-badge medium';
     } else {
+      band = 'important';
       result = results.important;
       els.scoreFill.style.stroke = 'var(--danger)';
       els.badge.className = 'result-badge important';
@@ -99,6 +119,7 @@
     els.badge.textContent = result.label;
     els.advice.textContent = result.advice;
     els.action.innerHTML = `<strong>→</strong> ${result.action}`;
+    return band;
   }
 
   // Help toggle
@@ -113,7 +134,15 @@
   // Language toggle
   function initLang() {
     els.langBtn.addEventListener('click', () => {
-      currentLang = LangManager.toggle();
+      let next;
+      try {
+        next = LangManager.toggle();
+      } catch (err) {
+        track('decision:fail', 'storage');
+        return;
+      }
+      currentLang = next;
+      track('decision:switch', currentLang);
       updateUI(currentLang);
       buildFactors();
       updateResult();

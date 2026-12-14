@@ -264,6 +264,15 @@
 (function () {
     'use strict';
 
+    /* First-party usage signal only. This repo has no JS layer shared by the
+       six pages that own this branch, so the helper is duplicated per page. */
+    function track(name, value) {
+        if (typeof window.insights !== 'function') return;
+        try { window.insights(name, value === undefined ? '' : String(value)); }
+        catch (e) { /* tracker unavailable -- never break the tool */ }
+    }
+    track('countdown:open');
+
     const STORAGE_KEY = 'countdown.target';
 
     const targetInput = document.getElementById('target');
@@ -340,10 +349,14 @@
     }
 
     function saveTarget() {
-        if (target && targetInput.value) {
-            localStorage.setItem(STORAGE_KEY, targetInput.value);
-        } else {
-            localStorage.removeItem(STORAGE_KEY);
+        try {
+            if (target && targetInput.value) {
+                localStorage.setItem(STORAGE_KEY, targetInput.value);
+            } else {
+                localStorage.removeItem(STORAGE_KEY);
+            }
+        } catch (e) {
+            track('countdown:fail', 'quota');
         }
     }
 
@@ -393,12 +406,15 @@
         if (!target) { renderEmpty(); return; }
         if (state === 'running' && Date.now() >= target.getTime()) {
             setState('finished');
+            track('countdown:result', 'zero');
         }
         renderTime();
     }
 
     function onTargetChange() {
         const parsed = parseInput(targetInput.value);
+        if (!targetInput.value) track('countdown:fail', 'empty');
+        else if (!parsed) track('countdown:fail', 'parse');
         target = parsed;
         updateSummary();
         saveTarget();
@@ -417,16 +433,19 @@
 
     startBtn.addEventListener('click', function () {
         if (!target || state !== 'idle') return;
+        track('countdown:op_start');
         setState('running');
         startTicking();
     });
 
     pauseBtn.addEventListener('click', function () {
         if (state === 'running') {
+            track('countdown:op_pause');
             setState('paused');
             stopTicking();
             renderTime();
         } else if (state === 'paused') {
+            track('countdown:op_resume');
             if (target && Date.now() >= target.getTime()) {
                 setState('finished');
                 startTicking();
@@ -438,6 +457,7 @@
     });
 
     resetBtn.addEventListener('click', function () {
+        track('countdown:op_reset');
         stopTicking();
         const d = new Date(Date.now() + 3600000);
         targetInput.value = toInputValue(d);
@@ -449,6 +469,7 @@
     });
 
     clearBtn.addEventListener('click', function () {
+        track('countdown:op_clear');
         stopTicking();
         targetInput.value = '';
         target = null;
@@ -456,6 +477,11 @@
         localStorage.removeItem(STORAGE_KEY);
         setState('idle');
         renderEmpty();
+    });
+
+    /* A timer left running or paused was started but never reached zero. */
+    window.addEventListener('pagehide', function () {
+        if (state === 'running' || state === 'paused') track('countdown:abandon', state);
     });
 
     // Init
