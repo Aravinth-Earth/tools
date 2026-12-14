@@ -82,7 +82,26 @@
         }
 
         /** Left-pads a value with zeros to width. */
-        function pad(value, width) {
+        /* One size rule for every format: as large as the value's own box allows.
+       The floor is the longest preset (23), so ms and ISO come out at the same
+       size instead of snapping between two, and only a longer pattern shrinks.
+       0.62 is this mono face's advance per em, with a little slack. */
+    var lastFitLength = -1;
+    var lastFitWidth = -1;
+
+    function fitValue() {
+        var length = Math.max(valueEl.textContent.length, 23);
+        var width = valueEl.clientWidth;
+        if (!width) return;
+        if (length === lastFitLength && width === lastFitWidth) return;
+        lastFitLength = length;
+        lastFitWidth = width;
+        var rootPx = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+        var size = Math.min(2.75 * rootPx, Math.max(0.75 * rootPx, width / (length * 0.62)));
+        valueEl.style.fontSize = size / rootPx + 'rem';
+    }
+
+    function pad(value, width) {
             var text = String(value);
             while (text.length < width) text = '0' + text;
             return text;
@@ -410,6 +429,25 @@
     var lastZoneSecond = -1;
     var lastTimezone = '';
 
+    /* One size rule for every format: as large as the value's own box allows.
+       The floor is the longest preset (23), so ms and ISO come out at the same
+       size instead of snapping between two, and only a longer pattern shrinks.
+       0.62 is this mono face's advance per em, with a little slack. */
+    var lastFitLength = -1;
+    var lastFitWidth = -1;
+
+    function fitValue() {
+        var length = Math.max(valueEl.textContent.length, 23);
+        var width = valueEl.clientWidth;
+        if (!width) return;
+        if (length === lastFitLength && width === lastFitWidth) return;
+        lastFitLength = length;
+        lastFitWidth = width;
+        var rootPx = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+        var size = Math.min(2.75 * rootPx, Math.max(0.75 * rootPx, width / (length * 0.62)));
+        valueEl.style.fontSize = size / rootPx + 'rem';
+    }
+
     function pad(value, width) {
         var text = String(value);
         while (text.length < width) text = '0' + text;
@@ -624,10 +662,7 @@
         // DOM write on the other nineteen ticks.
         if (stamp !== lastValue) {
             valueEl.textContent = stamp;
-            // Anything longer than the two compact presets shrinks: an ISO
-            // stamp is 23 characters and would otherwise be clipped on a phone.
-            if (stamp.length > 17) valueEl.setAttribute('data-long', '');
-            else valueEl.removeAttribute('data-long');
+            fitValue();
             // A Tamil-formatted stamp on an English page needs lang (3.1.2).
             if (/[\u0B80-\u0BFF]/.test(stamp)) valueEl.lang = 'ta';
             else valueEl.removeAttribute('lang');
@@ -779,6 +814,13 @@
         window.clearInterval(timer);
         timer = null;
     }
+
+    // The box changed width: the fit has to be worked out again for the same
+    // string, so the memo is cleared rather than the size kept.
+    window.addEventListener('resize', function () {
+        lastFitLength = -1;
+        fitValue();
+    });
 
     document.addEventListener('visibilitychange', function () {
         if (document.hidden) stopTimer();
