@@ -85,6 +85,15 @@
   var replayActive = false;
   var replayGen = 0;
 
+  /* Share (relabelled "Save a copy" in shared mode) is a sheet action: enable
+     it exactly when the sheet has a loop. Shared mode uses the same rule — an
+     empty read-only sheet has nothing to copy. Every path that changes
+     state.loops calls this so the button can never be left stale. */
+  function syncShareBtn() {
+    if (!shareBtn) return;
+    shareBtn.disabled = state.loops.length === 0;
+  }
+
   try { if (history && 'scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) { /* ignore */ }
 
   /* --------------------------------------------------------------- storage */
@@ -455,7 +464,7 @@
     root.dataset.density = active >= 18 ? '2' : active >= 6 ? '1' : '0';
     undoBtn.disabled = sharedMode ? true : (active === 0);
     saveBtn.disabled = active === 0;
-    if (shareBtn) shareBtn.disabled = sharedMode ? (active === 0) : (active === 0);
+    syncShareBtn();
   }
 
   function placeInk() {
@@ -1114,7 +1123,7 @@
     if (btn) btn.textContent = 'Replay the sheet';
     undoBtn.disabled = sharedMode ? true : (state.loops.length === 0);
     saveBtn.disabled = state.loops.length === 0;
-    if (shareBtn) shareBtn.disabled = sharedMode ? (state.loops.length === 0) : (state.loops.length === 0);
+    syncShareBtn();
     if (exportPngBtn) exportPngBtn.disabled = false;
     var clear = clearBtn;
     if (clear) clear.disabled = sharedMode;
@@ -1189,7 +1198,7 @@
           if (btn) btn.textContent = 'Replay the sheet';
           undoBtn.disabled = sharedMode ? true : (state.loops.length === 0);
           saveBtn.disabled = state.loops.length === 0;
-          if (shareBtn) shareBtn.disabled = sharedMode ? (state.loops.length === 0) : (state.loops.length === 0);
+          syncShareBtn();
           if (exportPngBtn) exportPngBtn.disabled = false;
           if (clearBtn) clearBtn.disabled = sharedMode;
           restoreReplayView();
@@ -1232,7 +1241,7 @@
         if (btn) btn.textContent = 'Replay the sheet';
         undoBtn.disabled = sharedMode ? true : (state.loops.length === 0);
         saveBtn.disabled = state.loops.length === 0;
-        if (shareBtn) shareBtn.disabled = sharedMode ? (state.loops.length === 0) : (state.loops.length === 0);
+        syncShareBtn();
         if (exportPngBtn) exportPngBtn.disabled = false;
         if (clearBtn) clearBtn.disabled = sharedMode;
         restoreReplayView();
@@ -1525,6 +1534,7 @@
     root.dataset.density = nextActive >= 18 ? '2' : nextActive >= 6 ? '1' : '0';
     undoBtn.disabled = false;
     saveBtn.disabled = false;
+    syncShareBtn();
     placeInk();
 
     newPath = gLoops.lastChild;
@@ -1848,7 +1858,8 @@
     if (layout()) { renderScene(); placeInk(); restoreView(); }
     ink.hidden = true;
     clearGhost();
-    if (shareBtn) { shareBtn.textContent = 'Save a copy'; shareBtn.disabled = loops.length === 0; }
+    if (shareBtn) shareBtn.textContent = 'Save a copy';
+    syncShareBtn();
     undoBtn.disabled = true;
     saveBtn.disabled = loops.length === 0;
     note.textContent = 'A shared sheet, read only. Shown in sheet view.';
@@ -1872,7 +1883,7 @@
     updateGhostToggle();
     saveBtn.disabled = state.loops.length === 0;
     undoBtn.disabled = state.loops.length === 0;
-    if (shareBtn) shareBtn.disabled = state.loops.length === 0;
+    syncShareBtn();
     hint.hidden = state.loops.length > 0;
     if (state.loops.length) restoreView();
     renderGhost();
@@ -1922,7 +1933,7 @@
         updateGhostToggle();
         saveBtn.disabled = state.loops.length === 0;
         undoBtn.disabled = state.loops.length === 0;
-        if (shareBtn) shareBtn.disabled = state.loops.length === 0;
+        syncShareBtn();
         hint.hidden = state.loops.length > 0;
         if (state.loops.length) restoreView();
         renderGhost();
@@ -2333,7 +2344,7 @@
     soundBtn.setAttribute('aria-pressed', String(state.settings.sound));
     updateGhostToggle();
     saveBtn.disabled = state.loops.length === 0;
-    if (shareBtn) shareBtn.disabled = state.loops.length === 0;
+    syncShareBtn();
     hint.hidden = state.loops.length > 0;
     if (state.loops.length) { restoreView(); markResume(); }
     syncFromHash();
