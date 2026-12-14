@@ -111,9 +111,13 @@
       <div class="pulli-bar-inner">
         <button class="pill" type="button" id="undo-btn" data-e="pulli:undo" disabled>Undo last</button>
         <button class="pill" type="button" id="sound-btn" data-e="pulli:sound" aria-pressed="true">Sound on</button>
-        <button class="pill" type="button" id="save-btn" data-e="pulli:save" disabled aria-describedby="save-note">Save SVG</button>
-        <button class="pill" type="button" id="share-btn" data-e="pulli:share" disabled aria-describedby="share-note">Share sheet</button>
         <button class="pill" type="button" id="about-btn" data-e="pulli:about" aria-expanded="false" aria-controls="about">About</button>
+        <button class="pill more-btn" type="button" id="more-btn" data-e="pulli:more" aria-expanded="false" aria-controls="more-panel" aria-label="More controls">More</button>
+        <div class="more-panel" id="more-panel" role="dialog" aria-modal="false" aria-label="More controls">
+          <button class="pill" type="button" id="save-btn" data-e="pulli:save" disabled aria-describedby="save-note">Save SVG</button>
+          <button class="pill" type="button" id="share-btn" data-e="pulli:share" disabled aria-describedby="share-note">Share sheet</button>
+          <button class="pill" type="button" id="clear-btn" data-e="pulli:clear">Clear the sheet</button>
+        </div>
       </div>
     </div>
 
@@ -171,7 +175,6 @@
         <a href="https://github.com/Aravinth-Earth/tools">source</a>
       </p>
       <div class="about-actions">
-        <button class="pill" type="button" id="clear-btn" data-e="pulli:clear">Clear the sheet</button>
         <button class="pill pill-close" type="button" id="about-close">Close</button>
       </div>
     </div>
