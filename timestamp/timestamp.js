@@ -9,6 +9,8 @@
     var formatSelect = document.getElementById('format-select');
     var customRow = document.getElementById('custom-row');
     var customInput = document.getElementById('custom-format');
+    var formatLabel = document.getElementById('format-label');
+    var presetBtn = document.getElementById('format-presets');
     var errorEl = document.getElementById('format-error');
     var copyBtn = document.getElementById('copy-timestamp');
     var statusEl = document.getElementById('copy-status');
@@ -387,6 +389,7 @@
     var STORAGE_PATTERN = 'timestamp.customPattern';
 
     var mode = 'ms';
+    var lastPreset = 'ms';
     var customPattern = DEFAULT_CUSTOM;
     var customFormatter = null;
     var customError = '';
@@ -461,9 +464,13 @@
         formatter = TimestampFormat.compilePattern(PRESET_PATTERNS.ms);
     }
 
-    /** Shows the custom row only when it is the active format. */
+    /* One control at a time: the list and the field never share the row. The
+       label follows whichever is showing, so it always names what it points at. */
     function syncCustomRow() {
-        if (customRow) customRow.hidden = mode !== 'custom';
+        var custom = mode === 'custom';
+        if (customRow) customRow.hidden = !custom;
+        if (formatSelect) formatSelect.hidden = custom;
+        if (formatLabel) formatLabel.htmlFor = custom ? 'custom-format' : 'format-select';
     }
 
     /** Sets the error line, the invalid state and the preview in one place. */
@@ -696,6 +703,7 @@
     if (formatSelect) {
         formatSelect.addEventListener('change', function () {
             mode = formatSelect.value;
+            if (mode !== 'custom') lastPreset = mode;
             // Custom with nothing usable yet: start from the last good pattern
             // so the row never opens on an error or on an empty field.
             if (mode === 'custom' && !customFormatter) {
@@ -705,6 +713,26 @@
             track('timestamp:format', mode);
             applyFormatter();
             syncCustomRow();
+            syncCustomFeedback();
+            saveChoice();
+            holdUntil = 0;
+            lastValue = '';
+            setStatus('');
+            render();
+            // The list just hid itself; without this the focus goes with it.
+            if (mode === 'custom' && customInput) customInput.focus();
+        });
+    }
+
+    if (presetBtn) {
+        presetBtn.addEventListener('click', function () {
+            mode = lastPreset || 'ms';
+            if (formatSelect) formatSelect.value = mode;
+            track('timestamp:format', mode);
+            applyFormatter();
+            // Unhide before focusing: a hidden select cannot take focus.
+            syncCustomRow();
+            if (formatSelect) formatSelect.focus();
             syncCustomFeedback();
             saveChoice();
             holdUntil = 0;
