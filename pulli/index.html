@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="current" data-tool="pulli">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Pulli — a quiet dot sheet</title>
+  <meta name="description" content="Draw one unbroken loop around a dot, then another. A quiet canvas that fills with your patterns. Offline, no accounts, nothing leaves the browser.">
+  <meta property="og:title" content="Pulli — a quiet dot sheet">
+  <meta property="og:description" content="Draw one unbroken loop around a dot, then another. A quiet canvas that fills with your patterns. Offline, no accounts.">
+  <meta property="og:image" content="https://tools.332321.xyz/assets/og/pulli.png">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Pulli — a quiet dot sheet">
+  <meta name="twitter:description" content="Draw one unbroken loop around a dot, then another. A quiet canvas that fills with your patterns.">
+  <meta name="twitter:image" content="https://tools.332321.xyz/assets/og/pulli.png">
+  <link rel="canonical" href="https://tools.332321.xyz/pulli/">
+  <meta property="og:url" content="https://tools.332321.xyz/pulli/">
+  <meta property="og:site_name" content="Aravinth Earth">
+
+  <link rel="stylesheet" href="/assets/tokens.css">
+  <link rel="stylesheet" href="/assets/base.css">
+  <link rel="stylesheet" href="/assets/a11y.css">
+  <link rel="stylesheet" href="/assets/themes.css">
+  <link rel="stylesheet" href="/assets/shell.css">
+  <link rel="stylesheet" href="styles.css">
+  <!-- identity:start -->
+<link rel="stylesheet" href="/assets/tool-tokens.css">
+<link rel="stylesheet" href="/assets/tool-themes.css">
+<link rel="stylesheet" href="/assets/tool-type.css">
+<link rel="icon" type="image/svg+xml" href="/assets/favicons/pulli.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicons/pulli-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicons/pulli-48.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/favicons/pulli-180.png">
+<link rel="mask-icon" href="/assets/favicons/pulli-mask.svg" color="#ebbb84">
+<meta name="apple-mobile-web-app-title" content="Pulli">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3eee3">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0c10">
+<!-- identity:end -->
+
+  <script>
+    /* site-theme:applies-before-paint — same contract as the rest of the site. */
+    (function () {
+      try {
+        var THEMES = ['current', 'light'];
+        var saved = localStorage.getItem('site-theme');
+        if (saved && THEMES.indexOf(saved) !== -1) {
+          document.documentElement.setAttribute('data-theme', saved);
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'current');
+        }
+      } catch (e) { /* storage unavailable — the default theme is fine */ }
+    })();
+  </script>
+</head>
+<body class="has-site-frame tool-page">
+  <a href="#sheet-wrap" class="skip-link">Skip to the sheet</a>
+
+  <header class="site-frame">
+    <div class="sf-inner">
+      <nav aria-label="Tools">
+        <a class="sf-brand" href="https://www.332321.xyz/">Aravinth <span>Earth</span></a>
+        <span class="sf-tool" aria-current="page"><svg class="tool-icon" aria-hidden="true"><use href="/assets/tool-icons.svg#i-pulli"></use></svg>Pulli</span>
+        <a class="sf-link" href="/">All tools</a>
+      </nav>
+      <nav aria-label="Site">
+        <button class="sf-theme" type="button" data-site-theme data-e="pulli:theme" aria-label="Switch to the paper palette">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"></path></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="pulli" tabindex="-1">
+    <h1 class="visually-hidden">Pulli</h1>
+
+    <p class="pulli-hint" id="hint">
+      Loop one unbroken line around a dot. Don't cross your line, and lift where you began.
+    </p>
+    <p class="visually-hidden" id="hint-help">
+      The sheet is a grid of cells, 5 by 5 dots each; the dashed cell is the one to play in.
+      Drag one unbroken loop around at least one dot without crossing your line, then lift
+      where you began to close it.
+    </p>
+    <noscript>
+      <p class="pulli-hint">The sheet needs JavaScript; nothing is lost without it, because nothing is stored on a server.</p>
+    </noscript>
+
+    <!-- The sheet is focusable so the skip link can land here, but drawing is
+         pointer-only: a freehand loop has no honest keyboard equivalent, and
+         the ink canvas only listens for pointer events. The hidden
+         instruction above is the accessible explanation of the game. -->
+    <div class="sheet-wrap" id="sheet-wrap" role="group" aria-label="Dot sheet" aria-describedby="hint-help" tabindex="0">
+      <div class="sheet-pad" id="sheet-pad">
+        <div class="sheet-layer" id="sheet-layer">
+          <svg class="sheet" id="sheet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+            <g id="g-dots"></g>
+            <g id="g-loops"></g>
+          </svg>
+          <canvas class="ink" id="ink" aria-hidden="true"></canvas>
+        </div>
+        <p class="sheet-foot">
+          <span id="sheet-note">A blank sheet, kept in this browser.</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="pulli-bar">
+      <div class="pulli-bar-inner">
+        <button class="pill" type="button" id="undo-btn" data-e="pulli:undo" disabled>Undo last</button>
+        <button class="pill" type="button" id="sound-btn" data-e="pulli:sound" aria-pressed="true">Sound on</button>
+        <button class="pill" type="button" id="save-btn" data-e="pulli:save" disabled aria-describedby="save-note">Save SVG</button>
+        <button class="pill" type="button" id="share-btn" data-e="pulli:share" disabled aria-describedby="share-note">Share sheet</button>
+        <button class="pill" type="button" id="about-btn" data-e="pulli:about" aria-expanded="false" aria-controls="about">About</button>
+      </div>
+    </div>
+
+    <p class="visually-hidden" id="save-note">Downloads the sheet as an SVG file.</p>
+    <p class="visually-hidden" id="share-note">Copies a link that rebuilds the first few loops of this sheet. Nothing leaves this browser until you paste the link somewhere.</p>
+
+    <p class="sr-status" id="live" role="status" aria-live="polite"></p>
+  </main>
+
+  <div class="about" id="about" role="dialog" aria-modal="false" aria-labelledby="about-h" hidden>
+    <div class="about-card">
+      <h2 id="about-h">What this is</h2>
+      <p>
+        A pulli is a dot. You loop a line around one, close it, and the dots
+        inside turn kumkum red while the sheet moves on to the next cluster.
+        That is the whole game.
+      </p>
+      <p>
+        The narrowness is the point: one unbroken line, one small grid, no
+        clock, no goal you have to accept. The canvas underneath fills as you
+        go, and stays when you leave.
+      </p>
+      <dl class="about-stats">
+        <div><dt>Loops</dt><dd id="st-loops">0</dd></div>
+        <div><dt>Dots inked</dt><dd id="st-dots">0</dd></div>
+        <div><dt>Clean run</dt><dd id="st-streak">0</dd></div>
+        <div><dt>Best clean run</dt><dd id="st-best">0</dd></div>
+      </dl>
+      <p class="about-fine">
+        The sheet lives in this browser's local storage and nowhere else. It
+        is capped at 96 loops, and Save SVG downloads the sheet. Clearing site
+        data erases it.
+      </p>
+      <p class="about-fine">
+        No account, no sync, and no analytics of what you drew. Usage counts
+        send named events: play starting, loops closed and where a stroke went
+        wrong, a fit rounded to tens, view and motif-ghost toggles, share and
+        export outcomes, replay, archiving a sheet and closing the session;
+        also named clicks, an error class only and a time-on-page bucket. No
+        drawing geometry, text or identifier is ever sent.
+      </p>
+      <p class="about-fine">
+        Pulli is drawn with a pointer or a finger, and also with the keyboard:
+        press the Keyboard pill to enter pen mode, move with the arrow keys
+        (hold Shift for a smaller step), Space or Enter lowers or lifts the
+        pen, c closes the loop, and Escape lifts without committing.
+      </p>
+      <p class="about-fine">
+        Share sheet copies a link that carries the first loops of this sheet.
+        Opening such a link shows a read-only sheet; Save a copy stores it in
+        this browser. Nothing about the drawing is sent until you paste the link.
+      </p>
+      <p class="about-fine">
+        Built by Aravinth Earth · AGPL-3.0 ·
+        <a href="https://github.com/Aravinth-Earth/tools">source</a>
+      </p>
+      <div class="about-actions">
+        <button class="pill" type="button" id="clear-btn" data-e="pulli:clear">Clear the sheet</button>
+        <button class="pill pill-close" type="button" id="about-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-frame-foot">
+    <div class="sf-foot-inner">
+      <span class="sf-foot-brand">Aravinth <span>Earth</span></span>
+      <nav aria-label="Site footer">
+        <a href="/">All tools</a>
+        <a href="https://github.com/Aravinth-Earth/tools" target="_blank" rel="noopener">Source</a>
+        <a class="sf-foot-link" href="/privacy/">Privacy</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="share.js"></script>
+  <script src="script.js"></script>
+  <script src="keys.js"></script>
+  <script src="/assets/shell.js" defer></script>
+  <script src="/e.js" defer></script>
+</body>
+</html>

@@ -547,6 +547,35 @@ Copy
 </section>
 
 <script>
+/* Telemetry: guarded, value-only, no user data. Duplicated in these six tools
+   because there is no shared application layer for them. */
+function track(name,value){
+  if(typeof window.insights!=='function')return;
+  try{window.insights(name,value===undefined?'':value)}catch(e){/* never break crypto */}
+}
+var ssDone=false,ssLeft=false;
+function ssOnLeave(){if(ssLeft||ssDone)return;ssLeft=true;track('secretshare:abandoned','no_result')}
+addEventListener('pagehide',ssOnLeave);
+document.addEventListener('visibilitychange',function(){if(document.hidden)ssOnLeave()});
+document.addEventListener('DOMContentLoaded',function(){track('secretshare:opened','encrypt')},{once:true});
+document.querySelectorAll('input[name=mode]').forEach(function(r){
+  r.addEventListener('change',function(){if(r.checked)track('secretshare:mode_set',r.id==='mode-encrypt'?'encrypt':'decrypt')});
+});
+['iterations','hash','decIterations','decHash'].forEach(function(id){
+  document.getElementById(id).addEventListener('change',function(){
+    var el=document.getElementById(id),v=String(el.value);
+    if(id.indexOf('iterations')>-1){var n=parseInt(v,10);v=n>=600000?'600k':n>=350000?'350k':'100k'}
+    else{v=v.toLowerCase().replace(/[^a-z0-9]/g,'')}
+    track('secretshare:option_set',id.toLowerCase()+':'+v);
+  });
+});
+function ssFail(e,fallback){
+  if(!window.crypto||!window.crypto.subtle)return 'no_webcrypto';
+  var n=e&&e.name;
+  if(n==='InvalidCharacterError')return 'malformed';
+  if(n==='OperationError')return fallback==='auth'?'auth':'operation';
+  return fallback||'other';
+}
 function ab2b64(ab){return btoa(String.fromCharCode(...new Uint8Array(ab)))}
 function b642ab(b64){return Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer}
 function enc(t){return new TextEncoder().encode(t)}
@@ -566,7 +595,7 @@ async function doEncrypt(){
   const timer=document.getElementById('encTimer');
   const err=document.getElementById('encError');err.classList.remove('show');
   const res=document.getElementById('encResult');res.classList.remove('show');
-  if(!pt||!pwd||!salt){err.textContent='Fill all fields';err.classList.add('show');return}
+  if(!pt||!pwd||!salt){err.textContent='Fill all fields';err.classList.add('show');track('secretshare:form_blocked','encrypt');return}
   timer.textContent='Encrypting...';
   try{
     const key=await deriveKey(pwd,salt,iter,hash);
@@ -577,7 +606,8 @@ async function doEncrypt(){
     document.getElementById('encOutput').textContent=out;
     res.classList.add('show');
     timer.textContent='Encrypted successfully';
-  }catch(e){err.textContent='Error: '+e.message;err.classList.add('show');timer.textContent=''}
+    ssDone=true;track('secretshare:encrypted','ok');
+  }catch(e){track('secretshare:encrypt_failed',ssFail(e,'operation'));err.textContent='Error: '+e.message;err.classList.add('show');timer.textContent=''}
 }
 
 async function doDecrypt(){
@@ -589,7 +619,7 @@ async function doDecrypt(){
   const timer=document.getElementById('decTimer');
   const err=document.getElementById('decError');err.classList.remove('show');
   const res=document.getElementById('decResult');res.classList.remove('show');
-  if(!ct||!pwd||!salt){err.textContent='Fill all fields';err.classList.add('show');return}
+  if(!ct||!pwd||!salt){err.textContent='Fill all fields';err.classList.add('show');track('secretshare:form_blocked','decrypt');return}
   timer.textContent='Decrypting...';
   try{
     const raw=Uint8Array.from(atob(ct),c=>c.charCodeAt(0));
@@ -601,7 +631,8 @@ async function doDecrypt(){
     document.getElementById('decOutput').textContent=dec(pt);
     res.classList.add('show');
     timer.textContent='Decrypted successfully';
-  }catch(e){err.textContent='Error: Wrong password, salt, or corrupted data';err.classList.add('show');timer.textContent=''}
+    ssDone=true;track('secretshare:decrypted','ok');
+  }catch(e){track('secretshare:decrypt_failed',ssFail(e,'auth'));err.textContent='Error: Wrong password, salt, or corrupted data';err.classList.add('show');timer.textContent=''}
 }
 
 function clearEncrypt(){
@@ -622,7 +653,9 @@ function clearDecrypt(){
 
 async function copyText(id){
   const t=document.getElementById(id).textContent;
-  try{await navigator.clipboard.writeText(t);alert('Copied!')}catch{alert('Copy failed')}
+  const side=id.indexOf('enc')===0?'enc':'dec';
+  try{await navigator.clipboard.writeText(t);ssDone=true;track('secretshare:copied',side+':ok');alert('Copied!')}
+  catch{track('secretshare:copy_failed',side+':denied');alert('Copy failed')}
 }
 </script>
         </div>

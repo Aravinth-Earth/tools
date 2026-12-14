@@ -459,6 +459,7 @@
         try {
             localStorage.setItem(key, value);
         } catch (e) {
+            if (!quotaSent) { quotaSent = true; track('timestamp:format_failed', 'quota'); }
             /* storage may be blocked; the choice still applies to this visit */
         }
     }
@@ -496,32 +497,32 @@
         }
     }
 
-    /* ---- what the counter is allowed to know about a pattern ----
-       Which kinds of unit it uses (seven letters, see kindsOf), never the
-       pattern. Counted at most once per distinct shape per page load, and
-       never when the tracker is missing or blocked. */
-    var reportedKinds = {};
-    var reportedBroken = {};
-
-    function report(event, value) {
+    // Namespaced additions. The value is never the pattern: only which kinds of
+    // unit it uses, or a bounded copy or storage outcome. The guard keeps local
+    // and offline shells (no /e.js) working.
+    function track(name, value) {
         try {
             if (typeof window.insights !== 'function') return;
-            window.insights(event, value);
+            window.insights(name, value);
         } catch (e) {
             /* the counter is optional; the page never depends on it */
         }
     }
+    var copyAttempted = false, copyDone = false, abandonSent = false, quotaSent = false;
+    var reportedKinds = {}, reportedBroken = {};
 
-    function reportKinds(kinds) {
+    /* What the counter may know about a pattern: seven letters describing its
+       shape (see kindsOf), at most once per distinct shape per page load. */
+    function trackKinds(kinds) {
         if (!kinds || reportedKinds[kinds]) return;
         reportedKinds[kinds] = true;
-        report('pattern', kinds);
+        track('timestamp:pattern', kinds);
     }
 
-    function reportBroken(reason) {
+    function trackBroken(reason) {
         if (!reason || reportedBroken[reason]) return;
         reportedBroken[reason] = true;
-        report('pattern-broken', reason);
+        track('timestamp:pattern_broken', reason);
     }
 
     /** The last compile failure as one of the four bounded reasons. */
@@ -540,7 +541,7 @@
         customError = result.ok ? '' : 'Custom format: ' + result.error + '.';
         // A restored pattern was already counted when it was typed; only a
         // live edit is an observation worth sending.
-        if (result.ok && !quiet) reportKinds(result.kinds);
+        if (result.ok && !quiet) trackKinds(result.kinds);
         syncCustomFeedback();
         applyFormatter();
     }
@@ -675,6 +676,7 @@
     }
 
     function copyNow() {
+        copyAttempted = true;
         var value = currentStamp(new Date());
 
         // Show exactly the value that is about to be copied, and hold it
@@ -690,6 +692,7 @@
 
             if (!copied) {
                 selectValue();
+                track('timestamp:copy', 'denied');
                 setStatus(
                     'Could not copy automatically. The timestamp is selected — press Ctrl+C (⌘C on Mac).',
                     true
@@ -697,6 +700,8 @@
                 return;
             }
 
+            copyDone = true;
+            track('timestamp:copy', 'ok');
             setStatus('Copied ' + value + ' — ready to paste.');
             copyBtn.classList.add('is-copied');
             if (copiedTimer) window.clearTimeout(copiedTimer);
@@ -735,6 +740,7 @@
                 useCustomPattern(customPattern || DEFAULT_CUSTOM);
                 if (customInput) customInput.value = customPattern;
             }
+            track('timestamp:format', mode);
             applyFormatter();
             syncCustomRow();
             syncCustomFeedback();
@@ -764,7 +770,7 @@
         customInput.addEventListener('blur', function () {
             if (saveTimer) window.clearTimeout(saveTimer);
             saveChoice();
-            if (customError) reportBroken(brokenReason());
+            if (customError) trackBroken(brokenReason());
         });
     }
 
@@ -789,6 +795,24 @@
         else startTimer();
     });
 
+    // Tried to copy but never got a successful copy: a once-per-load pain area.
+    window.addEventListener('pagehide', function () {
+        if (copyAttempted && !copyDone && !abandonSent) {
+            abandonSent = true;
+            track('timestamp:copy_abandoned');
+        }
+    });
+
+    // /e.js is a deferred script that comes after this one, so window.insights
+    // does not exist yet at this point. Waiting for load is the only order-safe
+    // moment to report that the page opened at all.
+    if (document.readyState === 'complete') {
+        track('timestamp:open');
+    } else {
+        window.addEventListener('load', function () {
+            track('timestamp:open');
+        });
+    }
     render();
     startTimer();
 })();

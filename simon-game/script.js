@@ -9,7 +9,15 @@
   // not a click, so the game has to say so itself. Silent when the tracker is
   // blocked, and it sends a number, never a score or an identity.
   function track(event, value) {
-    try { if (window.insights) window.insights(event, value); } catch (e) {}
+    try { if (typeof window.insights === 'function') window.insights(event, value); } catch (e) {}
+  }
+  // The four legacy calls below (game/start, game/over, level, reached) stay
+  // untouched: the /simon dashboard reads game:start and level. Everything
+  // added here is namespaced simon:* and carries only bounded outcomes.
+  var simonStarted = false, simonFinished = false, simonAbandonSent = false;
+  function bucket(n) {
+    n = Number(n) || 0;
+    return n <= 0 ? '0' : n <= 5 ? String(n) : 'gt5';
   }
   var isShowing = false, isPlayerTurn = false, isGameOver = false, isLocked = false;
 
@@ -107,6 +115,7 @@
       updateStepsDisplay();
       if (playerStep >= sequence.length) {
         setStatus('correct');
+        track('simon:round_done', bucket(round));
         playerStep = 0;
         isPlayerTurn = false;
         var id = setTimeout(addStep, 600);
@@ -126,8 +135,10 @@
     updateStepsDisplay();
     setStatus('gameover');
     var finalRoundNum = round - 1;
+    simonFinished = true;
     track('game', 'over');
     track('reached', finalRoundNum);
+    track('simon:game_over', bucket(finalRoundNum));
     if (finalRoundNum < 0) finalRoundNum = 0;
     if (finalRoundNum > highScore) {
       highScore = finalRoundNum;
@@ -149,19 +160,23 @@
     try {
       var saved = localStorage.getItem('simon-high');
       highScore = saved ? parseInt(saved, 10) : 0;
-      if (isNaN(highScore)) highScore = 0;
+      if (isNaN(highScore)) { track('simon:score_load', 'parse'); highScore = 0; }
     } catch(e) { highScore = 0; }
     bestDisplay.textContent = highScore;
   }
 
   function saveHighScore() {
-    try { localStorage.setItem('simon-high', String(highScore)); } catch(e) {}
+    try { localStorage.setItem('simon-high', String(highScore)); }
+    catch(e) { track('simon:score_save', 'quota'); }
   }
 
-  function startGame() {
+  function startGame(restarted) {
     clearTimeouts();
     overlay.classList.remove('show');
+    simonStarted = true;
+    simonFinished = false;
     track('game', 'start');
+    track('simon:start', restarted ? 'again' : 'first');
     sequence = []; playerStep = 0; round = 0;
     isGameOver = false; isLocked = false;
     roundDisplay.textContent = '0';
@@ -197,10 +212,19 @@
 
     loadHighScore();
     setStatus('idle');
+    track('simon:open');
+
+    // Started a game but never reached game over: the abandonment ratio.
+    window.addEventListener('pagehide', function () {
+      if (simonStarted && !simonFinished && !simonAbandonSent) {
+        simonAbandonSent = true;
+        track('simon:abandoned', bucket(round - 1));
+      }
+    });
 
     tiles.forEach(function(t) { t.addEventListener('click', handleTileClick); });
-    startBtn.addEventListener('click', startGame);
-    restartBtn.addEventListener('click', startGame);
+    startBtn.addEventListener('click', function () { startGame(false); });
+    restartBtn.addEventListener('click', function () { startGame(true); });
     document.addEventListener('keydown', handleKeydown);
 
     infoBtn.addEventListener('click', function() { infoOverlay.classList.add('show'); });

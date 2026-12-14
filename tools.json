@@ -167,6 +167,16 @@
       "icon": "teach-me",
       "hue": 75,
       "ink": "#0a0c10"
+    },
+    {
+      "slug": "pulli",
+      "name": "Pulli",
+      "shortName": "Pulli",
+      "category": "Play",
+      "description": "Loop a line around dots; the sheet fills.",
+      "icon": "pulli",
+      "hue": 32,
+      "ink": "#0a0c10"
     }
   ]
 }
