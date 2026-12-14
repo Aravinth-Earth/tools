@@ -1,0 +1,698 @@
+/* Pulli — the sheet, its ink and the two pills that change it.
+   Colour comes from the site tokens; the paper, the dots and the kumkum mark
+   are the only three values this page owns. */
+
+.pulli {
+    --paper: var(--bg-secondary, #15120d);
+    --paper-nib: var(--bg-elevated, #1b1710);
+    --dot: rgba(239, 232, 217, 0.48);
+    --dot-live: rgba(239, 232, 217, 0.78);
+    --cell-ring: rgba(239, 232, 217, 0.1);
+    --ink: #efe8d9;
+    --ink-soft: rgba(239, 232, 217, 0.86);
+    --kumkum: #e2563c;
+    --kumkum-glow: rgba(226, 86, 60, 0.22);
+    --guide: rgba(239, 232, 217, 0.55);
+    --live-wash: rgba(200, 160, 110, 0.08);
+    --sheet-edge: rgba(239, 232, 217, 0.1);
+    --pill-border: #7a7264;
+
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    width: 100%;
+}
+
+[data-theme="light"] .pulli {
+    --paper: #f7f0e2;
+    --paper-nib: #fffaf0;
+    --dot: rgba(23, 20, 14, 0.48);
+    --dot-live: rgba(23, 20, 14, 0.74);
+    --cell-ring: rgba(23, 20, 14, 0.09);
+    --ink: #17140e;
+    --ink-soft: rgba(23, 20, 14, 0.84);
+    --kumkum: #a3341f;
+    --kumkum-glow: rgba(163, 52, 31, 0.16);
+    /* Light guide raised so the darkest breathe frame stays >=3:1 on #f7f0e2. */
+    --guide: rgba(23, 20, 14, 0.85);
+    --live-wash: rgba(140, 96, 42, 0.07);
+    --sheet-edge: rgba(23, 20, 14, 0.1);
+    --pill-border: #6b655a;
+}
+
+/* This stylesheet loads only on /pulli/. The shared shell makes <main> grow
+   (flex: 1 0 auto) and lets the body exceed 100svh, which turned the page into
+   a ~27kpx scroll and left .sheet-wrap never scrolling. Scoped here so the
+   sheet-wrap becomes the sole scroller while the fixed site footer stays put. */
+/* Dynamic viewport units: dvh follows the collapsing phone URL bar; svh fallback. */
+html:has(body.tool-page) {
+    height: 100svh;
+    height: 100dvh;
+    overflow: hidden;
+}
+
+body.tool-page {
+    height: 100svh;
+    height: 100dvh;
+    overflow: hidden;
+}
+
+/* ID selector matches shell's #main-content specificity (1,1,1) so this wins. */
+body.has-site-frame > main#main-content.pulli {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.pulli-hint {
+    margin: 0 auto;
+    padding: clamp(0.35rem, 1.6vw, 0.75rem) 0.75rem 0.1rem;
+    max-width: 44ch;
+    text-align: center;
+    color: var(--text-secondary, #b8b3a8);
+    font-size: clamp(0.8125rem, 2.2vw, 0.9375rem);
+    line-height: 1.45;
+    text-wrap: balance;
+}
+
+/* ---- the scrolling sheet ------------------------------------------------- */
+
+.sheet-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    /* Auto gutter: reserve space only when a scrollbar exists, so column maths
+       stay stable (stable both-edges stole ~30px and changed the column count). */
+    scrollbar-gutter: auto;
+    -webkit-overflow-scrolling: touch;
+    /* Keep the active cell revealable above the bar when scrolled into view. */
+    scroll-padding-bottom: 5.5rem;
+}
+
+.sheet-pad {
+    max-width: 940px;
+    margin: 0 auto;
+    padding: clamp(0.25rem, 1.4vw, 0.75rem) clamp(0.25rem, 1.4vw, 0.75rem) clamp(0.5rem, 2vw, 1.25rem);
+    padding-left: max(clamp(0.25rem, 1.4vw, 0.75rem), env(safe-area-inset-left, 0px));
+    padding-right: max(clamp(0.25rem, 1.4vw, 0.75rem), env(safe-area-inset-right, 0px));
+}
+
+/* Paper as an object: a warm top wash, a drawn edge, and layered static
+   shadows for depth. No images, no animated shadows/filters on scroll. */
+.sheet-layer {
+    position: relative;
+    margin: 0 auto;
+    border-radius: 12px;
+    user-select: none;
+    -webkit-user-select: none;
+    border: 1px solid var(--sheet-edge);
+    background:
+        linear-gradient(180deg, color-mix(in srgb, var(--paper-nib) 55%, transparent) 0%, transparent 28%),
+        linear-gradient(180deg, transparent 72%, color-mix(in srgb, var(--bg-primary, #0b0a08) 6%, transparent) 100%),
+        var(--paper);
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--paper-nib) 35%, transparent) inset,
+        0 1px 2px rgba(0, 0, 0, 0.1),
+        0 14px 30px -20px rgba(0, 0, 0, 0.5),
+        0 30px 54px -38px rgba(0, 0, 0, 0.38);
+}
+
+.sheet {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 11px;
+}
+
+.ink {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 11px;
+    touch-action: none;
+    cursor: crosshair;
+    /* The stroke is the interactive surface; the sheet below is not. */
+    z-index: 1;
+}
+
+.sheet-foot {
+    margin: 0.5rem 0 0;
+    text-align: center;
+    font-size: 0.8125rem;
+    color: var(--text-muted, #8b8578);
+}
+
+/* ---- committed marks ----------------------------------------------------- */
+
+/* Dots read as rice-flour pulli: small, matte, present but not UI bullets. */
+.sheet .dot {
+    fill: var(--dot);
+    transition: fill 220ms ease, opacity 220ms ease;
+}
+
+.sheet .dot.live {
+    fill: var(--dot-live);
+}
+
+/* Inked dots turn kumkum and carry a soft halo so the mark reads as pigment. */
+.sheet .dot.inked {
+    fill: var(--kumkum);
+    stroke: var(--kumkum-glow);
+    stroke-width: 5;
+    paint-order: stroke fill;
+}
+
+.sheet .cell-ring {
+    fill: none;
+    stroke: var(--cell-ring);
+    stroke-width: 1;
+}
+
+/* The live cell is unmistakable: a dashed ring plus a warm inner wash and a
+   slow breathe. Stroke-width animates (not opacity) so contrast never dips. */
+.sheet .cell-ring.live {
+    fill: var(--live-wash);
+    stroke: var(--guide);
+    stroke-width: 1.25;
+    stroke-dasharray: 4 6;
+    animation: pulli-breathe 2.8s ease-in-out infinite;
+}
+
+@keyframes pulli-breathe {
+    0%,
+    100% {
+        stroke-width: 1.25;
+    }
+
+    50% {
+        stroke-width: 1.9;
+    }
+}
+
+/* ---- resume pulse -------------------------------------------------------- */
+
+/* One calm breath when the sheet is restored (script sets data-resume ~1.2s). */
+.pulli[data-resume] .sheet .cell-ring.live {
+    animation: pulli-resume 1.2s ease-out 1;
+}
+
+@keyframes pulli-resume {
+    0% {
+        stroke-width: 1.25;
+    }
+
+    35% {
+        stroke-width: 2.4;
+    }
+
+    100% {
+        stroke-width: 1.25;
+    }
+}
+
+/* Committed loops: slightly translucent ink, round joins, and a faint static
+   offset shadow for drawn weight. No animated filter; shadow is static. */
+.sheet .loop {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-opacity: 0.86;
+    filter: drop-shadow(0.35px 0.45px 0.2px color-mix(in srgb, var(--ink) 16%, transparent));
+}
+
+/* Denser ink as the sheet fills. Set by the script on the root .pulli node. */
+.pulli[data-density="1"] .sheet .loop {
+    stroke-opacity: 0.92;
+}
+
+.pulli[data-density="2"] .sheet .loop {
+    stroke-opacity: 0.98;
+}
+
+/* ---- the bar ------------------------------------------------------------- */
+
+/* The bar belongs to the sheet: paper-tinted, no hard band, safe-area aware.
+   Z-index 10 keeps it above the ink canvas (z-index 1). The fixed site footer
+   is z-index 850; the bar sits in layout above it (body padding reserves the
+   footer), so they do not overlap. */
+.pulli-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    flex: 0 0 auto;
+    padding: 0.35rem max(0.5rem, env(safe-area-inset-right, 0px)) calc(0.4rem + env(safe-area-inset-bottom, 0px)) max(0.5rem, env(safe-area-inset-left, 0px));
+    background: color-mix(in srgb, var(--bg-primary, #0b0a08) 84%, var(--paper));
+    /* Static hairline separates ink from bar during scroll (no JS listener). */
+    border-top: 1px solid color-mix(in srgb, var(--dot) 16%, transparent);
+}
+
+.pulli-bar-inner {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.35rem;
+    max-width: 940px;
+    margin: 0 auto;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+}
+
+.pulli-bar-inner::-webkit-scrollbar {
+    display: none;
+}
+
+@supports (justify-content: safe center) {
+    .pulli-bar-inner {
+        justify-content: safe center;
+    }
+}
+
+.pill {
+    appearance: none;
+    border: 1px solid var(--pill-border, #6a6256);
+    background: color-mix(in srgb, var(--bg-elevated, #1b1710) 58%, transparent);
+    color: var(--text-muted, #8b8578);
+    font: inherit;
+    font-size: 0.75rem;
+    line-height: 1;
+    padding: 0.55rem 0.65rem;
+    min-height: 44px;
+    min-width: 44px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    scroll-snap-align: center;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.pill:hover:not(:disabled) {
+    background: var(--bg-hover, #241f16);
+    border-color: var(--border-strong, #403a2d);
+    color: var(--text-primary, #efe8d9);
+}
+
+.pill:active:not(:disabled) {
+    background: color-mix(in srgb, var(--bg-hover, #241f16) 80%, var(--bg-primary, #0b0a08));
+}
+
+.pill:disabled {
+    opacity: 0.42;
+    cursor: default;
+}
+
+.pill[aria-pressed="false"] {
+    color: var(--text-muted, #8b8578);
+}
+
+.pill[aria-pressed="true"] {
+    color: var(--text-secondary, #b8b3a8);
+    border-color: color-mix(in srgb, var(--border-strong, #403a2d) 85%, transparent);
+}
+
+.pill:focus-visible,
+.about-card a:focus-visible {
+    outline: 2px solid var(--accent, #c8a06e);
+    outline-offset: 3px;
+}
+
+.pill-count {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.8125rem;
+    color: var(--text-muted, #8b8578);
+    padding-inline: 0.35rem;
+}
+
+/* ---- about --------------------------------------------------------------- */
+
+/* Z-index 900 sits above the fixed site footer (850). The overlay stops above
+   the footer height so the card never hides behind it on small phones. */
+.about {
+    position: fixed;
+    inset: 0 0 var(--footer-h, 0px) 0;
+    z-index: 900;
+    display: grid;
+    place-items: center;
+    padding: 0.75rem;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(2px);
+}
+
+.about[hidden] {
+    display: none;
+}
+
+.about-card {
+    width: min(34rem, 100%);
+    max-height: min(calc(100svh - var(--footer-h, 0px) - 1.5rem), 40rem);
+    max-height: min(calc(100dvh - var(--footer-h, 0px) - 1.5rem), 40rem);
+    overflow-y: auto;
+    padding: 1.1rem 1.1rem 1rem;
+    border-radius: 16px;
+    border: 1px solid var(--border-strong, #403a2d);
+    background: var(--bg-elevated, #1b1710);
+    color: var(--text-secondary, #b8b3a8);
+    box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.9);
+}
+
+.about-card h2 {
+    margin: 0 0 0.75rem;
+    color: var(--text-primary, #efe8d9);
+}
+
+.about-card p {
+    margin: 0 0 0.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+}
+
+.about-card a {
+    color: var(--accent, #c8a06e);
+}
+
+.about-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    gap: 0.5rem;
+    margin: 1rem 0 1.1rem;
+    padding: 0.85rem;
+    border-radius: 12px;
+    background: var(--bg-inset, #12100b);
+    border: 1px solid var(--border, #302a1e);
+}
+
+.about-stats dt {
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--text-muted, #8b8578);
+}
+
+.about-stats dd {
+    margin: 0.15rem 0 0;
+    font-size: 1.125rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary, #efe8d9);
+}
+
+.about-fine {
+    font-size: 0.8125rem !important;
+    color: var(--text-muted, #8b8578);
+}
+
+.about-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.pill-close {
+    margin-left: auto;
+}
+
+/* ---- announcements ------------------------------------------------------- */
+
+.sr-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+
+/* ---- landscape phones ---------------------------------------------------- */
+
+/* Compact layout for short landscape viewports: keep >=1 cell + 20px visible. */
+@media (max-height: 480px) and (orientation: landscape) {
+    .pulli-hint {
+        padding: 0.2rem 0.5rem 0;
+        font-size: 0.75rem;
+        line-height: 1.3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: none;
+    }
+
+    .sheet-pad {
+        padding-top: 0.2rem;
+        padding-bottom: 0.35rem;
+    }
+
+    .sheet-foot {
+        display: none;
+    }
+
+    .pulli-bar {
+        padding-top: 0.2rem;
+        padding-bottom: calc(0.2rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .pill {
+        min-height: 44px;
+        padding: 0.45rem 0.6rem;
+    }
+}
+/* ---- pointer hover ------------------------------------------------------- */
+
+/* Desktop-only affordances: colour shift on sheet, 1px lift on pills. */
+@media (hover: hover) and (pointer: fine) {
+    .sheet-layer:hover .sheet .dot.live {
+        fill: color-mix(in srgb, var(--dot-live) 70%, var(--ink));
+    }
+
+    .sheet-layer:hover .sheet .cell-ring.live {
+        stroke-opacity: 1;
+    }
+
+    .pill {
+        transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 140ms ease;
+    }
+
+    .pill:hover:not(:disabled) {
+        transform: translateY(-1px);
+    }
+
+    .pill:active:not(:disabled) {
+        transform: translateY(0);
+    }
+}
+
+/* ---- small screens ------------------------------------------------------- */
+
+@media (max-width: 420px) {
+    .pulli-bar-inner {
+        gap: 0.3rem;
+    }
+
+    .pill {
+        padding: 0.55rem 0.58rem;
+        font-size: 0.71875rem;
+    }
+
+    .sheet-foot {
+        margin-top: 0.35rem;
+        font-size: 0.75rem;
+    }
+}
+
+/* ---- contrast preference ------------------------------------------------- */
+
+@media (prefers-contrast: more) {
+    .pulli {
+        --dot: rgba(239, 232, 217, 0.72);
+        --dot-live: rgba(239, 232, 217, 0.96);
+        --cell-ring: rgba(239, 232, 217, 0.32);
+        --guide: rgba(239, 232, 217, 0.82);
+        --sheet-edge: rgba(239, 232, 217, 0.32);
+        --pill-border: #a8a296;
+    }
+
+    [data-theme="light"] .pulli {
+        --dot: rgba(23, 20, 14, 0.68);
+        --dot-live: rgba(23, 20, 14, 0.94);
+        --cell-ring: rgba(23, 20, 14, 0.3);
+        --guide: rgba(23, 20, 14, 0.92);
+        --sheet-edge: rgba(23, 20, 14, 0.3);
+        --pill-border: #4f4a42;
+    }
+
+    .sheet .loop {
+        stroke-opacity: 1;
+    }
+
+    .sheet .cell-ring.live {
+        stroke-width: 1.6;
+    }
+}
+
+/* ---- forced colors ------------------------------------------------------- */
+
+@media (forced-colors: active) {
+    .sheet-layer {
+        border: 1px solid CanvasText;
+        box-shadow: none;
+        background: Canvas;
+    }
+
+    .sheet .dot {
+        fill: CanvasText;
+        stroke: none;
+    }
+
+    .sheet .dot.live {
+        fill: CanvasText;
+    }
+
+    .sheet .dot.inked {
+        fill: LinkText;
+        stroke: LinkText;
+    }
+
+    .sheet .cell-ring {
+        stroke: CanvasText;
+    }
+
+    .sheet .cell-ring.live {
+        stroke: Highlight;
+        fill: transparent;
+    }
+
+    .sheet .loop {
+        stroke: CanvasText;
+        filter: none;
+    }
+
+    .pulli-bar {
+        background: Canvas;
+        border-top: 1px solid CanvasText;
+    }
+
+    .pill {
+        border: 1px solid ButtonText;
+        background: ButtonFace;
+        color: ButtonText;
+    }
+
+    .pill:focus-visible,
+    .about-card a:focus-visible {
+        outline: 2px solid Highlight;
+    }
+}
+
+/* ---- print --------------------------------------------------------------- */
+
+/* Print the sheet as ink on white paper: hide chrome, keep marks readable. */
+@media print {
+    @page {
+        margin: 12mm;
+    }
+
+    html:has(body.tool-page),
+    body.tool-page {
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+
+    body.has-site-frame > main#main-content.pulli {
+        overflow: visible;
+    }
+
+    .site-frame,
+    .site-frame-foot,
+    .pulli-hint,
+    .pulli-bar,
+    .about,
+    .sheet-foot {
+        display: none;
+    }
+
+    .sheet-wrap {
+        overflow: visible;
+        scrollbar-gutter: auto;
+    }
+
+    .sheet-pad {
+        max-width: none;
+        padding: 0;
+    }
+
+    .sheet-layer {
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        background: #fff;
+        break-inside: avoid;
+    }
+
+    .sheet,
+    .ink {
+        border-radius: 0;
+    }
+
+    .ink {
+        display: none;
+    }
+
+    .sheet .cell-ring {
+        display: none;
+    }
+
+    .sheet .dot {
+        fill: #666;
+    }
+
+    .sheet .dot.inked {
+        fill: #8c2f1d;
+        stroke: none;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .sheet .loop {
+        stroke: #000;
+        stroke-opacity: 1;
+        filter: none;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
+/* ---- reduced motion ------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+    .pill,
+    .sheet .dot {
+        transition: none;
+    }
+
+    .sheet .cell-ring.live {
+        animation: none;
+        stroke-width: 1.6;
+    }
+
+    .pulli[data-resume] .sheet .cell-ring.live {
+        animation: none;
+    }
+}
