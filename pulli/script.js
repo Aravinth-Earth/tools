@@ -977,17 +977,36 @@
   }
   function applyFocusLayout() {
     var focus = currentView() === 'focus';
-    if (focus) {
-      var off = cellY(state.loops.length);
-      layer.style.height = L.s + 'px';
-      svg.style.transform = 'translateY(' + (-off) + 'px)';
-      ink.style.transform = 'translateY(' + (-off) + 'px)';
-      if (wrap) wrap.scrollTop = 0;
-    } else {
+    if (!focus) {
+      layer.style.width = '';
       layer.style.height = '';
-      svg.style.transform = '';
-      ink.style.transform = '';
+      svg.style.width = '';
+      svg.style.height = '';
+      svg.setAttributeNS(null, 'viewBox', '0 0 ' + L.w + ' ' + L.h);
+      ink.style.width = '';
+      ink.style.height = '';
+      ink.style.left = '';
+      ink.style.top = '';
+      return;
     }
+    var active = state.loops.length;
+    var containerWidth = (wrap && wrap.clientWidth) ? wrap.clientWidth : L.w;
+    var availableHeight = (wrap && wrap.clientHeight) ? wrap.clientHeight : 0;
+    var target = Math.min(0.86 * containerWidth, availableHeight * 0.72);
+    if (!isFinite(target) || target <= 0) target = L.s;
+    if (target < 232) target = 232;
+    if (target > 460) target = 460;
+    target = Math.round(target);
+    layer.style.width = target + 'px';
+    layer.style.height = target + 'px';
+    svg.style.width = target + 'px';
+    svg.style.height = target + 'px';
+    svg.setAttributeNS(null, 'viewBox', cellX(active) + ' ' + cellY(active) + ' ' + L.s + ' ' + L.s);
+    ink.style.width = target + 'px';
+    ink.style.height = target + 'px';
+    ink.style.left = '0px';
+    ink.style.top = '0px';
+    if (wrap) wrap.scrollTop = 0;
   }
   function setViewMode(mode) {
     if (mode !== 'focus' && mode !== 'sheet') return;
@@ -1345,7 +1364,25 @@
     var d = (sumA + sumB) / (2 * N);
     var dotSpacing = DOT_SPAN / (DOTS - 1);
     var dNorm = d / dotSpacing;
-    var fit = 100 * (1 - dNorm / 0.55);
+    // Piecewise mapping calibrated on 40 synthesised human-like strokes
+    // (see /tmp/opencode/pulli-e2e/fitcurve.mjs). Breakpoints: dNorm -> fit.
+    //   0.000 -> 100, 0.020 -> 95, 0.030 -> 75, 0.045 -> 60,
+    //   0.075 -> 40, 0.110 -> 35, 0.500 -> 5, 0.600 -> 0
+    var BP = [[0,100],[0.020,95],[0.030,75],[0.045,60],[0.075,40],[0.110,35],[0.500,5],[0.600,0]];
+    var fit = 0;
+    if (dNorm <= BP[0][0]) fit = BP[0][1];
+    else if (dNorm >= BP[BP.length-1][0]) fit = BP[BP.length-1][1];
+    else {
+      for (var bi = 0; bi < BP.length - 1; bi++) {
+        var x0 = BP[bi][0], y0 = BP[bi][1];
+        var x1 = BP[bi+1][0], y1 = BP[bi+1][1];
+        if (dNorm >= x0 && dNorm <= x1) {
+          var t = (dNorm - x0) / (x1 - x0);
+          fit = y0 + (y1 - y0) * t;
+          break;
+        }
+      }
+    }
     if (fit < 0) fit = 0;
     if (fit > 100) fit = 100;
     return Math.round(fit);
