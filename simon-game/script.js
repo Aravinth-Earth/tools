@@ -9,7 +9,7 @@
   // not a click, so the game has to say so itself. Silent when the tracker is
   // blocked, and it sends a number, never a score or an identity.
   function track(event, value) {
-    try { if (window.insights) window.insights(event, value); } catch (e) {}
+    try { if (typeof window.insights === 'function') window.insights(event, value); } catch (e) {}
   }
   // The four legacy calls below (game/start, game/over, level, reached) stay
   // untouched: the /simon dashboard reads game:start and level. Everything
