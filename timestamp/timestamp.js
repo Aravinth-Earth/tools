@@ -8,28 +8,391 @@
     var humanEl = document.getElementById('human-time');
     var timezoneEl = document.getElementById('timezone');
     var formatSelect = document.getElementById('format-select');
+    var customRow = document.getElementById('custom-row');
+    var customInput = document.getElementById('custom-format');
+    var previewEl = document.getElementById('format-preview-value');
+    var errorEl = document.getElementById('format-error');
     var copyBtn = document.getElementById('copy-timestamp');
     var statusEl = document.getElementById('copy-status');
 
     if (!valueEl || !copyBtn || !statusEl) return;
 
-    // Namespaced additions. The value is never the timestamp: only a format
-    // category (ms/seconds) or a bounded copy outcome. The guard keeps local
-    // and offline shells (no /e.js) working.
-    function track(name, value) {
-      typeof window.insights === 'function' && window.insights(name, value);
-    }
-    var copyAttempted = false, copyDone = false, abandonSent = false, quotaSent = false;
+    /* format-engine:start
+       A pattern compiler: no DOM, no storage, no dependencies. The markers
+       let a test harness lift this block on its own and run it under node. */
+    var TimestampFormat = (function () {
+        var MAX_PATTERN = 128;
+        var MAX_TOKEN = 5;
 
-    var savedFormat = null;
-    try {
-        savedFormat = localStorage.getItem('timestamp.format');
-    } catch (e) {
-        /* storage may be blocked; the default format still works */
-    }
-    if (formatSelect) {
-        formatSelect.value = savedFormat === 'seconds' ? 'seconds' : 'ms';
-    }
+        /* English fallbacks. Intl fills these in when it is available, but the
+           page must still work where it is not -- and name lookup must never
+           throw, whatever the engine reports. */
+        var MONTHS_LONG = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December'
+        ];
+        var MONTHS_SHORT = [
+            'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+        ];
+        var WEEKDAYS_LONG = [
+            'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
+        ];
+        var WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+        (function fillNames() {
+            try {
+                if (typeof Intl === 'undefined' || !Intl.DateTimeFormat) return;
+                var longMonth = new Intl.DateTimeFormat('en-US', { month: 'long' });
+                var shortMonth = new Intl.DateTimeFormat('en-US', { month: 'short' });
+                var longDay = new Intl.DateTimeFormat('en-US', { weekday: 'long' });
+                var shortDay = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
+                var index;
+                for (index = 0; index < 12; index++) {
+                    var monthDate = new Date(2000, index, 1);
+                    MONTHS_LONG[index] = longMonth.format(monthDate);
+                    MONTHS_SHORT[index] = shortMonth.format(monthDate);
+                }
+                // 2000-01-02 was a Sunday, so getDay() maps straight onto index.
+                for (index = 0; index < 7; index++) {
+                    var dayDate = new Date(2000, 0, 2 + index);
+                    WEEKDAYS_LONG[index] = longDay.format(dayDate);
+                    WEEKDAYS_SHORT[index] = shortDay.format(dayDate);
+                }
+            } catch (e) {
+                /* keep the English fallbacks */
+            }
+        }());
+
+        /* Longest first: matching is greedy, so MM is the month while m is
+           the minute. A name takes a case suffix: U is upper, L is lower, and
+           no suffix is the title case Intl already returns -- so MMM, MMMU and
+           MMML are Dec, DEC and dec. */
+        var TOKENS = [
+            'MMMMU', 'MMMML', 'EEEEU', 'EEEEL',
+            'yyyy', 'MMMM', 'EEEE', 'MMMU', 'MMML', 'EEEU', 'EEEL',
+            'MMM', 'EEE', 'zzz', 'ZZZ',
+            'yy', 'MM', 'dd', 'HH', 'hh', 'mm', 'ss', 'zz', 'ZZ', 'aU', 'aL',
+            'M', 'd', 'H', 'h', 'm', 's', 'z', 'a', 'Z'
+        ];
+        var TOKEN_MAP = {};
+        var tokenIndex;
+        for (tokenIndex = 0; tokenIndex < TOKENS.length; tokenIndex++) {
+            TOKEN_MAP[TOKENS[tokenIndex]] = true;
+        }
+
+        /** Left-pads a value with zeros to width. */
+        function pad(value, width) {
+            var text = String(value);
+            while (text.length < width) text = '0' + text;
+            return text;
+        }
+
+        /** Minutes east of UTC; getTimezoneOffset counts the other way. */
+        function offsetMinutes(date) {
+            return -date.getTimezoneOffset();
+        }
+
+        /** +05:30 with a ':' separator, +0530 without one. */
+        function formatOffset(date, separator) {
+            var offset = offsetMinutes(date);
+            var absolute = offset < 0 ? -offset : offset;
+            var sign = offset < 0 ? '-' : '+';
+            return sign + pad(Math.floor(absolute / 60), 2) + separator + pad(absolute % 60, 2);
+        }
+
+        /** Splits a name token into its unit and the case it asked for. */
+        function splitCase(token) {
+            if (token.length < 2) return { unit: token, upper: null };
+            var last = token.charAt(token.length - 1);
+            if (last === 'U') return { unit: token.slice(0, -1), upper: true };
+            if (last === 'L') return { unit: token.slice(0, -1), upper: false };
+            return { unit: token, upper: null };
+        }
+
+        /** Renders one unit; the case suffixes are applied by the caller. */
+        function unitText(token, date) {
+            var hours = date.getHours();
+            var hour12 = hours % 12;
+            if (hour12 === 0) hour12 = 12;
+
+            switch (token) {
+            case 'yyyy':
+                return pad(date.getFullYear(), 4);
+            case 'yy':
+                return pad((date.getFullYear() % 100 + 100) % 100, 2);
+            case 'MMMM':
+                return MONTHS_LONG[date.getMonth()];
+            case 'MMM':
+                return MONTHS_SHORT[date.getMonth()];
+            case 'MM':
+                return pad(date.getMonth() + 1, 2);
+            case 'M':
+                return String(date.getMonth() + 1);
+            case 'EEEE':
+                return WEEKDAYS_LONG[date.getDay()];
+            case 'EEE':
+                return WEEKDAYS_SHORT[date.getDay()];
+            case 'dd':
+                return pad(date.getDate(), 2);
+            case 'd':
+                return String(date.getDate());
+            case 'HH':
+                return pad(hours, 2);
+            case 'H':
+                return String(hours);
+            case 'hh':
+                return pad(hour12, 2);
+            case 'h':
+                return String(hour12);
+            case 'mm':
+                return pad(date.getMinutes(), 2);
+            case 'm':
+                return String(date.getMinutes());
+            case 'ss':
+                return pad(date.getSeconds(), 2);
+            case 's':
+                return String(date.getSeconds());
+            case 'zzz':
+                return pad(date.getMilliseconds(), 3);
+            case 'zz':
+                return pad(Math.floor(date.getMilliseconds() / 10), 2);
+            case 'z':
+                return String(date.getMilliseconds());
+            case 'a':
+                return hours < 12 ? 'AM' : 'PM';
+            case 'Z':
+                return formatOffset(date, ':');
+            case 'ZZ':
+                return formatOffset(date, '');
+            case 'ZZZ':
+                return offsetMinutes(date) === 0 ? 'Z' : formatOffset(date, ':');
+            }
+            return token;
+        }
+
+        /** Renders one token, applying an upper or lower case suffix if present. */
+        function formatToken(token, date) {
+            var split = splitCase(token);
+            var text = unitText(split.unit, date);
+            if (split.upper === true) return text.toUpperCase();
+            if (split.upper === false) return text.toLowerCase();
+            return text;
+        }
+
+        /** Longest token starting at index, or '' when none matches. */
+        function matchToken(pattern, index) {
+            var length;
+            for (length = MAX_TOKEN; length > 0; length--) {
+                var candidate = pattern.substr(index, length);
+                if (TOKEN_MAP[candidate]) return candidate;
+            }
+            return '';
+        }
+
+        /* Splits a pattern into literal and token parts, or null on a bad
+           quote. A doubled quote is one literal quote, inside or outside a
+           quoted run, so '' means "'" and 'it''s' means "it's". */
+        function tokenize(pattern) {
+            var parts = [];
+            var literal = '';
+            var inQuote = false;
+            var index = 0;
+
+            function flush() {
+                if (!literal) return;
+                parts.push({ text: literal });
+                literal = '';
+            }
+
+            while (index < pattern.length) {
+                var character = pattern.charAt(index);
+
+                if (character === "'") {
+                    if (pattern.charAt(index + 1) === "'") {
+                        literal += "'";
+                        index += 2;
+                    } else {
+                        inQuote = !inQuote;
+                        index += 1;
+                    }
+                    continue;
+                }
+
+                if (inQuote) {
+                    literal += character;
+                    index += 1;
+                    continue;
+                }
+
+                var token = matchToken(pattern, index);
+                if (token) {
+                    flush();
+                    parts.push({ token: token });
+                    index += token.length;
+                } else {
+                    literal += character;
+                    index += 1;
+                }
+            }
+
+            if (inQuote) return null;
+            flush();
+            return parts;
+        }
+
+        /* Two tokens mean different things depending on where they sit, and
+           guessing wrong produces a plausible but wrong number -- worse than
+           an error. Both rules are fixed and documented on the page. */
+        function resolveContext(parts) {
+            var hasAmPm = false;
+            var hasDate = false;
+            var firstHour = -1;
+            var index;
+            var token;
+
+            function isDateUnit(value) {
+                return value === 'yyyy' || value === 'yy' ||
+                    value === 'MMMM' || value === 'MMM' || value === 'MM' || value === 'M' ||
+                    value === 'EEEE' || value === 'EEE' || value === 'dd' || value === 'd';
+            }
+
+            for (index = 0; index < parts.length; index++) {
+                token = parts[index].token;
+                if (!token) continue;
+                var unit = splitCase(token).unit;
+                if (unit === 'a') hasAmPm = true;
+                if (isDateUnit(unit)) hasDate = true;
+                if (firstHour === -1 && (unit === 'HH' || unit === 'H' ||
+                        unit === 'hh' || unit === 'h')) {
+                    firstHour = index;
+                }
+            }
+
+            for (index = 0; index < parts.length; index++) {
+                token = parts[index].token;
+                if (!token) continue;
+
+                // A pattern with a date part reads its first lowercase m as the
+                // month, so SQL Server's yyyy-mm-ddThh:mm:ss.zzz produces a real
+                // ISO timestamp instead of a plausible, wrong one. mm:ss has no
+                // date part, so there it stays minute:second.
+                var beforeHour = firstHour === -1 || index < firstHour;
+                if (hasDate && beforeHour && (token === 'mm' || token === 'm')) {
+                    parts[index].token = token === 'mm' ? 'MM' : 'M';
+                    continue;
+                }
+
+                // A 12-hour clock without AM/PM cannot be read: 05 twice a day
+                // is not a timestamp. Until the pattern asks for a, h is 24h.
+                if (!hasAmPm && (token === 'hh' || token === 'h')) {
+                    parts[index].token = token === 'hh' ? 'HH' : 'H';
+                }
+            }
+
+            return parts;
+        }
+
+        /** Which kinds of unit a pattern uses, one letter each. The shape of a
+            format, never its text -- that is what the page is allowed to count. */
+        function kindsOf(parts) {
+            var seen = {};
+            var index;
+            for (index = 0; index < parts.length; index++) {
+                var token = parts[index].token;
+                if (!token) continue;
+                var split = splitCase(token);
+                var unit = split.unit;
+                if (split.upper !== null) seen.c = true;
+                if (unit === 'yyyy' || unit === 'yy' || unit === 'MM' || unit === 'M' ||
+                        unit === 'dd' || unit === 'd') {
+                    seen.y = true;
+                } else if (unit === 'MMMM' || unit === 'MMM' ||
+                        unit === 'EEEE' || unit === 'EEE') {
+                    seen.n = true;
+                } else if (unit === 'HH' || unit === 'H' || unit === 'hh' || unit === 'h' ||
+                        unit === 'mm' || unit === 'm' || unit === 'ss' || unit === 's') {
+                    seen.t = true;
+                } else if (unit === 'zzz' || unit === 'zz' || unit === 'z') {
+                    seen.z = true;
+                } else if (unit === 'Z' || unit === 'ZZ' || unit === 'ZZZ') {
+                    seen.o = true;
+                } else if (unit === 'a') {
+                    seen.a = true;
+                }
+            }
+            return Object.keys(seen).sort().join('');
+        }
+
+        /** Compiles a pattern into { ok: false, error } or { ok: true, format }. */
+        function compilePattern(pattern) {
+            if (typeof pattern !== 'string') {
+                return { ok: false, error: 'format must be text', reason: 'text' };
+            }
+            if (!pattern.trim()) {
+                return { ok: false, error: 'format is empty', reason: 'empty' };
+            }
+            if (pattern.length > MAX_PATTERN) {
+                return { ok: false, error: 'format is too long', reason: 'long' };
+            }
+
+            var parts = tokenize(pattern);
+            if (!parts) {
+                return { ok: false, error: 'unclosed quote', reason: 'quote' };
+            }
+            // A run of three or more of one letter that is not a unit is a typo,
+            // not text: 'ddd' is how Java and date-fns spell "Sat", and reading
+            // it as dd + d would print the day twice -- a wrong number that
+            // looks right. Refusing says so at once.
+            var runs = pattern.match(/([A-Za-z])\1{2,}/g) || [];
+            for (var r = 0; r < runs.length; r++) {
+                if (!TOKEN_MAP[runs[r]]) {
+                    return {
+                        ok: false,
+                        error: 'no unit "' + runs[r] + '"',
+                        reason: 'unit'
+                    };
+                }
+            }
+            parts = resolveContext(parts);
+
+            return {
+                ok: true,
+                kinds: kindsOf(parts),
+                format: function (date) {
+                    var out = '';
+                    var index;
+                    for (index = 0; index < parts.length; index++) {
+                        if (parts[index].token) out += formatToken(parts[index].token, date);
+                        else out += parts[index].text;
+                    }
+                    return out;
+                }
+            };
+        }
+
+        return {
+            compilePattern: compilePattern
+        };
+    }());
+    /* format-engine:end */
+
+    /* Presets are patterns too, so the select and the custom box run through
+       exactly one code path. ms is 17 digits, seconds 14, iso 23 with a dot. */
+    var PRESET_PATTERNS = {
+        ms: 'yyyyMMddHHmmsszzz',
+        seconds: 'yyyyMMddHHmmss',
+        iso: 'yyyy-mm-ddThh:mm:ss.zzz'
+    };
+    var DEFAULT_CUSTOM = 'yyyy-MM-dd HH:mm:ss';
+    var STORAGE_MODE = 'timestamp.format';
+    var STORAGE_PATTERN = 'timestamp.customPattern';
+
+    var mode = 'ms';
+    var customPattern = DEFAULT_CUSTOM;
+    var customFormatter = null;
+    var customError = '';
+    var formatter = null;
 
     var timezoneName = '';
     try {
@@ -55,9 +418,9 @@
     }
 
     var copiedTimer = null;
+    var saveTimer = null;
     var holdValue = '';
     var holdUntil = 0;
-    var withMilliseconds = !formatSelect || formatSelect.value !== 'seconds';
     var lastValue = '';
     var lastHumanSecond = -1;
     var lastTimezone = '';
@@ -66,18 +429,6 @@
         var text = String(value);
         while (text.length < width) text = '0' + text;
         return text;
-    }
-
-    /** YYYYMMDDHHMMSS or YYYYMMDDHHMMSSZZZ, where ZZZ is milliseconds. */
-    function formatStamp(date, includeMilliseconds) {
-        var stamp = pad(date.getFullYear(), 4) +
-            pad(date.getMonth() + 1, 2) +
-            pad(date.getDate(), 2) +
-            pad(date.getHours(), 2) +
-            pad(date.getMinutes(), 2) +
-            pad(date.getSeconds(), 2);
-        if (includeMilliseconds) stamp += pad(date.getMilliseconds(), 3);
-        return stamp;
     }
 
     function formatHuman(date) {
@@ -94,58 +445,122 @@
         return timezoneName ? timezoneName + ' (' + offsetText + ')' : offsetText;
     }
 
-    function render() {
-        var now = new Date();
-        var stamp;
+    /** Reads a stored string, or null when storage is blocked. */
+    function readStored(key) {
+        try {
+            return localStorage.getItem(key);
+        } catch (e) {
+            return null;
+        }
+    }
 
-        if (holdUntil && Date.now() < holdUntil) {
-            stamp = holdValue;
+    /** Writes a stored string. Blocked or full storage keeps the visit working. */
+    function writeStored(key, value) {
+        try {
+            localStorage.setItem(key, value);
+        } catch (e) {
+            if (!quotaSent) { quotaSent = true; track('timestamp:format_failed', 'quota'); }
+            /* storage may be blocked; the choice still applies to this visit */
+        }
+    }
+
+    function isPreset(value) {
+        return value === 'ms' || value === 'seconds' || value === 'iso';
+    }
+
+    /** Compiles the active pattern, falling back to ms rather than blank. */
+    function applyFormatter() {
+        if (mode === 'custom') {
+            formatter = customFormatter;
+            if (formatter) return;
         } else {
-            holdUntil = 0;
-            stamp = formatStamp(now, withMilliseconds);
-        }
-
-        // In seconds-only mode the value changes once a second, so skip the
-        // DOM write on the other nineteen ticks.
-        if (stamp !== lastValue) {
-            valueEl.textContent = stamp;
-            // A Tamil-formatted stamp on an English page needs lang (3.1.2).
-            if (/[\u0B80-\u0BFF]/.test(stamp)) valueEl.lang = 'ta';
-            else valueEl.removeAttribute('lang');
-            lastValue = stamp;
-        }
-
-        // The details section is secondary; refresh it once per second
-        // instead of twenty times, and only when the text actually changes.
-        var secondKey = Math.floor(now.getTime() / 1000);
-        if (secondKey !== lastHumanSecond) {
-            lastHumanSecond = secondKey;
-            if (humanEl) {
-                var human = formatHuman(now);
-                humanEl.textContent = human;
-                if (/[\u0B80-\u0BFF]/.test(human)) humanEl.lang = 'ta';
-                else humanEl.removeAttribute('lang');
-            }
-            var timezone = formatTimezone(now);
-            if (timezoneEl && timezone !== lastTimezone) {
-                timezoneEl.textContent = timezone;
-                lastTimezone = timezone;
+            var preset = TimestampFormat.compilePattern(PRESET_PATTERNS[mode]);
+            if (preset.ok) {
+                formatter = preset;
+                return;
             }
         }
+        formatter = TimestampFormat.compilePattern(PRESET_PATTERNS.ms);
+    }
+
+    /** Shows the custom row only when it is the active format. */
+    function syncCustomRow() {
+        if (customRow) customRow.hidden = mode !== 'custom';
+    }
+
+    /** Sets the error line, the invalid state and the preview in one place. */
+    function syncCustomFeedback() {
+        if (errorEl) errorEl.textContent = customError;
+        if (customInput) {
+            if (customError) customInput.setAttribute('aria-invalid', 'true');
+            else customInput.removeAttribute('aria-invalid');
+        }
+    }
+
+    // Namespaced additions. The value is never the pattern: only which kinds of
+    // unit it uses, or a bounded copy or storage outcome. The guard keeps local
+    // and offline shells (no /e.js) working.
+    function track(name, value) {
+        try {
+            if (typeof window.insights !== 'function') return;
+            window.insights(name, value);
+        } catch (e) {
+            /* the counter is optional; the page never depends on it */
+        }
+    }
+    var copyAttempted = false, copyDone = false, abandonSent = false, quotaSent = false;
+    var reportedKinds = {}, reportedBroken = {};
+
+    /* What the counter may know about a pattern: seven letters describing its
+       shape (see kindsOf), at most once per distinct shape per page load. */
+    function trackKinds(kinds) {
+        if (!kinds || reportedKinds[kinds]) return;
+        reportedKinds[kinds] = true;
+        track('timestamp:pattern', kinds);
+    }
+
+    function trackBroken(reason) {
+        if (!reason || reportedBroken[reason]) return;
+        reportedBroken[reason] = true;
+        track('timestamp:pattern_broken', reason);
+    }
+
+    /** The last compile failure as one of the four bounded reasons. */
+    function brokenReason() {
+        var result = TimestampFormat.compilePattern(customPattern);
+        return result.ok ? '' : result.reason;
+    }
+
+    /** Validates a typed pattern without touching storage. */
+    function useCustomPattern(value, quiet) {
+        customPattern = value;
+        var result = TimestampFormat.compilePattern(value);
+        customFormatter = result.ok ? result : null;
+        // The message is read after the field it describes, so it repeats the
+        // field's name; a bare "unclosed quote" would not say what is wrong.
+        customError = result.ok ? '' : 'Custom format: ' + result.error + '.';
+        // A restored pattern was already counted when it was typed; only a
+        // live edit is an observation worth sending.
+        if (result.ok && !quiet) trackKinds(result.kinds);
+        syncCustomFeedback();
+        applyFormatter();
+    }
+
+    /** Saves the visible choice, and only a pattern that compiles. */
+    function saveChoice() {
+        writeStored(STORAGE_MODE, mode);
+        if (mode !== 'custom' || !customFormatter) return;
+        writeStored(STORAGE_PATTERN, customPattern);
+    }
+
+    function saveChoiceSoon() {
+        if (saveTimer) window.clearTimeout(saveTimer);
+        saveTimer = window.setTimeout(saveChoice, 250);
     }
 
     function setStatus(message, isError) {
         statusEl.textContent = message;
         statusEl.classList.toggle('is-error', !!isError);
-    }
-
-    function saveFormat(value) {
-        try {
-            localStorage.setItem('timestamp.format', value);
-        } catch (e) {
-            if (!quotaSent) { quotaSent = true; track('timestamp:format_failed', 'quota'); }
-            /* storage may be blocked; the page still works for this visit */
-        }
     }
 
     function selectValue() {
@@ -203,9 +618,66 @@
             return Promise.resolve(false);
         }
     }
+
+    /** The active format, rendered for the current moment. */
+    function currentStamp(date) {
+        return formatter ? formatter.format(date) : '';
+    }
+
+    function render() {
+        var now = new Date();
+        var stamp;
+
+        if (holdUntil && Date.now() < holdUntil) {
+            stamp = holdValue;
+        } else {
+            holdUntil = 0;
+            stamp = currentStamp(now);
+        }
+
+        // A format without milliseconds changes once a second, so skip the
+        // DOM write on the other nineteen ticks.
+        if (stamp !== lastValue) {
+            valueEl.textContent = stamp;
+            // Anything longer than the two compact presets shrinks: an ISO
+            // stamp is 23 characters and would otherwise be clipped on a phone.
+            if (stamp.length > 17) valueEl.setAttribute('data-long', '');
+            else valueEl.removeAttribute('data-long');
+            // A Tamil-formatted stamp on an English page needs lang (3.1.2).
+            if (/[\u0B80-\u0BFF]/.test(stamp)) valueEl.lang = 'ta';
+            else valueEl.removeAttribute('lang');
+            lastValue = stamp;
+        }
+
+        // The preview only exists for a custom pattern, and only reflects a
+        // pattern that compiles: half a pattern is not a preview.
+        if (mode === 'custom' && previewEl) {
+            var preview = customFormatter ? customFormatter.format(now) : '—';
+            if (preview !== previewEl.textContent) previewEl.textContent = preview;
+        }
+
+        // The details section is secondary; refresh it once per second
+        // instead of twenty times, and only when the text actually changes.
+        var secondKey = Math.floor(now.getTime() / 1000);
+        if (secondKey !== lastHumanSecond) {
+            lastHumanSecond = secondKey;
+            if (humanEl) {
+                var human = formatHuman(now);
+                humanEl.textContent = human;
+                if (/[\u0B80-\u0BFF]/.test(human)) humanEl.lang = 'ta';
+                else humanEl.removeAttribute('lang');
+            }
+            var timezone = formatTimezone(now);
+            if (timezoneEl && timezone !== lastTimezone) {
+                timezoneEl.textContent = timezone;
+                lastTimezone = timezone;
+            }
+        }
+    }
+
     function copyNow() {
         copyAttempted = true;
-        var value = formatStamp(new Date(), withMilliseconds);
+        var value = currentStamp(new Date());
 
         // Show exactly the value that is about to be copied, and hold it
         // briefly so the number under the status message does not change
@@ -239,15 +711,66 @@
         });
     }
 
+    /* Restore before the first paint of a value: a saved custom pattern that
+       no longer compiles falls back to ms, so the page is never blank. The
+       pattern itself is left in the box so it can be repaired. */
+    var storedMode = readStored(STORAGE_MODE);
+    if (isPreset(storedMode) || storedMode === 'custom') mode = storedMode;
+
+    var storedPattern = readStored(STORAGE_PATTERN);
+    if (typeof storedPattern === 'string' && storedPattern.length <= 128 && storedPattern.trim()) {
+        customPattern = storedPattern;
+    }
+
+    useCustomPattern(customPattern, true);
+    if (mode === 'custom' && !customFormatter) mode = 'ms';
+    applyFormatter();
+
+    if (formatSelect) formatSelect.value = mode;
+    if (customInput) customInput.value = customPattern;
+    syncCustomRow();
+    syncCustomFeedback();
+
     if (formatSelect) {
         formatSelect.addEventListener('change', function () {
-            withMilliseconds = formatSelect.value !== 'seconds';
-            track('timestamp:format', withMilliseconds ? 'ms' : 'seconds');
-            saveFormat(formatSelect.value);
+            mode = formatSelect.value;
+            // Custom with nothing usable yet: start from the last good pattern
+            // so the row never opens on an error or on an empty field.
+            if (mode === 'custom' && !customFormatter) {
+                useCustomPattern(customPattern || DEFAULT_CUSTOM);
+                if (customInput) customInput.value = customPattern;
+            }
+            track('timestamp:format', mode);
+            applyFormatter();
+            syncCustomRow();
+            syncCustomFeedback();
+            saveChoice();
             holdUntil = 0;
             lastValue = '';
             setStatus('');
             render();
+        });
+    }
+
+    if (customInput) {
+        customInput.addEventListener('input', function () {
+            mode = 'custom';
+            if (formatSelect) formatSelect.value = 'custom';
+            useCustomPattern(customInput.value);
+            syncCustomRow();
+            saveChoiceSoon();
+            holdUntil = 0;
+            lastValue = '';
+            setStatus('');
+            render();
+        });
+        // Leaving the field is a finished choice, not a pending keystroke --
+        // and the moment a pattern that did not compile is worth counting, so
+        // the page's own error rate is visible without reading what was typed.
+        customInput.addEventListener('blur', function () {
+            if (saveTimer) window.clearTimeout(saveTimer);
+            saveChoice();
+            if (customError) trackBroken(brokenReason());
         });
     }
 
@@ -280,7 +803,16 @@
         }
     });
 
-    track('timestamp:open');
+    // /e.js is a deferred script that comes after this one, so window.insights
+    // does not exist yet at this point. Waiting for load is the only order-safe
+    // moment to report that the page opened at all.
+    if (document.readyState === 'complete') {
+        track('timestamp:open');
+    } else {
+        window.addEventListener('load', function () {
+            track('timestamp:open');
+        });
+    }
     render();
     startTimer();
 })();

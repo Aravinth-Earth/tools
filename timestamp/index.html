@@ -3,17 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Timestamp Generator — YYYYMMDDHHMMSSZZZ or YYYYMMDDHHMMSS</title>
+    <title>Timestamp Generator — YYYYMMDDHHMMSSZZZ, ISO, or your own format</title>
 
-    <meta property="og:title" content="Timestamp Generator — YYYYMMDDHHMMSSZZZ or YYYYMMDDHHMMSS" />
-    <meta property="og:description" content="A live local timestamp in YYYYMMDDHHMMSSZZZ (milliseconds) or YYYYMMDDHHMMSS (seconds). Pick a format and copy it in one click — no alerts, no pop-ups." />
+    <meta property="og:title" content="Timestamp Generator — YYYYMMDDHHMMSSZZZ, ISO, or your own format" />
+    <meta property="og:description" content="A live local timestamp as YYYYMMDDHHMMSSZZZ, seconds only, ISO-style yyyy-mm-ddThh:mm:ss.zzz, or a pattern you type. Pick a format and copy it in one click — no alerts, no pop-ups." />
     <meta property="og:image" content="https://tools.332321.xyz/assets/og-image.png" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Timestamp Generator — YYYYMMDDHHMMSSZZZ or YYYYMMDDHHMMSS" />
-    <meta name="twitter:description" content="A live local timestamp in YYYYMMDDHHMMSSZZZ (milliseconds) or YYYYMMDDHHMMSS (seconds). Pick a format and copy it in one click — no alerts, no pop-ups." />
+    <meta name="twitter:title" content="Timestamp Generator — YYYYMMDDHHMMSSZZZ, ISO, or your own format" />
+    <meta name="twitter:description" content="A live local timestamp as YYYYMMDDHHMMSSZZZ, seconds only, ISO-style yyyy-mm-ddThh:mm:ss.zzz, or a pattern you type. Pick a format and copy it in one click — no alerts, no pop-ups." />
     <meta name="twitter:image" content="https://tools.332321.xyz/assets/og-image.png" />
-    <meta name="description" content="A live local timestamp in YYYYMMDDHHMMSSZZZ (milliseconds) or YYYYMMDDHHMMSS (seconds). Pick a format and copy it in one click — no alerts, no pop-ups." />
+    <meta name="description" content="A live local timestamp as YYYYMMDDHHMMSSZZZ, seconds only, ISO-style yyyy-mm-ddThh:mm:ss.zzz, or a pattern you type. Pick a format and copy it in one click — no alerts, no pop-ups." />
 
     <link rel="stylesheet" href="/assets/tokens.css" />
     <link rel="stylesheet" href="/assets/base.css" />
@@ -115,7 +115,35 @@
                 <select id="format-select" class="ts-select" data-e="ts:format">
                     <option value="ms" selected>YYYYMMDDHHMMSSZZZ — milliseconds</option>
                     <option value="seconds">YYYYMMDDHHMMSS — seconds only</option>
+                    <option value="iso">yyyy-mm-ddThh:mm:ss.zzz — ISO-style local time</option>
+                    <option value="custom">Custom…</option>
                 </select>
+            </div>
+
+            <!-- The pattern is user-typed text, so this control carries no
+                 data-e attribute: the counter names controls, and the select
+                 above already records that a custom format was chosen. -->
+            <div class="ts-custom-row" id="custom-row" hidden>
+                <label class="ts-custom-label" for="custom-format">Custom format</label>
+                <input
+                    id="custom-format"
+                    class="ts-custom-input"
+                    type="text"
+                    spellcheck="false"
+                    autocapitalize="off"
+                    autocomplete="off"
+                    inputmode="text"
+                    aria-describedby="format-hint format-preview format-error"
+                />
+                <p id="format-hint" class="ts-format-hint">
+                    <code>yyyy</code> <code>MM</code> <code>dd</code> <code>HH</code>
+                    <code>mm</code> <code>ss</code> <code>zzz</code>, plus <code>U</code>/<code>L</code>
+                    for case. <a href="#format-details">Format details</a> has samples.
+                </p>
+                <p id="format-preview" class="ts-format-preview">
+                    Preview: <span class="ts-preview-value" id="format-preview-value">&nbsp;</span>
+                </p>
+                <p id="format-error" class="ts-format-error" role="alert"></p>
             </div>
 
             <div class="ts-actions">
@@ -133,29 +161,39 @@
             </noscript>
         </section>
 
-        <details class="ts-help">
+        <details class="ts-help" id="format-details">
             <summary>Format details</summary>
-            <p class="ts-note">
-                <code>YYYYMMDDHHMMSSZZZ</code> adds milliseconds (000&ndash;999), the SAP convention.
-                <code>YYYYMMDDHHMMSS</code> stops at seconds.
+            <table class="ts-samples">
+                <caption>Pattern &rarr; output, at <code>2026-12-14T17:52:03.114</code></caption>
+                <tbody>
+                    <tr><th scope="row"><code>yyyy-mm-ddThh:mm:ss.zzz</code></th><td><samp>2026-12-14T17:52:03.114</samp></td></tr>
+                    <tr><th scope="row"><code>yyyyMMddHHmmsszzz</code></th><td><samp>20261214175203114</samp></td></tr>
+                    <tr><th scope="row"><code>yyyyMMddHHmmss</code></th><td><samp>20261214175203</samp></td></tr>
+                    <tr><th scope="row"><code>dd MMM yyyy</code></th><td><samp>14 Dec 2026</samp></td></tr>
+                    <tr><th scope="row"><code>dd MMMU yyyy</code></th><td><samp>14 DEC 2026</samp></td></tr>
+                    <tr><th scope="row"><code>dd MMML yyyy</code></th><td><samp>14 dec 2026</samp></td></tr>
+                    <tr><th scope="row"><code>EEEE, dd MMMM yyyy</code></th><td><samp>Monday, 14 December 2026</samp></td></tr>
+                    <tr><th scope="row"><code>hh:mm aL</code></th><td><samp>05:52 pm</samp></td></tr>
+                    <tr><th scope="row"><code>HH:mm:ss Z</code></th><td><samp>17:52:03 +05:30</samp></td></tr>
+                    <tr><th scope="row"><code>yyyy-MM-dd 'at' HH:mm</code></th><td><samp>2026-12-14 at 17:52</samp></td></tr>
+                </tbody>
+            </table>
+            <p class="ts-units">
+                <code>yyyy</code> <code>yy</code> <code>MMMM</code> <code>MMM</code>
+                <code>MM</code> <code>M</code> <code>dd</code> <code>d</code>
+                <code>EEEE</code> <code>EEE</code> <code>HH</code> <code>H</code>
+                <code>hh</code> <code>h</code> <code>mm</code> <code>m</code>
+                <code>ss</code> <code>s</code> <code>zzz</code> <code>zz</code>
+                <code>z</code> <code>a</code> <code>Z</code> <code>ZZ</code>
+                &middot; <code>U</code> upper, <code>L</code> lower, on a name
             </p>
-            <dl class="ts-parts">
-                <div><dt><code>YYYY</code></dt><dd>Four-digit year</dd></div>
-                <div><dt><code>MM</code></dt><dd>Month, 01&ndash;12</dd></div>
-                <div><dt><code>DD</code></dt><dd>Day, 01&ndash;31</dd></div>
-                <div><dt><code>HH</code></dt><dd>Hour, 00&ndash;23</dd></div>
-                <div><dt><code>MM</code></dt><dd>Minute, 00&ndash;59</dd></div>
-                <div><dt><code>SS</code></dt><dd>Second, 00&ndash;59</dd></div>
-                <div><dt><code>ZZZ</code></dt><dd>Milliseconds, 000&ndash;999</dd></div>
-            </dl>
             <p class="ts-note">
-                Local time: <span id="human-time">&nbsp;</span><br>
-                Time zone: <span id="timezone">&nbsp;</span>
+                <code>mm</code> before the hour is the month, <code>hh</code> is 12-hour only
+                with <code>a</code>, and a run like <code>ddd</code> is refused.
             </p>
             <p class="ts-note">
-                Everything runs in this page. The timestamp comes from this device's clock
-                and is never sent to a server. The only preferences this page can save are
-                your site-wide theme choice and your timestamp format.
+                Local time: <span id="human-time">&nbsp;</span> &middot; <span id="timezone">&nbsp;</span>.
+                Runs in this page; the format is saved for next time.
             </p>
         </details>
     </main>

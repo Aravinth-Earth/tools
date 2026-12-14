@@ -40,16 +40,23 @@ for (const tool of manifest.tools) {
 }
 if (fs.existsSync(path.join(ROOT, 'privacy', 'index.html'))) routes.push('privacy/');
 
-/** Last commit date for a page, falling back to mtime. */
+/** Last commit date for a page, falling back to mtime.
+ *
+ * %ad with --date=short is rendered in the local timezone, so the same commit
+ * gets yesterday's date on one machine and today's on another -- CI runs in UTC
+ * and a laptop in IST, and the two disagreed on every commit made before 05:30.
+ * The commit timestamp is read as an epoch and formatted in UTC instead, which
+ * is the same answer everywhere.
+ */
 function lastmod(route) {
     const file = route === '' ? 'index.html' : path.posix.join(route, 'index.html');
     try {
         const out = execFileSync(
             'git',
-            ['log', '-1', '--format=%ad', '--date=short', '--', file],
+            ['log', '-1', '--format=%ct', '--', file],
             { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
         ).trim();
-        if (out) return out;
+        if (/^\d+$/.test(out)) return new Date(Number(out) * 1000).toISOString().slice(0, 10);
     } catch {
         /* not in git yet */
     }
