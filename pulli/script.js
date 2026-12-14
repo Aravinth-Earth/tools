@@ -983,10 +983,11 @@
       svg.style.width = '';
       svg.style.height = '';
       svg.setAttributeNS(null, 'viewBox', '0 0 ' + L.w + ' ' + L.h);
-      ink.style.width = '';
-      ink.style.height = '';
-      ink.style.left = '';
-      ink.style.top = '';
+      var a0 = state.loops.length;
+      ink.style.width = L.s + 'px';
+      ink.style.height = L.s + 'px';
+      ink.style.left = cellX(a0) + 'px';
+      ink.style.top = cellY(a0) + 'px';
       return;
     }
     var active = state.loops.length;
