@@ -544,6 +544,38 @@
   --text-secondary: #4f483a;
   --text-muted: #514a3e;
 }
+[data-theme="current"][data-tool="pulli"] {
+  --bg-primary: hsl(32 28% 6%);
+  --bg-secondary: hsl(32 26% 10%);
+  --bg-elevated: hsl(32 24% 13%);
+  --bg-inset: hsl(32 26% 10%);
+  --bg-hover: hsl(32 26% 17%);
+  --border: hsl(32 35% 30% / 0.3);
+  --border-strong: hsl(32 30% 27%);
+  --accent: hsl(32 78% 60%);
+  --accent-hover: hsl(32 85% 76%);
+  --accent-contrast: #0a0c10;
+  --bg-gradient-end: hsl(32 28% 7% / 0.95);
+  --text-primary: #c9d1d9;
+  --text-secondary: #c4c4c4;
+  --text-muted: #b8b8b8;
+}
+[data-theme="light"][data-tool="pulli"] {
+  --bg-primary: hsl(32 45% 96%);
+  --bg-secondary: hsl(32 40% 93%);
+  --bg-elevated: #fffdf8;
+  --bg-inset: hsl(32 40% 93%);
+  --bg-hover: hsl(32 40% 90%);
+  --border: hsl(32 40% 70% / 0.35);
+  --border-strong: hsl(32 35% 76%);
+  --accent: hsl(32 72% 26%);
+  --accent-hover: hsl(32 72% 20%);
+  --accent-contrast: #ffffff;
+  --bg-gradient-end: hsl(32 45% 96% / 0.95);
+  --text-primary: #17140e;
+  --text-secondary: #4f483a;
+  --text-muted: #514a3e;
+}
 
 /* Stock Portfolio Split keeps its own dark-theme variables. Map the chrome
    to the tool theme; leave gain/loss and chart colours alone. */
