@@ -1,3 +1,17 @@
+/* Telemetry: guarded, value-only, no user data. Duplicated in these six tools
+   because they share no application layer. No event name, planning date or
+   duration is ever passed to track(). */
+function track(name, value) {
+  if (typeof window.insights !== 'function') return;
+  try { window.insights(name, value === undefined ? '' : value); }
+  catch (e) { /* the counter must never break planning */ }
+}
+function rpBand(n) { return n <= 3 ? '1-3' : n <= 9 ? '4-9' : 'ge10'; }
+var rpExported = false, rpLeft = false;
+function rpOnLeave() { if (rpLeft || rpExported) return; rpLeft = true; track('reverse:abandoned', 'no_export'); }
+addEventListener('pagehide', rpOnLeave);
+document.addEventListener('visibilitychange', function () { if (document.hidden) rpOnLeave(); });
+
 // Timeline State Management
 class TimelineState {
   constructor() {
@@ -26,6 +40,10 @@ class TimelineUI {
 
   attachEventListeners() {
     this.intervalSelect.addEventListener('change', this.updateTimeline.bind(this));
+    this.intervalSelect.addEventListener('change', () => {
+      const m = parseInt(this.intervalSelect.value, 10);
+      track('reverse:interval_set', m < 15 ? 'lt15' : m <= 30 ? '15-30' : m <= 120 ? '60-120' : 'gt120');
+    });
 
     // Add keyboard accessibility for buttons
     document.querySelectorAll('button').forEach(button => {
@@ -41,6 +59,7 @@ class TimelineUI {
       const eventDiv = EventManager.createEventElement();
       this.eventsContainer.appendChild(eventDiv);
       this.updateTimeline();
+      track('reverse:event_added', rpBand(this.eventsContainer.getElementsByClassName('event').length));
     });
 
     // Remove Event
@@ -60,11 +79,14 @@ class TimelineUI {
           const plan = JSON.parse(event.target.result);
           this.loadPlanData(plan);
           this.updateTimeline();
+          track('reverse:plan_loaded', 'file');
         } catch (error) {
+          track('reverse:load_failed', 'parse');
           console.error('Error loading plan:', error);
           alert('Invalid file format.');
         }
       };
+      reader.onerror = () => track('reverse:load_failed', 'file');
       reader.readAsText(file);
     });
 
@@ -212,6 +234,7 @@ class TimelineUI {
   }
 
   clearData() {
+    track('reverse:plan_cleared', 'manual');
     // Clear form inputs
     document.getElementById('event-name').value = '';
     document.getElementById('target-end-time').value = '';
@@ -330,13 +353,21 @@ class StorageManager {
       targetEndTime,
       events
     };
-    localStorage.setItem('timelinePlan', JSON.stringify(plan));
+    try {
+      localStorage.setItem('timelinePlan', JSON.stringify(plan));
+    } catch (e) {
+      track('reverse:storage_failed', e && e.name === 'QuotaExceededError' ? 'quota' : 'other');
+      throw e;
+    }
   }
 
   static loadFromCache() {
     const cached = localStorage.getItem('timelinePlan');
     if (cached) {
-      const plan = JSON.parse(cached);
+      let plan;
+      try { plan = JSON.parse(cached); }
+      catch (e) { track('reverse:load_failed', 'parse'); throw e; }
+      track('reverse:plan_loaded', 'cache');
       document.getElementById('event-name').value = plan.eventName || '';
       document.getElementById('target-end-time').value = plan.targetEndTime;
       document.getElementById('events-container').innerHTML = '';
@@ -362,6 +393,7 @@ class StorageManager {
       a.click();
       URL.revokeObjectURL(url);
     } catch (error) {
+      track('reverse:export_failed', 'file');
       console.error('Error saving plan:', error);
       alert('Error saving plan. Please check your inputs and try again.');
     }
@@ -370,6 +402,7 @@ class StorageManager {
   static exportPlan() {
     const targetEndTime = document.getElementById('target-end-time').value;
     if (!targetEndTime) {
+      track('reverse:export_blocked', 'no_target');
       alert('Please set a target end time first');
       return;
     }
@@ -381,11 +414,14 @@ class StorageManager {
     }));
 
     if (events.length === 0) {
+      track('reverse:export_blocked', 'no_events');
       alert('Please add at least one event');
       return;
     }
 
     const plan = { eventName, targetEndTime, events };
+    rpExported = true;
+    track('reverse:plan_exported', rpBand(events.length));
     this.exportToFile(plan);
   }
 }
@@ -395,9 +431,10 @@ let timeline; // Add this at the top level
 
 document.addEventListener('DOMContentLoaded', () => {
   timeline = new TimelineUI(); // Store the instance in the global variable
+  track('reverse:opened');
 });
 
 // Update the global methods
 window.exportPlan = () => StorageManager.exportPlan();
 window.clearData = () => timeline.clearData();
-window.generateRandomData = () => timeline.prefillForm();
+window.generateRandomData = () => { track('reverse:random_generated', 'ge10'); timeline.prefillForm(); };

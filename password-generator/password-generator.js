@@ -20,6 +20,25 @@
 (function () {
     'use strict';
 
+    /* Telemetry: guarded, value-only, no user data. This helper is duplicated
+       in each of the six tools because these pages share no application layer
+       (the shared shell is owned by another repo). */
+    function track(name, value) {
+        if (typeof window.insights !== 'function') return;
+        try { window.insights(name, value === undefined ? '' : value); }
+        catch (e) { /* the counter must never break generation */ }
+    }
+    var seen = {};
+    function trackOnce(name, value, key) {
+        var k = name + '|' + (key === undefined ? value : key);
+        if (seen[k]) return;
+        seen[k] = 1;
+        track(name, value);
+    }
+    var finished = false;
+    function lengthBand(n) { return n < 12 ? 'lt12' : n <= 20 ? '12-20' : n <= 32 ? '21-32' : 'gt32'; }
+    function wordBand(n) { return n <= 6 ? '4-6' : n <= 10 ? '7-10' : 'gt10'; }
+
     /* ======================================================================
        1. Randomness
        ====================================================================== */
@@ -536,6 +555,7 @@
             try {
                 localStorage.setItem('pwdgen.config', encodeConfig());
             } catch (e) {
+                trackOnce('pwgen:storage_failed', e && e.name === 'QuotaExceededError' ? 'quota' : 'other');
                 /* private mode, quota, or storage disabled -- settings just
                    stop persisting, generation is unaffected */
             }
@@ -646,6 +666,7 @@
         }
 
         var strength = strengthFor(result.bits);
+        trackOnce('pwgen:strength_band', 't' + strength.tier);
         els.strengthText.textContent = strength.label;
         els.bitsText.textContent = Math.round(result.bits) + ' bits';
         els.verdictText.textContent = strength.verdict;
@@ -783,6 +804,7 @@
         var result = generate(config);
 
         if (result.error) {
+            track('pwgen:gen_failed', /wordlist/i.test(result.error) ? 'wordlist' : 'empty_pool');
             renderToken++;
             renderWarnings([result.error]);
             resetHud(result.error);
@@ -795,6 +817,10 @@
 
         els.copyBtn.disabled = false;
         renderWarnings(result.warnings || []);
+        var shape = [config.mode, config.length, config.upper, config.lower, config.number,
+            config.symbol, config.symbolSet, config.wordCount, config.separatorPreset,
+            config.wordCase, config.appendDigits].join(',');
+        trackOnce('pwgen:generated', result.mode, shape);
         scrambleTo(result, opts.animate !== false);
         saveConfig();
         updatePermalink();
@@ -814,7 +840,10 @@
     }
 
     function copyNow() {
-        if (!lastValue) return Promise.resolve(false);
+        if (!lastValue) {
+            track('pwgen:copy_blocked', 'empty');
+            return Promise.resolve(false);
+        }
 
         var write = navigator.clipboard && window.isSecureContext !== false
             ? navigator.clipboard.writeText(lastValue)
@@ -839,7 +868,9 @@
             area.remove();
             return ok;
         }).then(function (ok) {
+            track(ok ? 'pwgen:copied' : 'pwgen:copy_failed', ok ? 'ok' : 'denied');
             if (ok) {
+                finished = true;
                 setCopyState(true);
                 clearTimeout(copyTimer);
                 copyTimer = setTimeout(function () { setCopyState(false); }, 1600);
@@ -1055,6 +1086,9 @@
         var value = els.checkInput.value;
         var result = analyze(value);
 
+        if (result.verdict) {
+            trackOnce('pwgen:check_done', 't' + result.verdict.tier);
+        }
         if (!result.verdict) {
             els.checkResult.innerHTML =
                 '<p class="pg-muted">Type a password to see a local, heuristic assessment. ' +
@@ -1118,6 +1152,7 @@
     var currentView = 'generate';
 
     function setView(view) {
+        track('pwgen:view_set', view === 'check' ? 'check' : 'generate');
         var check = view === 'check';
         currentView = check ? 'check' : 'generate';
         els.generatePanel.hidden = check;
@@ -1144,6 +1179,7 @@
 
     function setMode(mode) {
         config.mode = mode === 'words' ? 'words' : 'chars';
+        track('pwgen:mode_set', config.mode);
         syncModeButtons();
         syncConditionalUI();
         update({ animate: true });
@@ -1172,6 +1208,7 @@
         els.lengthSlider.addEventListener('input', function () {
             els.lengthNum.value = els.lengthSlider.value;
             config.length = Number(els.lengthSlider.value);
+            trackOnce('pwgen:length_set', lengthBand(config.length));
             update({ animate: false, quiet: true });
         });
 
@@ -1181,6 +1218,7 @@
             config.length = clamp(value, 4, 256);
             els.lengthSlider.value = Math.min(256, config.length);
             els.lengthOut.textContent = config.length;
+            trackOnce('pwgen:length_set', lengthBand(config.length));
             update({ animate: false, quiet: true });
         });
 
@@ -1189,6 +1227,7 @@
             els.lengthNum.value = config.length;
             els.lengthSlider.value = Math.min(256, config.length);
             els.lengthOut.textContent = config.length;
+            trackOnce('pwgen:length_set', lengthBand(config.length));
             update({ animate: false });
         });
 
@@ -1197,6 +1236,7 @@
             if (!btn) return;
             config.length = Number(btn.dataset.len);
             writeControls();
+            trackOnce('pwgen:length_set', lengthBand(config.length));
             update({ animate: true });
         });
 
@@ -1205,6 +1245,7 @@
             if (!btn) return;
             config.wordCount = Number(btn.dataset.words);
             writeControls();
+            trackOnce('pwgen:wordcount_set', wordBand(config.wordCount));
             update({ animate: true });
         });
 
@@ -1213,6 +1254,8 @@
                 els[id].addEventListener('change', function () {
                     readControls();
                     syncConditionalUI();
+                    track('pwgen:class_set', id.replace('cls', '').toLowerCase() + ':' + (this.checked ? 'on' : 'off'));
+                    if (id === 'clsSymbol') track('pwgen:symbols_set', config.symbol ? 'on' : 'off');
                     update({ animate: true });
                 });
             });
@@ -1222,6 +1265,11 @@
                 els[id].addEventListener('change', function () {
                     readControls();
                     syncConditionalUI();
+                    if (id === 'symbolSet') {
+                        track('pwgen:symbolset_set', config.symbolSet);
+                    } else {
+                        track('pwgen:option_set', id.toLowerCase() + ':' + config[id]);
+                    }
                     update({ animate: true });
                 });
             });
@@ -1236,6 +1284,7 @@
         els.wordCountSlider.addEventListener('input', function () {
             els.wordCountNum.value = els.wordCountSlider.value;
             config.wordCount = Number(els.wordCountSlider.value);
+            trackOnce('pwgen:wordcount_set', wordBand(config.wordCount));
             update({ animate: false, quiet: true });
         });
 
@@ -1245,6 +1294,7 @@
             config.wordCount = clamp(value, 4, 24);
             els.wordCountSlider.value = config.wordCount;
             els.wordCountOut.textContent = config.wordCount;
+            trackOnce('pwgen:wordcount_set', wordBand(config.wordCount));
             update({ animate: false, quiet: true });
         });
 
@@ -1253,6 +1303,7 @@
             els.wordCountNum.value = config.wordCount;
             els.wordCountSlider.value = config.wordCount;
             els.wordCountOut.textContent = config.wordCount;
+            trackOnce('pwgen:wordcount_set', wordBand(config.wordCount));
             update({ animate: false });
         });
 
@@ -1271,6 +1322,7 @@
             if (!preset) return;
             Object.assign(config, preset);
             writeControls();
+            track('pwgen:preset_set', btn.dataset.preset);
             update({ animate: true });
         });
 
@@ -1278,6 +1330,8 @@
             updatePermalink();
             var url = window.location.href;
             var done = function (ok) {
+                track(ok ? 'pwgen:share_copied' : 'pwgen:share_failed', ok ? 'ok' : 'denied');
+                if (ok) finished = true;
                 els.shareStatus.textContent = ok
                     ? 'Settings link copied. It contains your options, never the password.'
                     : 'Copy failed — the address bar now holds the link.';
@@ -1336,6 +1390,7 @@
             if (output) {
                 output.textContent = 'This browser does not expose a secure random source, so a password cannot be generated safely here.';
             }
+            track('pwgen:webcrypto_missing', 'no_getrandomvalues');
             return;
         }
 
@@ -1355,12 +1410,24 @@
         }
 
         config = Object.assign({}, DEFAULTS, loadSaved(), fromHash);
+        track('pwgen:opened', config.mode);
 
         writeControls();
         bindEvents();
         setView('generate');
         renderCheck();
         update({ animate: true });
+
+        var left = false;
+        function onLeave() {
+            if (left || finished) return;
+            left = true;
+            track('pwgen:abandoned', 'no_copy');
+        }
+        window.addEventListener('pagehide', onLeave);
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) onLeave();
+        });
     }
 
     if (document.readyState === 'loading') {

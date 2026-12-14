@@ -24,6 +24,7 @@ Small, offline, single-page utilities. Target: **https://tools.332321.xyz**
 ├─ stock-portfolio-split/    holdings and allocation, split visually
 ├─ teach-me/                 ask a free AI chat to teach you something
 ├─ simon-game/               the memory sequence game
+├─ pulli/                    a quiet dot-sheet loop drawing game
 ├─ privacy/index.html        shared privacy note
 └─ assets/                   tokens, base, themes, a11y, shell, tool icons, favicons, tool themes, tool type
 ```
