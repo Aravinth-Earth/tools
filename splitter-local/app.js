@@ -17,6 +17,23 @@ const $ = id => document.getElementById(id);
 const qs = (sel, ctx) => (ctx || document).querySelector(sel);
 const qsa = (sel, ctx) => Array.from((ctx || document).querySelectorAll(sel));
 
+// Explicit, namespaced telemetry. Never a name, an amount, a typed field, a
+// date or a file name — only bounded categories and outcomes. The guard keeps
+// local/offline shells (no /e.js) working; failOnce stops a broken storage
+// path from firing on every keystroke.
+function track(name, value) {
+  typeof window.insights === 'function' && window.insights(name, value);
+}
+const sentOnce = new Set();
+function failOnce(name, value) {
+  const key = name + ':' + value;
+  if (sentOnce.has(key)) return;
+  sentOnce.add(key);
+  track(name, value);
+}
+let splitStarted = false, splitDone = false, splitAbandonSent = false;
+let lastSettlementState = '';
+
 function formatCurrency(amount, currency = 'INR') {
   const symbols = { INR: '₹', USD: '$', EUR: '€', GBP: '£' };
   if (currency === 'INR') return '₹' + amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -53,18 +70,24 @@ function showMessage(text, type = 'success') {
 
 // ======= DATA =======
 function saveData() {
-  localStorage.setItem('expenseSplitter', JSON.stringify({
-    currentTrip, members, expenses,
-    preferences: { expenseSort: currentExpenseSort },
-    firstCachedAt: (getCacheMeta()?.firstCachedAt) || new Date().toISOString(),
-    lastUpdated: new Date().toISOString()
-  }));
+  try {
+    localStorage.setItem('expenseSplitter', JSON.stringify({
+      currentTrip, members, expenses,
+      preferences: { expenseSort: currentExpenseSort },
+      firstCachedAt: (getCacheMeta()?.firstCachedAt) || new Date().toISOString(),
+      lastUpdated: new Date().toISOString()
+    }));
+  } catch (e) {
+    failOnce('splitter:save_failed', 'quota');
+    throw e; // behaviour unchanged: the caller still sees the storage failure
+  }
 }
 
 function getCacheMeta() {
   const raw = localStorage.getItem('expenseSplitter');
   if (!raw) return null;
-  try { return JSON.parse(raw) } catch(e) { return null }
+  try { return JSON.parse(raw) }
+  catch(e) { failOnce('splitter:parse_failed', 'cache'); return null }
 }
 
 function loadData() {
@@ -118,6 +141,8 @@ function promptCache() {
 
   $('cache-load-btn').onclick = () => {
     loadData();
+    if (currentTrip) splitStarted = true;
+    if (expenses.length) splitDone = true;
     modal.style.display = 'none';
     updateDisplay();
     if (expenses.length) calcSettlements();
@@ -157,7 +182,10 @@ function openTripModal(isEdit = false) {
 }
 
 function openMemberModal(editMemberData = null) {
-  if (!currentTrip && !editMemberData) { showMessage('Create a trip first', 'error'); return }
+  if (!currentTrip && !editMemberData) {
+    track('splitter:validation_failed', 'no_trip');
+    showMessage('Create a trip first', 'error'); return;
+  }
   const form = $('member-form');
   form.reset();
   if (editMemberData) {
@@ -176,7 +204,10 @@ function openMemberModal(editMemberData = null) {
 }
 
 function openExpenseModal() {
-  if (members.length === 0) { showMessage('Add members first', 'error'); return }
+  if (members.length === 0) {
+    track('splitter:validation_failed', 'no_members');
+    showMessage('Add members first', 'error'); return;
+  }
   const form = $('expense-form');
   form.reset(); delete form.dataset.mode; delete form.dataset.expenseId;
   qs('#expense-modal h3').textContent = 'Add Expense';
@@ -199,12 +230,22 @@ function handleTripSubmit(e) {
     description: $('description').value,
     createdAt: currentTrip?.createdAt || new Date().toISOString()
   };
-  if (!tripData.name) { showMessage('Enter a trip name', 'error'); return }
+  if (!tripData.name) {
+    track('splitter:validation_failed', 'empty_name');
+    showMessage('Enter a trip name', 'error'); return;
+  }
   if (tripData.startDate && tripData.endDate && new Date(tripData.startDate) > new Date(tripData.endDate)) {
+    track('splitter:validation_failed', 'bad_dates');
     showMessage('End must be after start', 'error'); return;
   }
+  const isFirstTrip = !currentTrip;
   if (form.dataset.mode === 'edit') { currentTrip = { ...currentTrip, ...tripData }; showMessage('Trip updated', 'success') }
-  else { currentTrip = tripData; members = []; expenses = []; showMessage('Trip created!', 'success') }
+  else {
+    currentTrip = tripData; members = []; expenses = [];
+    splitStarted = true; splitDone = false;
+    track('splitter:trip_created', isFirstTrip ? 'first' : 'new');
+    showMessage('Trip created!', 'success');
+  }
   saveData(); updateDisplay(); closeModals(); resolveViewer();
 }
 
@@ -213,10 +254,16 @@ function handleMemberSubmit(e) {
   e.preventDefault();
   const form = e.target;
   const name = $('member-name').value.trim();
-  if (!name) { showMessage('Enter a name', 'error'); return }
+  if (!name) {
+    track('splitter:validation_failed', 'empty_name');
+    showMessage('Enter a name', 'error'); return;
+  }
   const isEdit = form.dataset.mode === 'edit';
   const memberId = parseInt(form.dataset.memberId);
-  if (members.find(m => m.name.toLowerCase() === name.toLowerCase() && m.id !== memberId)) { showMessage('Name already exists', 'error'); return }
+  if (members.find(m => m.name.toLowerCase() === name.toLowerCase() && m.id !== memberId)) {
+    track('splitter:validation_failed', 'dup_name');
+    showMessage('Name already exists', 'error'); return;
+  }
 
   if (isEdit) {
     const m = members.find(x => x.id === memberId);
@@ -234,6 +281,7 @@ function handleMemberSubmit(e) {
     saveData(); updateDisplay(); calcSettlements(); closeModals(); showMessage(`${name} updated`, 'success');
   } else {
     members.push({ id: Date.now(), name, balance: 0, addedAt: new Date().toISOString() });
+    track('splitter:member_added');
     saveData(); updateDisplay(); closeModals(); showMessage(`${name} added`, 'success'); resolveViewer();
   }
 }
@@ -242,6 +290,7 @@ function deleteMember(id) {
   const m = members.find(x => x.id === id);
   if (!m) return;
   if (expenses.some(e => e.paidBy === m.name || e.involvedMembers.includes(m.name))) {
+    track('splitter:validation_failed', 'member_in_use');
     showMessage('Member is in expenses. Delete those first.', 'error'); return;
   }
   if (me === m.name) { me = ''; localStorage.removeItem(ME_KEY); }
@@ -431,7 +480,10 @@ function handleExpenseSubmit(e) {
   const amount = parseFloat($('expense-amount').value);
   const paidBy = $('expense-paid-by').value;
   const splitType = qs('input[name="split-type"]:checked').value;
-  if (!description || !amount || amount <= 0 || !paidBy) { showMessage('Fill all fields', 'error'); return }
+  if (!description || !amount || amount <= 0 || !paidBy) {
+    track('splitter:validation_failed', 'empty_fields');
+    showMessage('Fill all fields', 'error'); return;
+  }
   let splitData = {}, involvedMembers = [];
   switch (splitType) {
     case 'equal':
@@ -440,7 +492,10 @@ function handleExpenseSubmit(e) {
       break;
     case 'select-equal': {
       const sel = qsa('[name="selected-members"]:checked').map(cb => cb.value);
-      if (!sel.length) { showMessage('Select at least one member', 'error'); return }
+      if (!sel.length) {
+        track('splitter:validation_failed', 'no_members_selected');
+        showMessage('Select at least one member', 'error'); return;
+      }
       involvedMembers = sel;
       sel.forEach(n => splitData[n] = amount / sel.length);
       break;
@@ -448,33 +503,45 @@ function handleExpenseSubmit(e) {
     case 'percentage': {
       let totalPct = 0;
       qsa('[name^="percentage-"]').forEach(i => { const pct = parseFloat(i.value) || 0; if (pct > 0) { involvedMembers.push(i.name.replace('percentage-','')); totalPct += pct } });
-      if (Math.abs(totalPct - 100) > 0.1) { showMessage('Percentages must total 100%', 'error'); return }
+      if (Math.abs(totalPct - 100) > 0.1) {
+        track('splitter:validation_failed', 'pct_sum');
+        showMessage('Percentages must total 100%', 'error'); return;
+      }
       qsa('[name^="percentage-"]').forEach(i => { const pct = parseFloat(i.value) || 0; if (pct > 0) splitData[i.name.replace('percentage-','')] = amount * pct / 100 });
       break;
     }
     case 'shares': {
       let totalShares = 0;
       qsa('[name^="shares-"]').forEach(i => { const s = parseInt(i.value) || 0; if (s > 0) { involvedMembers.push(i.name.replace('shares-','')); totalShares += s } });
-      if (!totalShares) { showMessage('Enter shares for some member', 'error'); return }
+      if (!totalShares) {
+        track('splitter:validation_failed', 'no_shares');
+        showMessage('Enter shares for some member', 'error'); return;
+      }
       qsa('[name^="shares-"]').forEach(i => { const s = parseInt(i.value) || 0; if (s > 0) splitData[i.name.replace('shares-','')] = amount * s / totalShares });
       break;
     }
     case 'custom': {
       let totalC = 0;
       qsa('[name^="custom-"]').forEach(i => { const a = parseFloat(i.value) || 0; if (a > 0) { involvedMembers.push(i.name.replace('custom-','')); totalC += a } });
-      if (Math.abs(totalC - amount) > 0.01) { showMessage('Amounts must total ' + formatCurrency(amount, currentTrip?.currency), 'error'); return }
+      if (Math.abs(totalC - amount) > 0.01) {
+        track('splitter:validation_failed', 'custom_sum');
+        showMessage('Amounts must total ' + formatCurrency(amount, currentTrip?.currency), 'error'); return;
+      }
       qsa('[name^="custom-"]').forEach(i => { const a = parseFloat(i.value) || 0; if (a > 0) splitData[i.name.replace('custom-','')] = a });
       break;
     }
-    default: showMessage('Invalid split type', 'error'); return;
+    default: track('splitter:validation_failed', 'invalid_split'); showMessage('Invalid split type', 'error'); return;
   }
   const expenseData = { id: expenseId, description, amount, paidBy, splitType, involvedMembers, splitData, date: $('expense-date').value || new Date().toISOString().split('T')[0], time: $('expense-time').value || '', createdAt: new Date().toISOString() };
   if (isEdit) {
     const idx = expenses.findIndex(e => e.id === expenseId);
     if (idx > -1) { expenseData.createdAt = expenses[idx].createdAt; expenses[idx] = expenseData }
+    track('splitter:expense_edited', splitType);
     showMessage('Expense updated', 'success');
   } else {
     expenses.push(expenseData);
+    splitDone = true;
+    track('splitter:expense_added', splitType);
     showMessage('Expense added', 'success');
   }
   form.reset(); closeModals(); saveData(); updateDisplay(); calcSettlements();
@@ -576,7 +643,9 @@ function deleteExpense(id) {
 
 // ======= VIEWER & MODE ENGINE =======
 function setMode(m) {
-  mode = m === 'manage' ? 'manage' : 'view';
+  const next = m === 'manage' ? 'manage' : 'view';
+  if (next !== mode) track('splitter:mode', next);
+  mode = next;
   document.body.classList.toggle('mode-view', mode === 'view');
   document.body.classList.toggle('mode-manage', mode === 'manage');
   const pill = $('mode-pill');
@@ -802,6 +871,13 @@ function expenseTrace(from, to, amt) {
 
 function renderSettlementFlow(balances) {
   const settlements = calcOptimalSettlements(balances);
+  // One state transition per change of outcome, not one per re-render:
+  // "shown" means transfers to settle, "settled" means nothing owed.
+  const settlementState = settlements.length ? 'shown' : 'settled';
+  if (settlementState !== lastSettlementState) {
+    lastSettlementState = settlementState;
+    track('splitter:settlement', settlementState);
+  }
   const visual = $('settlements-visual');
   const settledMsg = $('all-settled-msg');
   const badge = $('settle-status-badge');
@@ -912,6 +988,7 @@ function exportData() {
   link.href = URL.createObjectURL(blob);
   link.download = `expense-splitter-${(currentTrip?.name || 'data').replace(/\s+/g,'-')}-${formatLocalDT('-')}.json`;
   document.body.appendChild(link); link.click(); document.body.removeChild(link);
+  track('splitter:export');
   showMessage('Data exported!', 'success');
 }
 
@@ -927,9 +1004,15 @@ function importData(event) {
       currentTrip = data.currentTrip || null;
       members = data.members || [];
       expenses = data.expenses || [];
+      if (currentTrip) splitStarted = true;
+      if (expenses.length) splitDone = true;
       saveData(); updateDisplay(); calcSettlements(); resolveViewer();
+      track('splitter:import', 'ok');
       showMessage('Data imported!', 'success');
-    } catch (err) { showMessage('Import failed. Check file.', 'error') }
+    } catch (err) {
+      track('splitter:import', 'invalid');
+      showMessage('Import failed. Check file.', 'error')
+    }
   };
   reader.readAsText(file);
   event.target.value = '';
@@ -988,6 +1071,16 @@ function showTripView() {
 // ======= INIT =======
 function init() {
   closeModals();
+  track('splitter:open');
+
+  // A trip was created/loaded but no expense was ever added or imported:
+  // an empty-state dead end, emitted once on leave.
+  window.addEventListener('pagehide', () => {
+    if (splitStarted && !splitDone && !splitAbandonSent) {
+      splitAbandonSent = true;
+      track('splitter:abandoned');
+    }
+  });
 
   $('new-trip-btn').onclick = () => openTripModal();
   $('create-first-trip-btn').onclick = () => openTripModal();
@@ -1034,7 +1127,12 @@ function init() {
 
   // Show cache prompt if data exists, otherwise normal load
   if (getCacheMeta()) promptCache();
-  else { loadData(); updateDisplay(); if (expenses.length) calcSettlements(); resolveViewer(); }
+  else {
+    loadData();
+    if (currentTrip) splitStarted = true;
+    if (expenses.length) splitDone = true;
+    updateDisplay(); if (expenses.length) calcSettlements(); resolveViewer();
+  }
 }
 
 document.addEventListener('DOMContentLoaded', init);

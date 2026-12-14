@@ -13,6 +13,14 @@
 
     if (!valueEl || !copyBtn || !statusEl) return;
 
+    // Namespaced additions. The value is never the timestamp: only a format
+    // category (ms/seconds) or a bounded copy outcome. The guard keeps local
+    // and offline shells (no /e.js) working.
+    function track(name, value) {
+      typeof window.insights === 'function' && window.insights(name, value);
+    }
+    var copyAttempted = false, copyDone = false, abandonSent = false, quotaSent = false;
+
     var savedFormat = null;
     try {
         savedFormat = localStorage.getItem('timestamp.format');
@@ -135,6 +143,7 @@
         try {
             localStorage.setItem('timestamp.format', value);
         } catch (e) {
+            if (!quotaSent) { quotaSent = true; track('timestamp:format_failed', 'quota'); }
             /* storage may be blocked; the page still works for this visit */
         }
     }
@@ -195,6 +204,7 @@
         }
     }
     function copyNow() {
+        copyAttempted = true;
         var value = formatStamp(new Date(), withMilliseconds);
 
         // Show exactly the value that is about to be copied, and hold it
@@ -210,6 +220,7 @@
 
             if (!copied) {
                 selectValue();
+                track('timestamp:copy', 'denied');
                 setStatus(
                     'Could not copy automatically. The timestamp is selected — press Ctrl+C (⌘C on Mac).',
                     true
@@ -217,6 +228,8 @@
                 return;
             }
 
+            copyDone = true;
+            track('timestamp:copy', 'ok');
             setStatus('Copied ' + value + ' — ready to paste.');
             copyBtn.classList.add('is-copied');
             if (copiedTimer) window.clearTimeout(copiedTimer);
@@ -229,6 +242,7 @@
     if (formatSelect) {
         formatSelect.addEventListener('change', function () {
             withMilliseconds = formatSelect.value !== 'seconds';
+            track('timestamp:format', withMilliseconds ? 'ms' : 'seconds');
             saveFormat(formatSelect.value);
             holdUntil = 0;
             lastValue = '';
@@ -258,6 +272,15 @@
         else startTimer();
     });
 
+    // Tried to copy but never got a successful copy: a once-per-load pain area.
+    window.addEventListener('pagehide', function () {
+        if (copyAttempted && !copyDone && !abandonSent) {
+            abandonSent = true;
+            track('timestamp:copy_abandoned');
+        }
+    });
+
+    track('timestamp:open');
     render();
     startTimer();
 })();

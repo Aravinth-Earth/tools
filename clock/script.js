@@ -24,6 +24,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const SIZE_MAX = 100;
     const LEGACY_KEYS = ['clock.is24HourFormat', 'clock.colorMode', 'clock.fontSize'];
 
+    /* Explicit, namespaced telemetry. Never a time, a city name or typed text —
+       only bounded categories and outcomes. The guard keeps local/offline
+       shells (no /e.js) working; failOnce stops a broken storage/audio path
+       from firing on every tick. */
+    function track(name, value) {
+        typeof window.insights === 'function' && window.insights(name, value);
+    }
+    const sentOnce = new Set();
+    function failOnce(name, value) {
+        const key = name + ':' + value;
+        if (sentOnce.has(key)) return;
+        sentOnce.add(key);
+        track(name, value);
+    }
+    let settingsOpened = false, settingsChanged = false, abandonSent = false;
+
     // Static city list — enough to be useful, small enough to keep offline.
     const CITIES = [
         ['New York', 'America/New_York'], ['Los Angeles', 'America/Los_Angeles'],
@@ -279,7 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (Array.isArray(obj.cities)) out.cities = normalizeCities(obj.cities);
                 }
             }
-        } catch (e) { /* corrupt data — fall back to defaults */ }
+        } catch (e) { failOnce('clock:prefs_failed', 'parse'); /* corrupt data — fall back to defaults */ }
         Object.assign(out, readHash());
         return out;
     }
@@ -287,7 +303,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function savePrefs() {
         try {
             localStorage.setItem(PREFS_KEY, JSON.stringify({ ...prefs, pv: PREFS_VERSION }));
-        } catch (e) { /* private mode — the page still works */ }
+        } catch (e) { failOnce('clock:prefs_failed', 'quota'); /* private mode — the page still works */ }
     }
 
     function writeHash() {
@@ -308,7 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) { /* file:// or restricted context */ }
     }
 
-    function commit() { savePrefs(); writeHash(); }
+    function commit() { settingsChanged = true; savePrefs(); writeHash(); }
 
     function announce(message) {
         els.status.textContent = '';
@@ -812,8 +828,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (!start) { audioPending = true; return; }
         const ac = ensureAudio();
-        if (!ac) return;
-        if (ac.state === 'suspended') {
+        if (!ac) { failOnce('clock:sound_failed', 'unavailable'); return; }
+        if (ac.state === 'suspended') { failOnce('clock:sound_failed', 'blocked');
             audioPending = true;
             ac.resume().then(() => {
                 if (prefs.sound !== 'off') startSound(prefs.sound);
@@ -849,11 +865,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             return;
         }
-        if (wakeLockObj || !navigator.wakeLock) return;
+        if (wakeLockObj || !navigator.wakeLock) {
+            failOnce('clock:wake_failed', 'unsupported'); return;
+        }
         try {
             wakeLockObj = await navigator.wakeLock.request('screen');
             wakeLockObj.addEventListener('release', () => { wakeLockObj = null; });
-        } catch (e) { /* denied or unsupported — silently degrade */ }
+        } catch (e) { failOnce('clock:wake_failed', 'denied'); /* denied or unsupported — silently degrade */ }
     }
 
     let lastSpoken = '';
@@ -923,6 +941,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function chooseFace(id) {
         if (!validFace(id)) return;
+        if (prefs.face !== id) track('clock:face', id);
         prefs.face = id;
         syncControls();
         prepareFace(id);
@@ -953,6 +972,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function setSettings(open) {
+        if (open) settingsOpened = true;
         els.settingsPanel.hidden = !open;
         els.settingsButton.setAttribute('aria-expanded', String(open));
         if (open) els.closeSettings.focus();
@@ -995,6 +1015,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const url = location.href;
         try {
             await navigator.clipboard.writeText(url);
+            track('clock:link_copy', 'ok');
             announce('Link copied to clipboard.');
         } catch (e) {
             const temp = document.createElement('textarea');
@@ -1006,21 +1027,24 @@ document.addEventListener('DOMContentLoaded', () => {
             let ok = false;
             try { ok = document.execCommand('copy'); } catch (err) { /* ignore */ }
             temp.remove();
+            track('clock:link_copy', ok ? 'ok' : 'denied');
             announce(ok ? 'Link copied to clipboard.' : 'Copy failed — use the address bar.');
         }
     }
 
     function addCityFromInput() {
         const query = els.cityInput.value.trim();
-        if (!query) { cityFeedback('Type a city or time zone first.', true); return; }
+        if (!query) { track('clock:world_failed', 'empty'); cityFeedback('Type a city or time zone first.', true); return; }
         const hit = resolveZone(query);
         if (!hit) {
+            track('clock:world_failed', 'nomatch');
             cityFeedback('No match for \u201c' + query + '\u201d. Try a city name, ' +
                 'or a zone such as Europe/Vienna.', true);
             return;
         }
         const existing = prefs.cities.find((c) => c.zone === hit.zone);
         if (existing) {
+            track('clock:world_failed', 'duplicate');
             els.cityInput.value = '';
             cityFeedback(norm(existing.name) === norm(hit.name)
                 ? existing.name + ' is already shown.'
@@ -1028,10 +1052,12 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         if (prefs.cities.length >= MAX_CITIES) {
+            track('clock:world_failed', 'limit');
             cityFeedback('Six cities is the limit. Remove one first.', true);
             return;
         }
         prefs.cities.push(hit);
+        track('clock:world', 'add');
         els.cityInput.value = '';
         rebuildWorld();
         render(new Date());
@@ -1056,7 +1082,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function applyHashState() {
+        const beforeFace = prefs.face, beforeH24 = prefs.h24;
         Object.assign(prefs, readHash());
+        if (prefs.face !== beforeFace) track('clock:face', prefs.face);
+        if (prefs.h24 !== beforeH24) track('clock:format', prefs.h24 ? '24' : '12');
         syncControls();
         applyAmbient(new Date());
         restartWallpaper();
@@ -1086,7 +1115,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         els.format24.addEventListener('change', (e) => {
-            prefs.h24 = e.target.checked; render(new Date()); commit();
+            prefs.h24 = e.target.checked;
+            track('clock:format', prefs.h24 ? '24' : '12');
+            render(new Date()); commit();
         });
         els.showSeconds.addEventListener('change', (e) => {
             prefs.seconds = e.target.checked; render(new Date()); commit();
@@ -1101,13 +1132,19 @@ document.addEventListener('DOMContentLoaded', () => {
             commit();
         });
         els.ambientMode.addEventListener('change', (e) => {
-            prefs.ambient = e.target.value; applyAmbient(new Date()); commit();
+            prefs.ambient = e.target.value;
+            track('clock:ambient', prefs.ambient);
+            applyAmbient(new Date()); commit();
         });
         els.wallpaperMode.addEventListener('change', (e) => {
-            prefs.wallpaper = e.target.value; restartWallpaper(); commit();
+            prefs.wallpaper = e.target.value;
+            track('clock:wallpaper', prefs.wallpaper);
+            restartWallpaper(); commit();
         });
         els.soundMode.addEventListener('change', (e) => {
-            prefs.sound = e.target.value; applySound(true); commit();
+            prefs.sound = e.target.value;
+            track('clock:sound', prefs.sound);
+            applySound(true); commit();
         });
         els.speakHour.addEventListener('change', (e) => {
             prefs.speak = e.target.checked; lastSpoken = ''; commit();
@@ -1132,6 +1169,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const zone = button.dataset.tz;
             const gone = prefs.cities.find((c) => c.zone === zone);
             prefs.cities = prefs.cities.filter((c) => c.zone !== zone);
+            track('clock:world', 'remove');
             rebuildWorld();
             render(new Date());
             commit();
@@ -1150,6 +1188,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         document.addEventListener('fullscreenchange', () => {
             const on = !!document.fullscreenElement;
+            track('clock:fullscreen', on ? 'on' : 'off');
             document.body.classList.toggle('fullscreen', on);
             document.body.classList.remove('show-controls');
             fitClock(true);
@@ -1163,6 +1202,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateWakeLock();
             } else {
                 if (raf) { cancelAnimationFrame(raf); raf = null; }
+            }
+        });
+        // Started (opened settings) but never finished (no setting applied):
+        // a once-per-load pain-area ratio, not a duration or a person.
+        window.addEventListener('pagehide', () => {
+            if (settingsOpened && !settingsChanged && !abandonSent) {
+                abandonSent = true;
+                track('clock:settings_abandoned');
             }
         });
         window.addEventListener('focus', resync);
@@ -1204,6 +1251,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     migrateLegacy();
     prefs = loadPrefs();
+    track('clock:open', prefs.face);
     syncControls();
     populateCityOptions();
     rebuildWorld();
