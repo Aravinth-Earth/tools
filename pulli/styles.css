@@ -262,14 +262,16 @@ body.has-site-frame > main#main-content.pulli {
 }
 
 /* The motif guide stays visible under a drawing finger. The script only adds
-   ghost--drawing while the stroke is live, so the guide recedes below the ink
-   instead of vanishing and leaving the player to draw from memory. */
+   ghost--drawing while the stroke is live. The drawn state is MORE opaque than
+   the idle guide (0.35 attribute) so the guide stays plainly readable against
+   the dark paper rather than receding into it. The live ink is distinguishable
+   by weight and brightness, not by fading the guide out. */
 .sheet .ghost {
     transition: opacity 120ms ease;
 }
 
 .sheet .ghost.ghost--drawing {
-    opacity: 0.22;
+    opacity: 0.6;
 }
 
 /* ---- the bar ------------------------------------------------------------- */
@@ -335,31 +337,31 @@ body.has-site-frame > main#main-content.pulli {
     text-align: left;
 }
 
-/* Once the full set fits in one row, keep every control inline and drop More.
-   Below that the same panel stays a popover instead of overflowing the bar. */
+/* The More panel is ALWAYS an absolutely-positioned overlay. An earlier
+   breakpoint made it static/inline (and dropped More) once the window was
+   wide enough; that range let secondary controls wrap and clip in the bar at
+   intermediate desktop widths. Keeping one pattern at every width means four
+   primary pills + More always sit in the bar and the panel never reflows it. */
+
+/* On wide viewports there is room to keep the secondary controls available
+   without a click. They stay inside the very same overlay node (never moved
+   into the bar's flex row, so no pill can wrap or be clipped); it is simply
+   open by default as a compact horizontal strip above the bar. More remains
+   present and the panel remains absolute, so bar height never changes. */
 @media (min-width: 1200px) {
     .pulli-bar-inner {
         max-width: none;
     }
 
-    .more-btn {
-        display: none;
-    }
-
     .more-panel {
         display: flex;
-        position: static;
+        width: max-content;
+        min-width: 0;
+        max-width: calc(100vw - 1.25rem);
         flex-direction: row;
         align-items: center;
-        min-width: 0;
-        max-width: none;
         max-height: none;
         overflow: visible;
-        padding: 0;
-        border: 0;
-        border-radius: 0;
-        background: transparent;
-        box-shadow: none;
     }
 
     .more-panel .pill {
@@ -607,6 +609,20 @@ body.has-site-frame > main#main-content.pulli {
     .sheet-foot {
         margin-top: 0.35rem;
         font-size: 0.75rem;
+    }
+}
+
+/* The 44px touch targets never shrink, but on the narrowest phones the
+   horizontal padding and gap tighten so four primary pills + More still fit
+   inside the bar with no overflow. */
+@media (max-width: 359px) {
+    .pulli-bar-inner {
+        gap: 1px;
+        padding-inline: 1px;
+    }
+
+    .pill {
+        padding-inline: 0.2rem;
     }
 }
 
