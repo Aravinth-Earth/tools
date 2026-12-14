@@ -46,6 +46,7 @@
     if ($('keys-toggle')) {
       toggleBtn = $('keys-toggle');
       helpP = $('keys-help');
+      if (toggleBtn && !toggleBtn.getAttribute('aria-describedby')) toggleBtn.setAttribute('aria-describedby', 'keys-help');
       return;
     }
     var hint = $('hint');
@@ -75,6 +76,7 @@
     toggleBtn.setAttribute('aria-pressed', 'false');
     toggleBtn.setAttribute('aria-keyshortcuts',
       'ArrowUp ArrowDown ArrowLeft ArrowRight Space Enter c Escape');
+    toggleBtn.setAttribute('aria-describedby', 'keys-help');
     if (barInner && aboutBtn && aboutBtn.parentNode === barInner) {
       barInner.insertBefore(toggleBtn, aboutBtn);
     } else if (barInner) {

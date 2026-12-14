@@ -92,7 +92,7 @@
          pointer-only: a freehand loop has no honest keyboard equivalent, and
          the ink canvas only listens for pointer events. The hidden
          instruction above is the accessible explanation of the game. -->
-    <div class="sheet-wrap" id="sheet-wrap" role="group" aria-label="Dot sheet" aria-describedby="hint-help" tabindex="-1">
+    <div class="sheet-wrap" id="sheet-wrap" role="group" aria-label="Dot sheet" aria-describedby="hint-help" tabindex="0">
       <div class="sheet-pad" id="sheet-pad">
         <div class="sheet-layer" id="sheet-layer">
           <svg class="sheet" id="sheet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -154,8 +154,15 @@
         itself is sent.
       </p>
       <p class="about-fine">
-        Pulli is drawn with a pointer or a finger. There is no keyboard
-        equivalent yet, so the sheet is not playable with a keyboard alone.
+        Pulli is drawn with a pointer or a finger, and also with the keyboard:
+        press the Keyboard pill to enter pen mode, move with the arrow keys
+        (hold Shift for a smaller step), Space or Enter lowers or lifts the
+        pen, c closes the loop, and Escape lifts without committing.
+      </p>
+      <p class="about-fine">
+        Share sheet copies a link that carries the first loops of this sheet.
+        Opening such a link shows a read-only sheet; Save a copy stores it in
+        this browser. Nothing about the drawing is sent until you paste the link.
       </p>
       <p class="about-fine">
         Built by Aravinth Earth · AGPL-3.0 ·
