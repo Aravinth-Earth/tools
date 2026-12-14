@@ -337,31 +337,35 @@ body.has-site-frame > main#main-content.pulli {
     text-align: left;
 }
 
-/* The More panel is ALWAYS an absolutely-positioned overlay. An earlier
-   breakpoint made it static/inline (and dropped More) once the window was
-   wide enough; that range let secondary controls wrap and clip in the bar at
-   intermediate desktop widths. Keeping one pattern at every width means four
-   primary pills + More always sit in the bar and the panel never reflows it. */
-
-/* On wide viewports there is room to keep the secondary controls available
-   without a click. They stay inside the very same overlay node (never moved
-   into the bar's flex row, so no pill can wrap or be clipped); it is simply
-   open by default as a compact horizontal strip above the bar. More remains
-   present and the panel remains absolute, so bar height never changes. */
-@media (min-width: 1200px) {
+/* Below 900px the bar keeps four primary pills + More and the secondary
+   controls sit in the popover. From 900px up there is room for every control,
+   so More and its panel state are dropped and the panel lays out inline in a
+   single row — the same flat bar the tool had before the popover restructure.
+   The switch is one breakpoint, so the 900-1200 range cannot leave the panel
+   floating or wrap to a second row. */
+@media (min-width: 900px) {
     .pulli-bar-inner {
         max-width: none;
     }
 
+    .more-btn {
+        display: none;
+    }
+
     .more-panel {
         display: flex;
-        width: max-content;
-        min-width: 0;
-        max-width: calc(100vw - 1.25rem);
+        position: static;
         flex-direction: row;
         align-items: center;
+        min-width: 0;
+        max-width: none;
         max-height: none;
         overflow: visible;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
     }
 
     .more-panel .pill {
@@ -388,6 +392,24 @@ body.has-site-frame > main#main-content.pulli {
     scroll-snap-align: center;
     -webkit-tap-highlight-color: transparent;
     transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+/* The full inline row needs less breathing room in the 900-1199 band: keep the
+   44px targets and 12px labels, but tighten padding and gap so all controls
+   fit one row without overflowing before the roomier layout takes over. */
+@media (min-width: 900px) and (max-width: 1199px) {
+    .pulli-bar {
+        padding-inline: 0.375rem;
+    }
+
+    .pulli-bar-inner {
+        gap: 0;
+        padding-inline: 0;
+    }
+
+    .pill {
+        padding-inline: 0.08rem;
+    }
 }
 
 .pill:hover:not(:disabled) {

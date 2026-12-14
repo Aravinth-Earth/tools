@@ -2301,30 +2301,9 @@
   }
 
   /* ---- More popover --------------------------------------------------- */
-  /* The secondary controls always live in the same absolute overlay panel,
-     never in the bar's flex row. On phones it opens on demand; on wide screens
-     CSS keeps it open as a compact strip above the bar, so it cannot push or
-     clip a pill. The buttons keep their ids and listeners in both cases. */
-
-  // Mirrors the min-width:1200px rule in styles.css: the panel is visibly open
-  // there, so aria-expanded must agree and More should not toggle it shut.
-  function moreAlwaysOpen() {
-    return !!(window.matchMedia && window.matchMedia('(min-width: 1200px)').matches);
-  }
-
-  var wasAlwaysOpen = null;
-  function syncMore() {
-    if (!moreBtn) return;
-    var now = moreAlwaysOpen();
-    if (wasAlwaysOpen === null) {
-      wasAlwaysOpen = now;
-      if (now) moreBtn.setAttribute('aria-expanded', 'true');
-    } else if (now !== wasAlwaysOpen) {
-      // Crossing the breakpoint: match aria to the panel's new CSS state.
-      wasAlwaysOpen = now;
-      moreBtn.setAttribute('aria-expanded', now ? 'true' : 'false');
-    }
-  }
+  /* On phones the secondary controls live in a dialog-like panel anchored to
+     the bar; on wider screens the same panel lays out inline. The buttons keep
+     their ids and their event listeners in both cases. */
 
   function moreIsOpen() {
     return !!(moreBtn && morePanel && moreBtn.getAttribute('aria-expanded') === 'true');
@@ -2338,7 +2317,7 @@
   }
 
   function closeMore(returnFocus) {
-    if (!moreIsOpen() || moreAlwaysOpen()) return;
+    if (!moreIsOpen()) return;
     moreBtn.setAttribute('aria-expanded', 'false');
     if (returnFocus !== false) moreBtn.focus();
   }
@@ -2424,7 +2403,6 @@
       else openMore();
     });
   }
-  syncMore();
   if (morePanel) {
     morePanel.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { e.preventDefault(); closeMore(); }
@@ -2438,9 +2416,7 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
-      // On wide screens the panel is permanently open, so it must never
-      // swallow Escape: a live stroke still needs to lift without committing.
-      if (moreIsOpen() && !moreAlwaysOpen()) { closeMore(); return; }
+      if (moreIsOpen()) { closeMore(); return; }
       if (replayActive) { stopReplay(); return; }
       if (!about.hidden) { closeAbout(); return; }
       if (stroke) { cancelStroke(); }
@@ -2515,7 +2491,6 @@
   window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
-      syncMore();
       var hadStroke = stroke ? stroke.pts.slice() : null;
       if (busy) {
         // A resize moves the canvas; stop any fade/retract so it cannot paint
