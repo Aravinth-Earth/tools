@@ -1,4 +1,20 @@
 document.addEventListener('DOMContentLoaded', () => {
+    /* Telemetry: guarded, value-only, no user data. Duplicated in these six
+       tools because they have no shared application layer. */
+    function track(name, value) {
+        if (typeof window.insights !== 'function') return;
+        try { window.insights(name, value === undefined ? '' : value); }
+        catch (e) { /* the counter must never break QR generation */ }
+    }
+    var seen = {};
+    function trackOnce(name, value) { var k = name + '|' + value; if (seen[k]) return; seen[k] = 1; track(name, value); }
+    var done = false, left = false, blockReason = '';
+    function onLeave() { if (left || done) return; left = true; track('qr:abandoned', 'no_generate'); }
+    window.addEventListener('pagehide', onLeave);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) onLeave(); });
+    function sizeBand(n) { return n < 200 ? 'lt200' : n <= 400 ? '200-400' : 'gt400'; }
+    track('qr:opened');
+
     // Elements
     const tabButtons = document.querySelectorAll('.tab-btn');
     const tabPanes = document.querySelectorAll('.tab-pane');
@@ -78,6 +94,7 @@ document.addEventListener('DOMContentLoaded', () => {
         bgColorGroup.appendChild(invertCheckboxContainer);
         
         invertCheckbox.addEventListener('change', () => {
+            track('qr:invert_set', invertCheckbox.checked ? 'on' : 'off');
             if (invertCheckbox.checked) {
                 // Save original colors
                 invertCheckbox.setAttribute('data-original-fg', qrColor.value);
@@ -116,6 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Activate clicked tab
             button.classList.add('active');
             const tabId = button.getAttribute('data-tab');
+            track('qr:tab_set', tabId);
             document.getElementById(`${tabId}-tab`).classList.add('active');
         });
     });
@@ -124,7 +142,13 @@ document.addEventListener('DOMContentLoaded', () => {
     sizeSlider.addEventListener('input', () => {
         const size = sizeSlider.value;
         sizeDisplay.textContent = `${size}×${size}`;
+        trackOnce('qr:size_band', sizeBand(Number(size)));
     });
+    if (errorCorrectionSelect) {
+        errorCorrectionSelect.addEventListener('change', () => {
+            track('qr:ec_set', String(errorCorrectionSelect.value).toLowerCase());
+        });
+    }
     
     // Toggle password visibility
     if (togglePasswordBtn && wifiPasswordInput) {
@@ -142,9 +166,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Generate QR Code
     generateBtn.addEventListener('click', () => {
         const activeTabId = document.querySelector('.tab-btn.active').getAttribute('data-tab');
+        blockReason = '';
         const content = getContentForQR(activeTabId);
         
         if (!content) {
+            track('qr:blocked', blockReason || 'empty:' + activeTabId);
             alert('Please fill in required fields');
             return;
         }
@@ -154,6 +180,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Reset form
     resetBtn.addEventListener('click', () => {
+        track('qr:reset', 'manual');
         const forms = document.querySelectorAll('input, textarea, select');
         forms.forEach(form => {
             if (form.type === 'checkbox') {
@@ -192,6 +219,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         const canvas = qrContainer.querySelector('canvas');
         if (canvas) {
+            track('qr:downloaded', 'png');
             const margin = quietZoneMargin(canvas.width);
             const output = document.createElement('canvas');
             output.width = canvas.width + margin * 2;
@@ -217,6 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         const svgElement = createSvgFromQRCode(qrCodeInstance);
         if (svgElement) {
+            track('qr:downloaded', 'svg');
             const activeTabId = document.querySelector('.tab-btn.active').getAttribute('data-tab');
             const svgData = new XMLSerializer().serializeToString(svgElement);
             
@@ -248,6 +277,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 document.body.removeChild(link);
                             }, 100);
                         };
+                        reader.onerror = function () { track('qr:download_failed', 'svg_file'); };
                         reader.readAsDataURL(svgBlob);
                     } else {
                         // Other browsers can use blob URL
@@ -265,6 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     window.open("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgData));
                 }
             } catch (error) {
+                track('qr:download_failed', 'svg');
                 console.error('Failed to download SVG:', error);
                 alert('Failed to download SVG. Try a different browser.');
             }
@@ -277,6 +308,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         const canvas = qrContainer.querySelector('canvas');
         if (canvas) {
+            track('qr:printed', 'ok');
             const dataUrl = canvas.toDataURL('image/png');
             const activeTabId = document.querySelector('.tab-btn.active').getAttribute('data-tab');
             const printWindow = window.open('', '_blank');
@@ -383,6 +415,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 // Password validation
                 if (security !== 'nopass' && !password) {
+                    blockReason = 'pass:wifi';
                     alert('Password is required for ' + security + ' encryption.');
                     return null;
                 }
@@ -414,6 +447,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // Check if QRCode library is loaded
         if (typeof QRCode === 'undefined') {
+            track('qr:generate_failed', 'no_library');
             qrContainer.innerHTML = '<div class="error-message">QR Code library failed to load. Please check your internet connection and refresh the page.</div>';
             disableActionButtons();
             return;
@@ -438,7 +472,10 @@ document.addEventListener('DOMContentLoaded', () => {
             
             // Enable download/print buttons
             enableActionButtons();
+            done = true;
+            track('qr:generated', document.querySelector('.tab-btn.active').getAttribute('data-tab'));
         } catch (error) {
+            track('qr:generate_failed', /too long|overflow|capacity|too much/i.test(error.message || '') ? 'too_large' : 'gen');
             console.error('Failed to generate QR code:', error);
             qrContainer.innerHTML = '<div class="error-message">Failed to generate QR code: ' + (error.message || 'Unknown error') + '</div>';
             disableActionButtons();
