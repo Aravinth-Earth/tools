@@ -40,9 +40,12 @@
   var saveBtn = document.getElementById('save-btn');
   var aboutBtn = document.getElementById('about-btn');
   var about = document.getElementById('about');
+  var aboutCard = about ? about.querySelector('.about-card') : null;
   var aboutClose = document.getElementById('about-close');
   var clearBtn = document.getElementById('clear-btn');
   var shareBtn = document.getElementById('share-btn');
+  var moreBtn = document.getElementById('more-btn');
+  var morePanel = document.getElementById('more-panel');
   var exportPngBtn = null;
   var ghostToggle = null;
   var viewToggle = null;
@@ -2217,10 +2220,36 @@
     }
   }
 
+  /* ---- More popover --------------------------------------------------- */
+  /* On phones the secondary controls live in a dialog-like panel anchored to
+     the bar; on wider screens the same panel lays out inline. The buttons keep
+     their ids and their event listeners in both cases. */
+
+  function moreIsOpen() {
+    return !!(moreBtn && morePanel && moreBtn.getAttribute('aria-expanded') === 'true');
+  }
+
+  function openMore() {
+    if (!moreBtn || !morePanel) return;
+    moreBtn.setAttribute('aria-expanded', 'true');
+    var first = morePanel.querySelector('.pill:not(:disabled)') || morePanel.querySelector('.pill');
+    if (first) first.focus();
+  }
+
+  function closeMore(returnFocus) {
+    if (!moreIsOpen()) return;
+    moreBtn.setAttribute('aria-expanded', 'false');
+    if (returnFocus !== false) moreBtn.focus();
+  }
+
   function openAbout() {
+    closeMore(false);
     about.hidden = false;
     aboutBtn.setAttribute('aria-expanded', 'true');
     updateAbout();
+    // A wrapped action row can leave a horizontal scroll offset behind from a
+    // previous open. Always land at the top-left of the card.
+    if (aboutCard) { aboutCard.scrollLeft = 0; aboutCard.scrollTop = 0; }
     aboutClose.focus();
   }
 
@@ -2288,8 +2317,26 @@
   aboutClose.addEventListener('click', closeAbout);
   about.addEventListener('click', function (e) { if (e.target === about) closeAbout(); });
 
+  if (moreBtn) {
+    moreBtn.addEventListener('click', function () {
+      if (moreIsOpen()) closeMore();
+      else openMore();
+    });
+  }
+  if (morePanel) {
+    morePanel.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); closeMore(); }
+    });
+  }
+  document.addEventListener('click', function (e) {
+    if (!moreIsOpen()) return;
+    if (morePanel.contains(e.target) || moreBtn.contains(e.target)) return;
+    closeMore(false);
+  });
+
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
+      if (moreIsOpen()) { closeMore(); return; }
       if (replayActive) { stopReplay(); return; }
       if (!about.hidden) { closeAbout(); return; }
       if (stroke) { cancelStroke(); }
@@ -2426,9 +2473,10 @@
       exportPngBtn.dataset.e = 'pulli:png';
       exportPngBtn.textContent = 'Save PNG';
       exportPngBtn.addEventListener('click', savePng);
-      var actions = about.querySelector('.about-actions');
+      var actions = morePanel || about.querySelector('.about-actions');
       if (actions) {
-        actions.insertBefore(exportPngBtn, clearBtn);
+        if (clearBtn && clearBtn.parentNode === actions) actions.insertBefore(exportPngBtn, clearBtn);
+        else actions.appendChild(exportPngBtn);
       }
     }
     if (!document.getElementById('ghost-toggle')) {
@@ -2440,12 +2488,10 @@
       ghostToggle.textContent = (state.settings && state.settings.ghosts === false) ? 'Motif ghosts: off' : 'Motif ghosts: on';
       ghostToggle.setAttribute('aria-pressed', String(!(state.settings && state.settings.ghosts === false)));
       ghostToggle.addEventListener('click', toggleGhost);
-      var actionsG = about.querySelector('.about-actions');
+      var actionsG = morePanel || about.querySelector('.about-actions');
       if (actionsG) {
-        var replayExisting = document.getElementById('replay-btn');
-        if (replayExisting && replayExisting.parentNode === actionsG) actionsG.insertBefore(ghostToggle, replayExisting);
-        else if (exportPngBtn && exportPngBtn.parentNode === actionsG) actionsG.insertBefore(ghostToggle, exportPngBtn);
-        else if (clearBtn && clearBtn.parentNode === actionsG) actionsG.insertBefore(ghostToggle, clearBtn);
+        // The ghost toggle is deliberately the first item in the More panel.
+        if (actionsG.firstElementChild) actionsG.insertBefore(ghostToggle, actionsG.firstElementChild);
         else actionsG.appendChild(ghostToggle);
       }
       updateGhostToggle();
@@ -2475,7 +2521,7 @@
       newSheetBtn.dataset.e = 'pulli:newsheet';
       newSheetBtn.textContent = 'Start a new sheet';
       newSheetBtn.addEventListener('click', startNewSheet);
-      var actionsNS = about.querySelector('.about-actions');
+      var actionsNS = morePanel || about.querySelector('.about-actions');
       if (actionsNS) {
         if (clearBtn && clearBtn.parentNode === actionsNS) actionsNS.insertBefore(newSheetBtn, clearBtn);
         else actionsNS.appendChild(newSheetBtn);
@@ -2492,12 +2538,23 @@
         if (replayActive) stopReplay();
         else startReplay();
       });
-      var actions2 = about.querySelector('.about-actions');
-      if (actions2 && exportPngBtn && exportPngBtn.parentNode === actions2) actions2.insertBefore(replayBtn, exportPngBtn);
-      else if (actions2 && clearBtn && clearBtn.parentNode === actions2) actions2.insertBefore(replayBtn, clearBtn);
-      else if (actions2) actions2.appendChild(replayBtn);
+      var actions2 = morePanel || about.querySelector('.about-actions');
+      if (actions2) {
+        if (clearBtn && clearBtn.parentNode === actions2) actions2.insertBefore(replayBtn, clearBtn);
+        else actions2.appendChild(replayBtn);
+      }
     }
   }
+
+  // keys.js injects its Keyboard pill after this script boots. Fold it into
+  // the More panel once the page is ready so the phone bar keeps only the four
+  // primary pills. Its id, data-e and listener all survive the move.
+  window.addEventListener('load', function () {
+    var keysBtn = document.getElementById('keys-toggle');
+    if (!keysBtn || !morePanel || keysBtn.parentNode === morePanel) return;
+    if (clearBtn && clearBtn.parentNode === morePanel) morePanel.insertBefore(keysBtn, clearBtn);
+    else morePanel.appendChild(keysBtn);
+  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);
