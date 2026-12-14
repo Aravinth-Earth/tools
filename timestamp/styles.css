@@ -49,24 +49,22 @@
     user-select: all;
 }
 
-/* Anything longer than the two compact presets shrinks: an ISO stamp is 23
-   characters and would otherwise be clipped on a phone. */
-.ts-value[data-long] {
-    font-size: clamp(1rem, 4vw, 1.6rem);
-    letter-spacing: 0.02em;
-}
+/* The size is fitted to the string in script (fitValue): one rule for every
+   format, so switching from the 17-character stamp to the 23-character ISO one
+   does not jump between two sizes. The fallback above still applies if that
+   never runs. */
 
-.ts-format-row,
-.ts-custom-row {
+.ts-format-row {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    /* Top, not centre: in Custom the label sits beside a tall block (field,
+       error, legend) and centring it drifts down past its own field. */
+    align-items: flex-start;
     gap: var(--space-2) var(--space-3);
     margin: 0 0 var(--space-4);
 }
 
-.ts-format-row label,
-.ts-custom-label {
+.ts-format-row label {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
@@ -75,10 +73,38 @@
     font-weight: 600;
 }
 
+.ts-select {
+    flex: 1 1 20rem;
+}
+
+/* Picking Custom swaps the list for the field, so only one format control is
+   ever on screen. The block holds the field, its error and its legend. */
+.ts-custom {
+    flex: 1 1 20rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.ts-select[hidden],
+.ts-custom[hidden] {
+    display: none;
+}
+
+.ts-custom-line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.ts-custom-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 .ts-select,
 .ts-custom-input {
-    flex: 1 1 20rem;
-    min-width: 0;
     min-height: 2.75rem;
     padding: 0.5rem 0.65rem;
     border: 1px solid var(--border-strong);
@@ -93,6 +119,26 @@
     cursor: pointer;
 }
 
+/* The way back to the presets. A word, not an icon: "Presets" says what it
+   returns to, and it is the only control in the row that is not a field. */
+.ts-presets {
+    flex: 0 0 auto;
+    align-self: stretch;
+    padding: 0 0.8rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ts-presets:hover {
+    color: var(--text-primary);
+    border-color: var(--accent);
+}
+
 /* Mono, so a pattern lines up with the legend under it. Border width never
    changes -- only its colour -- so the error state cannot shift the layout. */
 .ts-custom-input {
@@ -105,12 +151,6 @@
 
 .ts-custom-input[aria-invalid="true"] {
     border-color: var(--danger);
-}
-
-/* Author display:flex would beat the user agent's [hidden] rule, leaving the
-   row visible under a preset. The attribute stays the only switch. */
-.ts-custom-row[hidden] {
-    display: none;
 }
 
 .ts-format-error {
@@ -286,25 +326,24 @@
 }
 
 @media (max-width: 640px) {
-    .ts-format-row,
-    .ts-custom-row {
+    .ts-format-row {
         flex-direction: column;
         align-items: stretch;
         gap: var(--space-2);
     }
 
     .ts-select,
-    .ts-custom-input {
+    .ts-custom {
         flex-basis: auto;
         width: 100%;
     }
 
-    .ts-value {
-        letter-spacing: 0.02em;
+    .ts-custom-input {
+        width: auto;
     }
 
-    .ts-value[data-long] {
-        font-size: clamp(0.85rem, 4vw, 1.25rem);
+    .ts-value {
+        letter-spacing: 0.02em;
     }
 
     /* At 360px a short error wraps to two lines; reserve both. */
