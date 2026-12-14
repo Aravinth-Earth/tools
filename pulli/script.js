@@ -383,6 +383,20 @@
     if (g) g.textContent = '';
   }
 
+  // The guide stays on the cell for the whole stroke. Only its emphasis drops
+  // while the finger is down; the node is never removed or hidden mid-stroke.
+  function setGhostDrawing(drawing) {
+    var g = ensureGhostLayer();
+    var nodes;
+    var i;
+    if (!g) return;
+    nodes = g.querySelectorAll('.ghost');
+    for (i = 0; i < nodes.length; i++) {
+      if (drawing) nodes[i].classList.add('ghost--drawing');
+      else nodes[i].classList.remove('ghost--drawing');
+    }
+  }
+
   function renderGhost() {
     var g;
     var cell;
@@ -391,9 +405,14 @@
     var dotColor;
     g = ensureGhostLayer();
     if (!g) return;
+    if (stroke || busy) {
+      // A stroke (or its end animation) owns the cell: keep the existing guide
+      // in place and quiet instead of clearing it. finishAnim() restores it.
+      setGhostDrawing(true);
+      return;
+    }
     g.textContent = '';
     if (sharedMode) return;
-    if (stroke || busy) return;
     if (!state.settings || state.settings.ghosts === false) return;
     cell = state.loops.length;
     if (cell >= MAX_LOOPS) return;
@@ -593,7 +612,53 @@
            c.y >= Math.min(a.y, b.y) - GEOM_EPS && c.y <= Math.max(a.y, b.y) + GEOM_EPS;
   }
 
-  function segmentsCross(a, b, c, d) {
+  function samePt(p, q) {
+    return Math.abs(p.x - q.x) <= GEOM_EPS && Math.abs(p.y - q.y) <= GEOM_EPS;
+  }
+
+  function isShared(p, shared) {
+    var i;
+    if (!shared) return false;
+    for (i = 0; i < shared.length; i++) {
+      if (samePt(p, shared[i])) return true;
+    }
+    return false;
+  }
+
+  function overlapLen(a, b, c, d) {
+    // Shared stretch of two collinear segments; 0 when they only touch.
+    var len = Math.hypot(b.x - a.x, b.y - a.y);
+    var t0;
+    var t1;
+    var lo;
+    var hi;
+    if (len <= GEOM_EPS) return 0;
+    t0 = ((c.x - a.x) * (b.x - a.x) + (c.y - a.y) * (b.y - a.y)) / len;
+    t1 = ((d.x - a.x) * (b.x - a.x) + (d.y - a.y) * (b.y - a.y)) / len;
+    lo = Math.max(0, Math.min(t0, t1));
+    hi = Math.min(len, Math.max(t0, t1));
+    return Math.max(0, hi - lo);
+  }
+
+  function closedPerimeter(pts) {
+    var total = 0;
+    var i;
+    for (i = 0; i + 1 < pts.length; i++) {
+      total += Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+    }
+    if (pts.length > 1) {
+      total += Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y);
+    }
+    return total;
+  }
+
+  /* Closing rule: a stroke legitimately ends where it began, so contact at the
+     shared endpoints (pts[0] the start, pts[n-1] the lift point) is the act of
+     closing, not a retrace. Only on the closing segment do we forgive such a
+     touch and require a collinear overlap longer than 2% of the loop perimeter
+     before calling it a retrace; a proper crossing or a real retrace anywhere
+     on the stroke is still detected. */
+  function segmentsCross(a, b, c, d, shared, minOverlap) {
     var o1 = sign(cross(a, b, c));
     var o2 = sign(cross(a, b, d));
     var o3 = sign(cross(c, d, a));
@@ -601,18 +666,25 @@
     if (o1 !== 0 && o2 !== 0 && o3 !== 0 && o4 !== 0) {
       return (o1 !== o2) && (o3 !== o4);
     }
-    // Collinear overlap and endpoint touching both count as crossing: a stroke
-    // must not retrace itself.
-    if (o1 === 0 && onSeg(a, b, c)) return true;
-    if (o2 === 0 && onSeg(a, b, d)) return true;
-    if (o3 === 0 && onSeg(c, d, a)) return true;
-    if (o4 === 0 && onSeg(c, d, b)) return true;
+    // Fully collinear: shared length is a retrace. On the closing segment a
+    // graze by a shared endpoint is forgiven unless it runs on for real.
+    if (o1 === 0 && o2 === 0 && o3 === 0 && o4 === 0) {
+      return shared ? overlapLen(a, b, c, d) > minOverlap : true;
+    }
+    // Endpoint touching still counts as a crossing, except at a shared end.
+    if (o1 === 0 && onSeg(a, b, c) && !isShared(c, shared)) return true;
+    if (o2 === 0 && onSeg(a, b, d) && !isShared(d, shared)) return true;
+    if (o3 === 0 && onSeg(c, d, a) && !isShared(a, shared)) return true;
+    if (o4 === 0 && onSeg(c, d, b) && !isShared(b, shared)) return true;
     return false;
   }
 
   function crossesEarlier(pts, upto) {
     var a = pts[upto - 1];
     var b = pts[upto];
+    // Final segment landing on pts[0] is a close, not a retrace.
+    var shared = (upto === pts.length - 1 && samePt(b, pts[0])) ? [pts[0]] : null;
+    var minOverlap = shared ? 0.02 * closedPerimeter(pts) : 0;
     var minX = a.x < b.x ? a.x : b.x;
     var maxX = a.x > b.x ? a.x : b.x;
     var minY = a.y < b.y ? a.y : b.y;
@@ -625,7 +697,7 @@
       d = pts[j + 1];
       if ((c.x < minX && d.x < minX) || (c.x > maxX && d.x > maxX) ||
           (c.y < minY && d.y < minY) || (c.y > maxY && d.y > maxY)) continue;
-      if (segmentsCross(a, b, c, d)) return true;
+      if (segmentsCross(a, b, c, d, shared, minOverlap)) return true;
     }
     return false;
   }
@@ -633,6 +705,10 @@
   function closingCrosses(pts) {
     var a = pts[pts.length - 1];
     var b = pts[0];
+    // The closing chord joins the lift point to the start; contact at either
+    // shared end is the close itself.
+    var shared = [pts[0], pts[pts.length - 1]];
+    var minOverlap = 0.02 * closedPerimeter(pts);
     var minX = a.x < b.x ? a.x : b.x;
     var maxX = a.x > b.x ? a.x : b.x;
     var minY = a.y < b.y ? a.y : b.y;
@@ -645,7 +721,7 @@
       d = pts[j + 1];
       if ((c.x < minX && d.x < minX) || (c.x > maxX && d.x > maxX) ||
           (c.y < minY && d.y < minY) || (c.y > maxY && d.y > maxY)) continue;
-      if (segmentsCross(a, b, pts[j], pts[j + 1])) return true;
+      if (segmentsCross(a, b, c, d, shared, minOverlap)) return true;
     }
     return false;
   }
@@ -850,7 +926,7 @@
     bumpAnim();
     ensureAudio();
     refreshInkRect();
-    clearGhost();
+    setGhostDrawing(true);
     stroke = { pts: [cellPoint(e)] };
     activePointer = e.pointerId;
     try { ink.setPointerCapture(e.pointerId); } catch (err) { /* pointer capture is best-effort */ }
@@ -943,7 +1019,11 @@
     animFrame = 0;
     busy = false;
     ctx.clearRect(0, 0, L.s, L.s);
-    renderGhost();
+    // The failed stroke is over: bring the same guide back to idle opacity
+    // instead of swapping its node at the end of the fade.
+    var g = ensureGhostLayer();
+    if (g && g.querySelector('.ghost')) setGhostDrawing(false);
+    else renderGhost();
     return true;
   }
 

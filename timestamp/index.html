@@ -99,107 +99,110 @@
 
     <main class="app-main" id="main-content" tabindex="-1">
         <section class="ts-card" aria-label="Current timestamp">
-            <output id="timestamp-value" class="ts-value" aria-label="Current local timestamp" aria-live="off"></output>
+            <div class="ts-head">
+                <output id="timestamp-value" class="ts-value" aria-label="Current local timestamp" aria-live="off"></output>
+                <button type="button" id="copy-timestamp" class="btn ts-copy" data-e="ts:copy" aria-label="Copy timestamp" title="Copy timestamp">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                </button>
+            </div>
+            <p id="copy-status" class="ts-status" role="status" aria-live="polite"></p>
 
             <div class="ts-format-row">
-                <label for="format-select">Format</label>
+                <label id="format-label" for="format-select">Format</label>
                 <select id="format-select" class="ts-select" data-e="ts:format">
                     <option value="ms" selected>YYYYMMDDHHMMSSZZZ — milliseconds</option>
                     <option value="seconds">YYYYMMDDHHMMSS — seconds only</option>
                     <option value="iso">yyyy-mm-ddThh:mm:ss.zzz — ISO-style local time</option>
                     <option value="custom">Custom…</option>
                 </select>
+
+                <!-- One control at a time: picking Custom replaces the list with
+                     the field, so the page never shows two format pickers. The
+                     button is the way back, and the only thing that needs saying
+                     is that Custom is active, which the field itself says. -->
+                <div class="ts-custom" id="custom-row" hidden>
+                    <div class="ts-custom-line">
+                        <input
+                            id="custom-format"
+                            class="ts-custom-input"
+                            type="text"
+                            spellcheck="false"
+                            autocapitalize="off"
+                            autocomplete="off"
+                            inputmode="text"
+                            placeholder="yyyy-MM-dd HH:mm:ss"
+                            aria-describedby="format-error"
+                        />
+                        <button type="button" id="format-presets" class="ts-presets">Presets</button>
+                    </div>
+                    <p id="format-error" class="ts-format-error" role="alert"></p>
+
+                    <details class="ts-units" id="format-details">
+                        <summary>Units</summary>
+                        <table class="ts-variants">
+                            <caption>At <code>2026-03-05T16:05:06.007</code></caption>
+                            <tbody>
+                                <tr><th scope="row">year</th><td>
+                                    <span><code>yyyy</code><samp>2026</samp></span>
+                                    <span><code>yy</code><samp>26</samp></span>
+                                </td></tr>
+                                <tr><th scope="row">month</th><td>
+                                    <span><code>MM</code><samp>03</samp></span>
+                                    <span><code>M</code><samp>3</samp></span>
+                                    <span><code>MMM</code><samp>Mar</samp></span>
+                                    <span><code>MMMU</code><samp>MAR</samp></span>
+                                    <span><code>MMML</code><samp>mar</samp></span>
+                                    <span><code>MMMM</code><samp>March</samp></span>
+                                    <span><code>MMMMU</code><samp>MARCH</samp></span>
+                                    <span><code>MMMML</code><samp>march</samp></span>
+                                </td></tr>
+                                <tr><th scope="row">day</th><td>
+                                    <span><code>dd</code><samp>05</samp></span>
+                                    <span><code>d</code><samp>5</samp></span>
+                                    <span><code>EEE</code><samp>Thu</samp></span>
+                                    <span><code>EEEU</code><samp>THU</samp></span>
+                                    <span><code>EEEL</code><samp>thu</samp></span>
+                                    <span><code>EEEE</code><samp>Thursday</samp></span>
+                                    <span><code>EEEEU</code><samp>THURSDAY</samp></span>
+                                    <span><code>EEEEL</code><samp>thursday</samp></span>
+                                </td></tr>
+                                <tr><th scope="row">hour</th><td>
+                                    <span><code>HH</code><samp>16</samp></span>
+                                    <span><code>H</code><samp>16</samp></span>
+                                    <span><code>hh</code><samp>04</samp></span>
+                                    <span><code>h</code><samp>4</samp></span>
+                                </td></tr>
+                                <tr><th scope="row">minute</th><td>
+                                    <span><code>mm</code><samp>05</samp></span>
+                                    <span><code>m</code><samp>5</samp></span>
+                                </td></tr>
+                                <tr><th scope="row">second</th><td>
+                                    <span><code>ss</code><samp>06</samp></span>
+                                    <span><code>s</code><samp>6</samp></span>
+                                </td></tr>
+                                <tr><th scope="row">ms</th><td>
+                                    <span><code>zzz</code><samp>007</samp></span>
+                                    <span><code>zz</code><samp>00</samp></span>
+                                    <span><code>z</code><samp>7</samp></span>
+                                </td></tr>
+                                <tr><th scope="row">am/pm</th><td>
+                                    <span><code>a</code><samp>PM</samp></span>
+                                    <span><code>aL</code><samp>pm</samp></span>
+                                </td></tr>
+                                <tr><th scope="row">offset</th><td>
+                                    <span><code>Z</code><samp>+05:30</samp></span>
+                                    <span><code>ZZ</code><samp>+0530</samp></span>
+                                </td></tr>
+                            </tbody>
+                        </table>
+                        <p class="ts-note"><code>mm</code> before the hour is the month, <code>hh</code> is 12-hour only with <code>a</code>. Time zone <span id="timezone">&nbsp;</span></p>
+                    </details>
+                </div>
             </div>
 
-            <!-- The pattern is user-typed text, so this control carries no
-                 data-e attribute: the counter names controls, and the select
-                 above already records that a custom format was chosen. -->
-            <div class="ts-custom-row" id="custom-row" hidden>
-                <label class="ts-custom-label" for="custom-format">Custom format</label>
-                <input
-                    id="custom-format"
-                    class="ts-custom-input"
-                    type="text"
-                    spellcheck="false"
-                    autocapitalize="off"
-                    autocomplete="off"
-                    inputmode="text"
-                    placeholder="yyyy-MM-dd HH:mm:ss"
-                    aria-describedby="format-error"
-                />
-                <p id="format-error" class="ts-format-error" role="alert"></p>
-
-                <details class="ts-units" id="format-details">
-                    <summary>Units</summary>
-                    <table class="ts-variants">
-                        <caption>At <code>2026-03-05T16:05:06.007</code></caption>
-                        <tbody>
-                            <tr><th scope="row">year</th><td>
-                                <span><code>yyyy</code><samp>2026</samp></span>
-                                <span><code>yy</code><samp>26</samp></span>
-                            </td></tr>
-                            <tr><th scope="row">month</th><td>
-                                <span><code>MM</code><samp>03</samp></span>
-                                <span><code>M</code><samp>3</samp></span>
-                                <span><code>MMM</code><samp>Mar</samp></span>
-                                <span><code>MMMU</code><samp>MAR</samp></span>
-                                <span><code>MMML</code><samp>mar</samp></span>
-                                <span><code>MMMM</code><samp>March</samp></span>
-                                <span><code>MMMMU</code><samp>MARCH</samp></span>
-                                <span><code>MMMML</code><samp>march</samp></span>
-                            </td></tr>
-                            <tr><th scope="row">day</th><td>
-                                <span><code>dd</code><samp>05</samp></span>
-                                <span><code>d</code><samp>5</samp></span>
-                                <span><code>EEE</code><samp>Thu</samp></span>
-                                <span><code>EEEU</code><samp>THU</samp></span>
-                                <span><code>EEEL</code><samp>thu</samp></span>
-                                <span><code>EEEE</code><samp>Thursday</samp></span>
-                                <span><code>EEEEU</code><samp>THURSDAY</samp></span>
-                                <span><code>EEEEL</code><samp>thursday</samp></span>
-                            </td></tr>
-                            <tr><th scope="row">hour</th><td>
-                                <span><code>HH</code><samp>16</samp></span>
-                                <span><code>H</code><samp>16</samp></span>
-                                <span><code>hh</code><samp>04</samp></span>
-                                <span><code>h</code><samp>4</samp></span>
-                            </td></tr>
-                            <tr><th scope="row">minute</th><td>
-                                <span><code>mm</code><samp>05</samp></span>
-                                <span><code>m</code><samp>5</samp></span>
-                            </td></tr>
-                            <tr><th scope="row">second</th><td>
-                                <span><code>ss</code><samp>06</samp></span>
-                                <span><code>s</code><samp>6</samp></span>
-                            </td></tr>
-                            <tr><th scope="row">ms</th><td>
-                                <span><code>zzz</code><samp>007</samp></span>
-                                <span><code>zz</code><samp>00</samp></span>
-                                <span><code>z</code><samp>7</samp></span>
-                            </td></tr>
-                            <tr><th scope="row">am/pm</th><td>
-                                <span><code>a</code><samp>PM</samp></span>
-                                <span><code>aL</code><samp>pm</samp></span>
-                            </td></tr>
-                            <tr><th scope="row">offset</th><td>
-                                <span><code>Z</code><samp>+05:30</samp></span>
-                                <span><code>ZZ</code><samp>+0530</samp></span>
-                            </td></tr>
-                        </tbody>
-                    </table>
-                    <p class="ts-note"><code>mm</code> before the hour is the month, <code>hh</code> is 12-hour only with <code>a</code>. Time zone <span id="timezone">&nbsp;</span></p>
-                </details>
-            </div>
-
-            <div class="ts-actions">
-                <button type="button" id="copy-timestamp" class="btn btn-primary ts-copy" data-e="ts:copy" aria-label="Copy timestamp" title="Copy timestamp">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                    </svg>
-                </button>
-                <p id="copy-status" class="ts-status" role="status" aria-live="polite"></p>
-            </div>
             <noscript>
                 <p class="ts-note">JavaScript is required to read your device clock.</p>
             </noscript>

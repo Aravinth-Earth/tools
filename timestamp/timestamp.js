@@ -9,6 +9,8 @@
     var formatSelect = document.getElementById('format-select');
     var customRow = document.getElementById('custom-row');
     var customInput = document.getElementById('custom-format');
+    var formatLabel = document.getElementById('format-label');
+    var presetBtn = document.getElementById('format-presets');
     var errorEl = document.getElementById('format-error');
     var copyBtn = document.getElementById('copy-timestamp');
     var statusEl = document.getElementById('copy-status');
@@ -80,7 +82,26 @@
         }
 
         /** Left-pads a value with zeros to width. */
-        function pad(value, width) {
+        /* One size rule for every format: as large as the value's own box allows.
+       The floor is the longest preset (23), so ms and ISO come out at the same
+       size instead of snapping between two, and only a longer pattern shrinks.
+       0.62 is this mono face's advance per em, with a little slack. */
+    var lastFitLength = -1;
+    var lastFitWidth = -1;
+
+    function fitValue() {
+        var length = Math.max(valueEl.textContent.length, 23);
+        var width = valueEl.clientWidth;
+        if (!width) return;
+        if (length === lastFitLength && width === lastFitWidth) return;
+        lastFitLength = length;
+        lastFitWidth = width;
+        var rootPx = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+        var size = Math.min(2.75 * rootPx, Math.max(0.75 * rootPx, width / (length * 0.62)));
+        valueEl.style.fontSize = size / rootPx + 'rem';
+    }
+
+    function pad(value, width) {
             var text = String(value);
             while (text.length < width) text = '0' + text;
             return text;
@@ -387,6 +408,7 @@
     var STORAGE_PATTERN = 'timestamp.customPattern';
 
     var mode = 'ms';
+    var lastPreset = 'ms';
     var customPattern = DEFAULT_CUSTOM;
     var customFormatter = null;
     var customError = '';
@@ -406,6 +428,25 @@
     var lastValue = '';
     var lastZoneSecond = -1;
     var lastTimezone = '';
+
+    /* One size rule for every format: as large as the value's own box allows.
+       The floor is the longest preset (23), so ms and ISO come out at the same
+       size instead of snapping between two, and only a longer pattern shrinks.
+       0.62 is this mono face's advance per em, with a little slack. */
+    var lastFitLength = -1;
+    var lastFitWidth = -1;
+
+    function fitValue() {
+        var length = Math.max(valueEl.textContent.length, 23);
+        var width = valueEl.clientWidth;
+        if (!width) return;
+        if (length === lastFitLength && width === lastFitWidth) return;
+        lastFitLength = length;
+        lastFitWidth = width;
+        var rootPx = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+        var size = Math.min(2.75 * rootPx, Math.max(0.75 * rootPx, width / (length * 0.62)));
+        valueEl.style.fontSize = size / rootPx + 'rem';
+    }
 
     function pad(value, width) {
         var text = String(value);
@@ -461,9 +502,13 @@
         formatter = TimestampFormat.compilePattern(PRESET_PATTERNS.ms);
     }
 
-    /** Shows the custom row only when it is the active format. */
+    /* One control at a time: the list and the field never share the row. The
+       label follows whichever is showing, so it always names what it points at. */
     function syncCustomRow() {
-        if (customRow) customRow.hidden = mode !== 'custom';
+        var custom = mode === 'custom';
+        if (customRow) customRow.hidden = !custom;
+        if (formatSelect) formatSelect.hidden = custom;
+        if (formatLabel) formatLabel.htmlFor = custom ? 'custom-format' : 'format-select';
     }
 
     /** Sets the error line, the invalid state and the preview in one place. */
@@ -617,10 +662,7 @@
         // DOM write on the other nineteen ticks.
         if (stamp !== lastValue) {
             valueEl.textContent = stamp;
-            // Anything longer than the two compact presets shrinks: an ISO
-            // stamp is 23 characters and would otherwise be clipped on a phone.
-            if (stamp.length > 17) valueEl.setAttribute('data-long', '');
-            else valueEl.removeAttribute('data-long');
+            fitValue();
             // A Tamil-formatted stamp on an English page needs lang (3.1.2).
             if (/[\u0B80-\u0BFF]/.test(stamp)) valueEl.lang = 'ta';
             else valueEl.removeAttribute('lang');
@@ -696,6 +738,7 @@
     if (formatSelect) {
         formatSelect.addEventListener('change', function () {
             mode = formatSelect.value;
+            if (mode !== 'custom') lastPreset = mode;
             // Custom with nothing usable yet: start from the last good pattern
             // so the row never opens on an error or on an empty field.
             if (mode === 'custom' && !customFormatter) {
@@ -705,6 +748,26 @@
             track('timestamp:format', mode);
             applyFormatter();
             syncCustomRow();
+            syncCustomFeedback();
+            saveChoice();
+            holdUntil = 0;
+            lastValue = '';
+            setStatus('');
+            render();
+            // The list just hid itself; without this the focus goes with it.
+            if (mode === 'custom' && customInput) customInput.focus();
+        });
+    }
+
+    if (presetBtn) {
+        presetBtn.addEventListener('click', function () {
+            mode = lastPreset || 'ms';
+            if (formatSelect) formatSelect.value = mode;
+            track('timestamp:format', mode);
+            applyFormatter();
+            // Unhide before focusing: a hidden select cannot take focus.
+            syncCustomRow();
+            if (formatSelect) formatSelect.focus();
             syncCustomFeedback();
             saveChoice();
             holdUntil = 0;
@@ -751,6 +814,13 @@
         window.clearInterval(timer);
         timer = null;
     }
+
+    // The box changed width: the fit has to be worked out again for the same
+    // string, so the memo is cleared rather than the size kept.
+    window.addEventListener('resize', function () {
+        lastFitLength = -1;
+        fitValue();
+    });
 
     document.addEventListener('visibilitychange', function () {
         if (document.hidden) stopTimer();
