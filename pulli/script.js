@@ -1498,6 +1498,7 @@
         refreshFitStats();
         showFit(cell, fit);
         updateAbout();
+        saveDirty = true; flushSave();
       }, 0);
     })(cell, loop);
     schedulePostCommit(nextActive < 8);
