@@ -145,7 +145,6 @@
     cursor: pointer;
 }
 
-.ts-parts code,
 .ts-note code {
     padding: 0.08em 0.3em;
     border-radius: var(--radius-sm);
@@ -176,29 +175,77 @@
     color: var(--accent);
 }
 
-.ts-parts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-    gap: 0.6rem 1.25rem;
+/* Pattern -> output. The legend's whole job: show the format and the string
+   it produces, side by side, without a paragraph in between. */
+.ts-samples {
+    width: 100%;
     margin: var(--space-4) 0 0;
-}
-
-.ts-parts div {
-    display: flex;
-    align-items: baseline;
-    gap: 0.65rem;
-}
-
-.ts-parts dt {
-    min-width: 3.3rem;
-    color: var(--accent);
-    font-weight: 600;
-}
-
-.ts-parts dd {
-    margin: 0;
-    color: var(--text-secondary);
+    border-collapse: collapse;
     font-size: 0.9rem;
+}
+
+.ts-samples caption {
+    padding-bottom: var(--space-2);
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    text-align: left;
+}
+
+.ts-samples caption code {
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-size: 1em;
+}
+
+.ts-samples th,
+.ts-samples td {
+    padding: 0.42rem 0.75rem 0.42rem 0;
+    text-align: left;
+    vertical-align: baseline;
+}
+
+.ts-samples th {
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ts-samples td {
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    font-variant-numeric: tabular-nums;
+}
+
+.ts-samples tr + tr {
+    border-top: 1px solid var(--border);
+}
+
+.ts-samples code {
+    padding: 0;
+    background: none;
+    color: inherit;
+}
+
+/* The unit list is a reference, not prose: chips that wrap, nothing to read. */
+.ts-units {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.55rem;
+    margin: var(--space-4) 0 0;
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+}
+
+.ts-units code {
+    padding: 0.08em 0.3em;
+    border-radius: var(--radius-sm);
+    background: var(--bg-inset);
+    font-family: var(--font-mono);
+    font-size: 0.9em;
 }
 
 .ts-note {
@@ -221,6 +268,30 @@
 }
 
 @media (max-width: 640px) {
+    /* A pattern and its output cannot share a 320px line: stack each row. */
+    .ts-samples,
+    .ts-samples tbody,
+    .ts-samples tr,
+    .ts-samples th,
+    .ts-samples td {
+        display: block;
+        width: auto;
+    }
+
+    .ts-samples th {
+        padding-bottom: 0.1rem;
+        white-space: normal;
+    }
+
+    .ts-samples td {
+        padding: 0 0 0.5rem 0.9rem;
+    }
+
+    .ts-samples tr + tr {
+        border-top: 1px solid var(--border);
+        padding-top: 0.4rem;
+    }
+
     .ts-format-row {
         flex-direction: column;
         align-items: stretch;
@@ -324,7 +395,7 @@
     color: var(--text-secondary);
 }
 
-/* Parallel to .ts-parts code / .ts-note code, which do not reach this row. */
+/* Parallel to .ts-note code, which does not reach this row. */
 .ts-format-hint code {
     padding: 0.08em 0.3em;
     border-radius: var(--radius-sm);

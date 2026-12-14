@@ -136,12 +136,9 @@
                     aria-describedby="format-hint format-preview format-error"
                 />
                 <p id="format-hint" class="ts-format-hint">
-                    Units: <code>yyyy</code> year, <code>MM</code> month,
-                    <code>dd</code> day, <code>HH</code> 24-hour,
-                    <code>hh</code> 12-hour with <code>a</code>, <code>mm</code> minute,
-                    <code>ss</code> second, <code>zzz</code> milliseconds,
-                    <code>a</code> AM/PM. Names take a case: <code>MMM</code> Dec,
-                    <code>MMMU</code> DEC, <code>MMML</code> dec. Anything else is copied as typed.
+                    <code>yyyy</code> <code>MM</code> <code>dd</code> <code>HH</code>
+                    <code>mm</code> <code>ss</code> <code>zzz</code>, plus <code>U</code>/<code>L</code>
+                    for case. <a href="#format-details">Format details</a> has samples.
                 </p>
                 <p id="format-preview" class="ts-format-preview">
                     Preview: <span class="ts-preview-value" id="format-preview-value">&nbsp;</span>
@@ -164,76 +161,39 @@
             </noscript>
         </section>
 
-        <details class="ts-help">
+        <details class="ts-help" id="format-details">
             <summary>Format details</summary>
-            <p class="ts-note">
-                <code>YYYYMMDDHHMMSSZZZ</code> adds milliseconds (000&ndash;999), the SAP convention.
-                <code>YYYYMMDDHHMMSS</code> stops at seconds. Both are positional digit strings,
-                read left to right:
-            </p>
-            <dl class="ts-parts">
-                <div><dt><code>YYYY</code></dt><dd>Four-digit year</dd></div>
-                <div><dt><code>MM</code></dt><dd>Month, 01&ndash;12</dd></div>
-                <div><dt><code>DD</code></dt><dd>Day, 01&ndash;31</dd></div>
-                <div><dt><code>HH</code></dt><dd>Hour, 00&ndash;23</dd></div>
-                <div><dt><code>MM</code></dt><dd>Minute, 00&ndash;59</dd></div>
-                <div><dt><code>SS</code></dt><dd>Second, 00&ndash;59</dd></div>
-                <div><dt><code>ZZZ</code></dt><dd>Milliseconds, 000&ndash;999</dd></div>
-            </dl>
-            <p class="ts-note">
-                <strong>Custom patterns</strong> name each unit instead of counting positions,
-                and case matters: <code>MM</code> is the month, <code>mm</code> the minute,
-                <code>HH</code> the 24-hour clock, <code>hh</code> the 12-hour one.
-                <code>yyyy-mm-ddThh:mm:ss.zzz</code> is the ISO-style preset spelled out.
-            </p>
-            <dl class="ts-parts">
-                <div><dt><code>yyyy</code></dt><dd>2026 &mdash; <code>yy</code> gives 26</dd></div>
-                <div><dt><code>MM</code></dt><dd>12, zero-padded &mdash; <code>M</code> unpadded</dd></div>
-                <div><dt><code>dd</code></dt><dd>14, zero-padded &mdash; <code>d</code> unpadded</dd></div>
-                <div><dt><code>HH</code></dt><dd>17 on a 24-hour clock</dd></div>
-                <div><dt><code>hh</code></dt><dd>05 on a 12-hour clock, with <code>a</code> for PM</dd></div>
-                <div><dt><code>mm</code></dt><dd>03 &mdash; <code>m</code> unpadded</dd></div>
-                <div><dt><code>ss</code></dt><dd>08 &mdash; <code>s</code> unpadded</dd></div>
-                <div><dt><code>zzz</code></dt><dd>114 &mdash; <code>zz</code> two digits, <code>z</code> one</dd></div>
-                <div><dt><code>Z</code></dt><dd>+05:30 &mdash; <code>ZZ</code> gives +0530</dd></div>
-            </dl>
-            <p class="ts-note">
-                <strong>Names come in three cases.</strong> No suffix is the title case, a
-                trailing <code>U</code> is upper and a trailing <code>L</code> is lower &mdash;
-                so <code>MMM</code>, <code>MMMU</code> and <code>MMML</code> are Dec, DEC and dec.
-            </p>
-            <dl class="ts-parts">
-                <div><dt><code>MMM</code></dt><dd>Dec &mdash; <code>MMMU</code> DEC, <code>MMML</code> dec</dd></div>
-                <div><dt><code>MMMM</code></dt><dd>December &mdash; <code>MMMMU</code> DECEMBER, <code>MMMML</code> december</dd></div>
-                <div><dt><code>EEE</code></dt><dd>Mon &mdash; <code>EEEU</code> MON, <code>EEEL</code> mon</dd></div>
-                <div><dt><code>EEEE</code></dt><dd>Monday &mdash; <code>EEEEU</code> MONDAY, <code>EEEEL</code> monday</dd></div>
-                <div><dt><code>a</code></dt><dd>AM or PM &mdash; <code>aL</code> am, <code>aU</code> AM</dd></div>
-            </dl>
-            <p class="ts-note">
-                When a pattern has a date part, a lowercase <code>mm</code> that comes before
-                the hour is the month &mdash; so SQL Server's
-                <code>yyyy-mm-ddThh:mm:ss.zzz</code> works exactly as typed, while
-                <code>mm:ss</code> stays minute and second. <code>hh</code> is a 12-hour clock
-                only when the pattern also has <code>a</code>; otherwise it is the 24-hour one,
-                because 05 twice a day is not a timestamp. A run of three or more of the same
-                letter that is not a unit, such as <code>ddd</code> or <code>zzzz</code>, is
-                refused rather than guessed: <code>ddd</code> is how Java spells Saturday, and
-                reading it as <code>dd</code> plus <code>d</code> would print the day twice.
-                Anything that is not a unit is copied verbatim, and single quotes keep letters
-                literal: <code>yyyy-MM-dd 'at' HH:mm</code>.
+            <table class="ts-samples">
+                <caption>Pattern &rarr; output, at <code>2026-12-14T17:52:03.114</code></caption>
+                <tbody>
+                    <tr><th scope="row"><code>yyyy-mm-ddThh:mm:ss.zzz</code></th><td><samp>2026-12-14T17:52:03.114</samp></td></tr>
+                    <tr><th scope="row"><code>yyyyMMddHHmmsszzz</code></th><td><samp>20261214175203114</samp></td></tr>
+                    <tr><th scope="row"><code>yyyyMMddHHmmss</code></th><td><samp>20261214175203</samp></td></tr>
+                    <tr><th scope="row"><code>dd MMM yyyy</code></th><td><samp>14 Dec 2026</samp></td></tr>
+                    <tr><th scope="row"><code>dd MMMU yyyy</code></th><td><samp>14 DEC 2026</samp></td></tr>
+                    <tr><th scope="row"><code>dd MMML yyyy</code></th><td><samp>14 dec 2026</samp></td></tr>
+                    <tr><th scope="row"><code>EEEE, dd MMMM yyyy</code></th><td><samp>Monday, 14 December 2026</samp></td></tr>
+                    <tr><th scope="row"><code>hh:mm aL</code></th><td><samp>05:52 pm</samp></td></tr>
+                    <tr><th scope="row"><code>HH:mm:ss Z</code></th><td><samp>17:52:03 +05:30</samp></td></tr>
+                    <tr><th scope="row"><code>yyyy-MM-dd 'at' HH:mm</code></th><td><samp>2026-12-14 at 17:52</samp></td></tr>
+                </tbody>
+            </table>
+            <p class="ts-units">
+                <code>yyyy</code> <code>yy</code> <code>MMMM</code> <code>MMM</code>
+                <code>MM</code> <code>M</code> <code>dd</code> <code>d</code>
+                <code>EEEE</code> <code>EEE</code> <code>HH</code> <code>H</code>
+                <code>hh</code> <code>h</code> <code>mm</code> <code>m</code>
+                <code>ss</code> <code>s</code> <code>zzz</code> <code>zz</code>
+                <code>z</code> <code>a</code> <code>Z</code> <code>ZZ</code>
+                &middot; <code>U</code> upper, <code>L</code> lower, on a name
             </p>
             <p class="ts-note">
-                Local time: <span id="human-time">&nbsp;</span><br>
-                Time zone: <span id="timezone">&nbsp;</span>
+                <code>mm</code> before the hour is the month, <code>hh</code> is 12-hour only
+                with <code>a</code>, and a run like <code>ddd</code> is refused.
             </p>
             <p class="ts-note">
-                Everything runs in this page. The timestamp comes from this device's clock
-                and is never sent to a server. This page saves your site-wide theme choice
-                and the format you last picked, including a custom pattern, so the same one
-                is there next time. The usage counter on this page never receives the
-                pattern: it counts only which kinds of unit a format uses &mdash; date,
-                names, case, time, milliseconds, offset, AM/PM &mdash; and how often a
-                pattern failed to compile.
+                Local time: <span id="human-time">&nbsp;</span> &middot; <span id="timezone">&nbsp;</span>.
+                Runs in this page; the format is saved for next time.
             </p>
         </details>
     </main>
