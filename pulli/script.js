@@ -44,6 +44,7 @@
   var clearBtn = document.getElementById('clear-btn');
   var shareBtn = document.getElementById('share-btn');
   var exportPngBtn = null;
+  var ghostToggle = null;
   var ctx = ink.getContext('2d');
 
   var reducedMq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -54,7 +55,7 @@
   var state = load() || {
     loops: [],                       // { cell, pts: [[x,y]…] normalised 0..1, dots: [i…] }
     stats: { streak: 0, best: 0 },
-    settings: { sound: true },
+    settings: { sound: true, ghosts: true },
     view: { scrollTop: 0, active: 0 },
     lastSeen: 0
   };
@@ -153,7 +154,8 @@
           best: coerceCount(data.stats && data.stats.best)
         },
         settings: {
-          sound: !(data.settings && data.settings.sound === false)
+          sound: !(data.settings && data.settings.sound === false),
+          ghosts: !(data.settings && data.settings.ghosts === false)
         },
         view: {
           scrollTop: coerceCount(data.view && data.view.scrollTop),
@@ -313,6 +315,7 @@
     g.textContent = '';
     if (sharedMode) return;
     if (stroke || busy) return;
+    if (!state.settings || state.settings.ghosts === false) return;
     cell = state.loops.length;
     if (cell >= MAX_LOOPS) return;
     m = motifForCell(cell);
@@ -1501,11 +1504,12 @@
     state = {
       loops: loops,
       stats: { streak: 0, best: 0 },
-      settings: localState ? localState.settings : { sound: true },
+      settings: localState ? { sound: !(localState.settings && localState.settings.sound === false), ghosts: !(localState.settings && localState.settings.ghosts === false) } : { sound: true, ghosts: true },
       view: { scrollTop: 0, active: loops.length },
       lastSeen: 0
     };
     clearGhost();
+    updateGhostToggle();
     if (layout()) { renderScene(); placeInk(); restoreView(); }
     ink.hidden = true;
     clearGhost();
@@ -1521,12 +1525,13 @@
     var next;
     if (!sharedMode) return;
     sharedMode = false;
-    next = localState || load() || { loops: [], stats: { streak: 0, best: 0 }, settings: { sound: true }, view: { scrollTop: 0, active: 0 }, lastSeen: 0 };
+    next = localState || load() || { loops: [], stats: { streak: 0, best: 0 }, settings: { sound: true, ghosts: true }, view: { scrollTop: 0, active: 0 }, lastSeen: 0 };
     state = next;
     localState = null;
     if (shareBtn) { shareBtn.textContent = 'Share sheet'; }
     if (layout()) { renderScene(); placeInk(); }
     updateAbout();
+    updateGhostToggle();
     saveBtn.disabled = state.loops.length === 0;
     undoBtn.disabled = state.loops.length === 0;
     if (shareBtn) shareBtn.disabled = state.loops.length === 0;
@@ -1557,7 +1562,7 @@
       localStorage.setItem(key, JSON.stringify({
         loops: state.loops,
         stats: { streak: 0, best: 0 },
-        settings: (localState && localState.settings) || { sound: true },
+        settings: (localState && localState.settings) || { sound: true, ghosts: true },
         view: { scrollTop: 0, active: state.loops.length },
         lastSeen: Date.now()
       }));
@@ -1569,6 +1574,7 @@
         if (shareBtn) { shareBtn.textContent = 'Share sheet'; }
         if (layout()) { renderScene(); placeInk(); }
         updateAbout();
+        updateGhostToggle();
         saveBtn.disabled = state.loops.length === 0;
         undoBtn.disabled = state.loops.length === 0;
         if (shareBtn) shareBtn.disabled = state.loops.length === 0;
@@ -1776,6 +1782,27 @@
     if (state.settings.sound) tone(392, 0.14, 'sine', 0.05);
     save();
   }
+
+  function updateGhostToggle() {
+    if (!ghostToggle) return;
+    var on = !!(state.settings && state.settings.ghosts !== false);
+    ghostToggle.textContent = on ? 'Motif ghosts: on' : 'Motif ghosts: off';
+    ghostToggle.setAttribute('aria-pressed', String(on));
+  }
+
+  function toggleGhost() {
+    if (!state.settings) state.settings = { sound: true, ghosts: true };
+    state.settings.ghosts = !(state.settings.ghosts !== false);
+    if (localState && localState.settings) localState.settings.ghosts = state.settings.ghosts;
+    updateGhostToggle();
+    if (state.settings.ghosts === false) {
+      clearGhost();
+    } else {
+      renderGhost();
+    }
+    announce(state.settings.ghosts === false ? 'Motif ghosts off.' : 'Motif ghosts on.');
+    save();
+  }
   /* ----------------------------------------------------------------- wiring */
 
   function cancelStroke() {
@@ -1902,6 +1929,7 @@
     updateAbout();
     soundBtn.textContent = state.settings.sound ? 'Sound on' : 'Sound off';
     soundBtn.setAttribute('aria-pressed', String(state.settings.sound));
+    updateGhostToggle();
     saveBtn.disabled = state.loops.length === 0;
     if (shareBtn) shareBtn.disabled = state.loops.length === 0;
     hint.hidden = state.loops.length > 0;
@@ -1919,6 +1947,24 @@
       if (actions) {
         actions.insertBefore(exportPngBtn, clearBtn);
       }
+    }
+    if (!document.getElementById('ghost-toggle')) {
+      ghostToggle = document.createElement('button');
+      ghostToggle.type = 'button';
+      ghostToggle.className = 'pill';
+      ghostToggle.id = 'ghost-toggle';
+      ghostToggle.textContent = (state.settings && state.settings.ghosts === false) ? 'Motif ghosts: off' : 'Motif ghosts: on';
+      ghostToggle.setAttribute('aria-pressed', String(!(state.settings && state.settings.ghosts === false)));
+      ghostToggle.addEventListener('click', toggleGhost);
+      var actionsG = about.querySelector('.about-actions');
+      if (actionsG) {
+        var replayExisting = document.getElementById('replay-btn');
+        if (replayExisting && replayExisting.parentNode === actionsG) actionsG.insertBefore(ghostToggle, replayExisting);
+        else if (exportPngBtn && exportPngBtn.parentNode === actionsG) actionsG.insertBefore(ghostToggle, exportPngBtn);
+        else if (clearBtn && clearBtn.parentNode === actionsG) actionsG.insertBefore(ghostToggle, clearBtn);
+        else actionsG.appendChild(ghostToggle);
+      }
+      updateGhostToggle();
     }
     if (!document.getElementById('replay-btn')) {
       var replayBtn = document.createElement('button');
