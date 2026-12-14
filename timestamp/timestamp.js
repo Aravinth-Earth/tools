@@ -22,7 +22,7 @@
        let a test harness lift this block on its own and run it under node. */
     var TimestampFormat = (function () {
         var MAX_PATTERN = 128;
-        var MAX_TOKEN = 4;
+        var MAX_TOKEN = 5;
 
         /* English fallbacks. Intl fills these in when it is available, but the
            page must still work where it is not -- and name lookup must never
@@ -65,11 +65,14 @@
         }());
 
         /* Longest first: matching is greedy, so MM is the month while m is
-           the minute. */
+           the minute. A name takes a case suffix: U is upper, L is lower, and
+           no suffix is the title case Intl already returns -- so MMM, MMMU and
+           MMML are Dec, DEC and dec. */
         var TOKENS = [
-            'yyyy', 'MMMM', 'EEEE',
+            'MMMMU', 'MMMML', 'EEEEU', 'EEEEL',
+            'yyyy', 'MMMM', 'EEEE', 'MMMU', 'MMML', 'EEEU', 'EEEL',
             'MMM', 'EEE', 'zzz', 'ZZZ',
-            'yy', 'MM', 'dd', 'HH', 'hh', 'mm', 'ss', 'zz', 'ZZ',
+            'yy', 'MM', 'dd', 'HH', 'hh', 'mm', 'ss', 'zz', 'ZZ', 'aU', 'aL',
             'M', 'd', 'H', 'h', 'm', 's', 'z', 'a', 'Z'
         ];
         var TOKEN_MAP = {};
@@ -98,8 +101,17 @@
             return sign + pad(Math.floor(absolute / 60), 2) + separator + pad(absolute % 60, 2);
         }
 
-        /** Renders one token for a date. */
-        function formatToken(token, date) {
+        /** Splits a name token into its unit and the case it asked for. */
+        function splitCase(token) {
+            if (token.length < 2) return { unit: token, upper: null };
+            var last = token.charAt(token.length - 1);
+            if (last === 'U') return { unit: token.slice(0, -1), upper: true };
+            if (last === 'L') return { unit: token.slice(0, -1), upper: false };
+            return { unit: token, upper: null };
+        }
+
+        /** Renders one unit; the case suffixes are applied by the caller. */
+        function unitText(token, date) {
             var hours = date.getHours();
             var hour12 = hours % 12;
             if (hour12 === 0) hour12 = 12;
@@ -157,6 +169,15 @@
                 return offsetMinutes(date) === 0 ? 'Z' : formatOffset(date, ':');
             }
             return token;
+        }
+
+        /** Renders one token, applying an upper or lower case suffix if present. */
+        function formatToken(token, date) {
+            var split = splitCase(token);
+            var text = unitText(split.unit, date);
+            if (split.upper === true) return text.toUpperCase();
+            if (split.upper === false) return text.toLowerCase();
+            return text;
         }
 
         /** Longest token starting at index, or '' when none matches. */
@@ -239,10 +260,11 @@
             for (index = 0; index < parts.length; index++) {
                 token = parts[index].token;
                 if (!token) continue;
-                if (token === 'a') hasAmPm = true;
-                if (isDateUnit(token)) hasDate = true;
-                if (firstHour === -1 && (token === 'HH' || token === 'H' ||
-                        token === 'hh' || token === 'h')) {
+                var unit = splitCase(token).unit;
+                if (unit === 'a') hasAmPm = true;
+                if (isDateUnit(unit)) hasDate = true;
+                if (firstHour === -1 && (unit === 'HH' || unit === 'H' ||
+                        unit === 'hh' || unit === 'h')) {
                     firstHour = index;
                 }
             }
@@ -271,26 +293,72 @@
             return parts;
         }
 
+        /** Which kinds of unit a pattern uses, one letter each. The shape of a
+            format, never its text -- that is what the page is allowed to count. */
+        function kindsOf(parts) {
+            var seen = {};
+            var index;
+            for (index = 0; index < parts.length; index++) {
+                var token = parts[index].token;
+                if (!token) continue;
+                var split = splitCase(token);
+                var unit = split.unit;
+                if (split.upper !== null) seen.c = true;
+                if (unit === 'yyyy' || unit === 'yy' || unit === 'MM' || unit === 'M' ||
+                        unit === 'dd' || unit === 'd') {
+                    seen.y = true;
+                } else if (unit === 'MMMM' || unit === 'MMM' ||
+                        unit === 'EEEE' || unit === 'EEE') {
+                    seen.n = true;
+                } else if (unit === 'HH' || unit === 'H' || unit === 'hh' || unit === 'h' ||
+                        unit === 'mm' || unit === 'm' || unit === 'ss' || unit === 's') {
+                    seen.t = true;
+                } else if (unit === 'zzz' || unit === 'zz' || unit === 'z') {
+                    seen.z = true;
+                } else if (unit === 'Z' || unit === 'ZZ' || unit === 'ZZZ') {
+                    seen.o = true;
+                } else if (unit === 'a') {
+                    seen.a = true;
+                }
+            }
+            return Object.keys(seen).sort().join('');
+        }
+
         /** Compiles a pattern into { ok: false, error } or { ok: true, format }. */
         function compilePattern(pattern) {
             if (typeof pattern !== 'string') {
-                return { ok: false, error: 'format must be text' };
+                return { ok: false, error: 'format must be text', reason: 'text' };
             }
             if (!pattern.trim()) {
-                return { ok: false, error: 'format is empty' };
+                return { ok: false, error: 'format is empty', reason: 'empty' };
             }
             if (pattern.length > MAX_PATTERN) {
-                return { ok: false, error: 'format is too long' };
+                return { ok: false, error: 'format is too long', reason: 'long' };
             }
 
             var parts = tokenize(pattern);
             if (!parts) {
-                return { ok: false, error: 'unclosed quote' };
+                return { ok: false, error: 'unclosed quote', reason: 'quote' };
+            }
+            // A run of three or more of one letter that is not a unit is a typo,
+            // not text: 'ddd' is how Java and date-fns spell "Sat", and reading
+            // it as dd + d would print the day twice -- a wrong number that
+            // looks right. Refusing says so at once.
+            var runs = pattern.match(/([A-Za-z])\1{2,}/g) || [];
+            for (var r = 0; r < runs.length; r++) {
+                if (!TOKEN_MAP[runs[r]]) {
+                    return {
+                        ok: false,
+                        error: 'no unit "' + runs[r] + '"',
+                        reason: 'unit'
+                    };
+                }
             }
             parts = resolveContext(parts);
 
             return {
                 ok: true,
+                kinds: kindsOf(parts),
                 format: function (date) {
                     var out = '';
                     var index;
@@ -428,14 +496,51 @@
         }
     }
 
+    /* ---- what the counter is allowed to know about a pattern ----
+       Which kinds of unit it uses (seven letters, see kindsOf), never the
+       pattern. Counted at most once per distinct shape per page load, and
+       never when the tracker is missing or blocked. */
+    var reportedKinds = {};
+    var reportedBroken = {};
+
+    function report(event, value) {
+        try {
+            if (typeof window.insights !== 'function') return;
+            window.insights(event, value);
+        } catch (e) {
+            /* the counter is optional; the page never depends on it */
+        }
+    }
+
+    function reportKinds(kinds) {
+        if (!kinds || reportedKinds[kinds]) return;
+        reportedKinds[kinds] = true;
+        report('pattern', kinds);
+    }
+
+    function reportBroken(reason) {
+        if (!reason || reportedBroken[reason]) return;
+        reportedBroken[reason] = true;
+        report('pattern-broken', reason);
+    }
+
+    /** The last compile failure as one of the four bounded reasons. */
+    function brokenReason() {
+        var result = TimestampFormat.compilePattern(customPattern);
+        return result.ok ? '' : result.reason;
+    }
+
     /** Validates a typed pattern without touching storage. */
-    function useCustomPattern(value) {
+    function useCustomPattern(value, quiet) {
         customPattern = value;
         var result = TimestampFormat.compilePattern(value);
         customFormatter = result.ok ? result : null;
         // The message is read after the field it describes, so it repeats the
         // field's name; a bare "unclosed quote" would not say what is wrong.
         customError = result.ok ? '' : 'Custom format: ' + result.error + '.';
+        // A restored pattern was already counted when it was typed; only a
+        // live edit is an observation worth sending.
+        if (result.ok && !quiet) reportKinds(result.kinds);
         syncCustomFeedback();
         applyFormatter();
     }
@@ -612,7 +717,7 @@
         customPattern = storedPattern;
     }
 
-    useCustomPattern(customPattern);
+    useCustomPattern(customPattern, true);
     if (mode === 'custom' && !customFormatter) mode = 'ms';
     applyFormatter();
 
@@ -653,10 +758,13 @@
             setStatus('');
             render();
         });
-        // Leaving the field is a finished choice, not a pending keystroke.
+        // Leaving the field is a finished choice, not a pending keystroke --
+        // and the moment a pattern that did not compile is worth counting, so
+        // the page's own error rate is visible without reading what was typed.
         customInput.addEventListener('blur', function () {
             if (saveTimer) window.clearTimeout(saveTimer);
             saveChoice();
+            if (customError) reportBroken(brokenReason());
         });
     }
 

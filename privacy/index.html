@@ -69,6 +69,7 @@
     <h2>Site usage counts</h2>
     <p>This site counts two things: that a page was opened, and that an element was clicked. Nothing else.</p>
     <p><strong>Recorded:</strong> the page path, the name of the element, which tool it belongs to, the tracker version, the date in UTC, and whether the request looked like a browser or a bot.</p>
+    <p><strong>Typed text is never recorded.</strong> Where a tool has a format box &mdash; the Timestamp tool's custom pattern &mdash; the counter receives only which kinds of unit the format uses (date, names, case, time, milliseconds, offset, AM/PM) and whether it failed to compile. The pattern itself never leaves the page.</p>
     <p><strong>Not recorded:</strong> your IP address, browser, operating system, screen size, referrer, location, language, search terms, or any session. No cookie is set and no <code>localStorage</code> is involved beyond the theme choice and tool preferences above.</p>
     <p><strong>How it is stored:</strong> as a counter, not a log. One row reads <code>2026-12-12 &middot; tools &middot; /qr-generator/ &middot; click &middot; qr:download-png &middot; +1</code>. There is a tally; there is no record of you. Two rows cannot be joined into one person, because nothing exists to join on.</p>
     <p><strong>Why:</strong> to know which tools are actually used, which are breaking, and which nobody has opened in a year. That decides what gets maintained.</p>

@@ -140,7 +140,8 @@
                     <code>dd</code> day, <code>HH</code> 24-hour,
                     <code>hh</code> 12-hour with <code>a</code>, <code>mm</code> minute,
                     <code>ss</code> second, <code>zzz</code> milliseconds,
-                    <code>a</code> AM/PM. Anything else is copied as typed.
+                    <code>a</code> AM/PM. Names take a case: <code>MMM</code> Dec,
+                    <code>MMMU</code> DEC, <code>MMML</code> dec. Anything else is copied as typed.
                 </p>
                 <p id="format-preview" class="ts-format-preview">
                     Preview: <span class="ts-preview-value" id="format-preview-value">&nbsp;</span>
@@ -189,7 +190,6 @@
                 <div><dt><code>yyyy</code></dt><dd>2026 &mdash; <code>yy</code> gives 26</dd></div>
                 <div><dt><code>MM</code></dt><dd>12, zero-padded &mdash; <code>M</code> unpadded</dd></div>
                 <div><dt><code>dd</code></dt><dd>14, zero-padded &mdash; <code>d</code> unpadded</dd></div>
-                <div><dt><code>EEEE</code></dt><dd>Monday &mdash; <code>EEE</code> Mon</dd></div>
                 <div><dt><code>HH</code></dt><dd>17 on a 24-hour clock</dd></div>
                 <div><dt><code>hh</code></dt><dd>05 on a 12-hour clock, with <code>a</code> for PM</dd></div>
                 <div><dt><code>mm</code></dt><dd>03 &mdash; <code>m</code> unpadded</dd></div>
@@ -198,14 +198,29 @@
                 <div><dt><code>Z</code></dt><dd>+05:30 &mdash; <code>ZZ</code> gives +0530</dd></div>
             </dl>
             <p class="ts-note">
+                <strong>Names come in three cases.</strong> No suffix is the title case, a
+                trailing <code>U</code> is upper and a trailing <code>L</code> is lower &mdash;
+                so <code>MMM</code>, <code>MMMU</code> and <code>MMML</code> are Dec, DEC and dec.
+            </p>
+            <dl class="ts-parts">
+                <div><dt><code>MMM</code></dt><dd>Dec &mdash; <code>MMMU</code> DEC, <code>MMML</code> dec</dd></div>
+                <div><dt><code>MMMM</code></dt><dd>December &mdash; <code>MMMMU</code> DECEMBER, <code>MMMML</code> december</dd></div>
+                <div><dt><code>EEE</code></dt><dd>Mon &mdash; <code>EEEU</code> MON, <code>EEEL</code> mon</dd></div>
+                <div><dt><code>EEEE</code></dt><dd>Monday &mdash; <code>EEEEU</code> MONDAY, <code>EEEEL</code> monday</dd></div>
+                <div><dt><code>a</code></dt><dd>AM or PM &mdash; <code>aL</code> am, <code>aU</code> AM</dd></div>
+            </dl>
+            <p class="ts-note">
                 When a pattern has a date part, a lowercase <code>mm</code> that comes before
                 the hour is the month &mdash; so SQL Server's
                 <code>yyyy-mm-ddThh:mm:ss.zzz</code> works exactly as typed, while
                 <code>mm:ss</code> stays minute and second. <code>hh</code> is a 12-hour clock
                 only when the pattern also has <code>a</code>; otherwise it is the 24-hour one,
-                because 05 twice a day is not a timestamp. Anything that is not a unit is copied
-                verbatim, and single quotes keep letters literal:
-                <code>yyyy-MM-dd 'at' HH:mm</code>.
+                because 05 twice a day is not a timestamp. A run of three or more of the same
+                letter that is not a unit, such as <code>ddd</code> or <code>zzzz</code>, is
+                refused rather than guessed: <code>ddd</code> is how Java spells Saturday, and
+                reading it as <code>dd</code> plus <code>d</code> would print the day twice.
+                Anything that is not a unit is copied verbatim, and single quotes keep letters
+                literal: <code>yyyy-MM-dd 'at' HH:mm</code>.
             </p>
             <p class="ts-note">
                 Local time: <span id="human-time">&nbsp;</span><br>
@@ -215,7 +230,10 @@
                 Everything runs in this page. The timestamp comes from this device's clock
                 and is never sent to a server. This page saves your site-wide theme choice
                 and the format you last picked, including a custom pattern, so the same one
-                is there next time.
+                is there next time. The usage counter on this page never receives the
+                pattern: it counts only which kinds of unit a format uses &mdash; date,
+                names, case, time, milliseconds, offset, AM/PM &mdash; and how often a
+                pattern failed to compile.
             </p>
         </details>
     </main>
