@@ -99,7 +99,16 @@
 
     <main class="app-main" id="main-content" tabindex="-1">
         <section class="ts-card" aria-label="Current timestamp">
-            <output id="timestamp-value" class="ts-value" aria-label="Current local timestamp" aria-live="off"></output>
+            <div class="ts-head">
+                <output id="timestamp-value" class="ts-value" aria-label="Current local timestamp" aria-live="off"></output>
+                <button type="button" id="copy-timestamp" class="btn ts-copy" data-e="ts:copy" aria-label="Copy timestamp" title="Copy timestamp">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                </button>
+            </div>
+            <p id="copy-status" class="ts-status" role="status" aria-live="polite"></p>
 
             <div class="ts-format-row">
                 <label for="format-select">Format</label>
@@ -191,15 +200,6 @@
                 </details>
             </div>
 
-            <div class="ts-actions">
-                <button type="button" id="copy-timestamp" class="btn btn-primary ts-copy" data-e="ts:copy" aria-label="Copy timestamp" title="Copy timestamp">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                    </svg>
-                </button>
-                <p id="copy-status" class="ts-status" role="status" aria-live="polite"></p>
-            </div>
             <noscript>
                 <p class="ts-note">JavaScript is required to read your device clock.</p>
             </noscript>

@@ -19,11 +19,23 @@
     box-shadow: 0 18px 45px -30px var(--shadow-color, rgba(0, 0, 0, 0.8));
 }
 
-/* The value is the page. Everything else sits under it. */
+/* The value is the page, and its copy control sits on the same line: the
+   thing being copied and the way to copy it are one object. */
+.ts-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin: 0 0 var(--space-2);
+}
+
+/* 11rem is the point below which the value would start scrolling inside its
+   own box; under it the button wraps to the next line instead. */
 .ts-value {
+    flex: 1 1 auto;
     display: block;
-    width: 100%;
-    margin: 0 0 var(--space-4);
+    min-width: min(11rem, 100%);
+    margin: 0;
     overflow-x: auto;
     color: var(--text-primary);
     font-family: var(--font-mono);
@@ -123,10 +135,11 @@
     border: 0;
 }
 
+/* No display override: a summary that is inline-flex or flex loses its
+   disclosure triangle in Chrome, and then "Units" reads as a label above
+   nothing instead of the control that opens the legend. */
 .ts-units summary {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
+    padding: 0.7rem 0;
     color: var(--text-secondary);
     font-size: 0.82rem;
     font-weight: 600;
@@ -219,21 +232,27 @@
     font-size: 0.9em;
 }
 
-.ts-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-}
-
-/* Icon only: the value above it is what gets copied, so no label is needed. */
+/* Icon only, and quiet: the value beside it is the subject, the button is a
+   handle. It keeps its 44px target and its name, and nothing else. */
 .ts-copy {
+    flex: 0 0 auto;
+    margin-left: auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 2.75rem;
     min-height: 2.75rem;
     padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--bg-inset);
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.ts-copy:hover {
+    color: var(--text-primary);
+    border-color: var(--accent);
 }
 
 .ts-copy.is-copied {
@@ -243,11 +262,17 @@
 }
 
 .ts-status {
-    min-height: 1.5em;
     margin: 0;
     color: var(--success-text);
     font-size: 0.82rem;
     line-height: 1.45;
+}
+
+/* No reserved line: a blank status is blank space. It still lives in the tree
+   at all times, so the live region announces the moment it fills. */
+.ts-status:not(:empty) {
+    min-height: 1.5em;
+    margin-bottom: var(--space-3);
 }
 
 .ts-status.is-error {
