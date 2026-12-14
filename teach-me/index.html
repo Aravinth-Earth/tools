@@ -135,6 +135,35 @@
     </div>
 </footer>
 
+<script>
+/* Telemetry: guarded, value-only, no user data. Duplicated in these six tools
+   because they share no application layer. Only the ordinal of the chosen
+   chat is sent: never the href, its query string, or the preset question. */
+(function () {
+    function track(name, value) {
+        if (typeof window.insights !== 'function') return;
+        try { window.insights(name, value === undefined ? '' : value); }
+        catch (e) { /* the counter must never break the page */ }
+    }
+    var clicked = false, left = false, returned = false;
+    function onLeave() { if (left || clicked) return; left = true; track('teach:abandoned', 'no_open'); }
+    addEventListener('pagehide', onLeave);
+    document.addEventListener('DOMContentLoaded', function () {
+        var tiles = Array.prototype.slice.call(document.querySelectorAll('.tiles .tile'));
+        track('teach:opened');
+        tiles.forEach(function (tile, i) {
+            tile.addEventListener('click', function () {
+                clicked = true;
+                track('teach:provider_open', String(i + 1));
+            });
+        });
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) onLeave();
+            else if (clicked && !returned) { returned = true; track('teach:returned', 'to_page'); }
+        });
+    }, { once: true });
+})();
+</script>
 <script src="/assets/shell.js" defer></script>
 <script src="/e.js" defer></script>
 </body>

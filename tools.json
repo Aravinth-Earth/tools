@@ -53,7 +53,7 @@
       "name": "Timestamp",
       "shortName": "Timestamp",
       "category": "Developer",
-      "description": "14 and 17 digit, one click.",
+      "description": "Compact, ISO, or a pattern you type.",
       "icon": "timestamp",
       "hue": 285,
       "ink": "#ffffff"

@@ -1,5 +1,31 @@
 // Stock Portfolio Split - App Logic
 
+/* Telemetry: guarded, value-only, no user data. Duplicated in these six tools
+   because they share no application layer. No ticker or amount is ever passed
+   to track(); only bounded counts and chart categories. */
+function track(name, value) {
+    if (typeof window.insights !== 'function') return;
+    try { window.insights(name, value === undefined ? '' : value); }
+    catch (e) { /* the counter must never break the portfolio */ }
+}
+function stockBand(n) { return n <= 2 ? '1-2' : n <= 5 ? '3-5' : n <= 10 ? '6-10' : 'gt10'; }
+function importReason(msg) {
+    msg = String(msg || '');
+    if (/json|unexpected|parse/i.test(msg)) return 'parse';
+    if (/array|no data/i.test(msg)) return 'shape';
+    if (/no valid holdings/i.test(msg)) return 'invalid';
+    return 'other';
+}
+var stockAdded = false, stockExported = false, stockLeft = false;
+function stockOnLeave() {
+    if (stockLeft) return;
+    stockLeft = true;
+    if (!stockAdded) track('stock:abandoned', 'no_add');
+    else if (!stockExported) track('stock:abandoned', 'no_export');
+}
+addEventListener('pagehide', stockOnLeave);
+document.addEventListener('visibilitychange', function () { if (document.hidden) stockOnLeave(); });
+
 // Configuration Constants
 const CONFIG = {
     CURRENCY_SYMBOL: '₹',
@@ -29,6 +55,7 @@ class PortfolioManager {
         this.setupEventListeners();
         this.initChart();
         this.updateUI();
+        track('stock:opened', this.holdings.length ? 'restored' : 'empty');
     }
 
     setupEventListeners() {
@@ -99,6 +126,7 @@ class PortfolioManager {
         const ticker = this.sanitizeTicker(tickerInput);
         
         if (!ticker || ticker.length > CONFIG.MAX_TICKER_LENGTH) {
+            track('stock:form_blocked', 'ticker');
             this.showNotification(`Ticker must be 1-${CONFIG.MAX_TICKER_LENGTH} characters`, 'error');
             return;
         }
@@ -106,6 +134,7 @@ class PortfolioManager {
         // Validate amount
         const amount = this.validateAmount(amountInput);
         if (amount === null) {
+            track('stock:form_blocked', 'amount');
             this.showNotification(
                 `Amount must be between ${CONFIG.CURRENCY_SYMBOL}${CONFIG.MIN_AMOUNT} and ${CONFIG.CURRENCY_SYMBOL}${CONFIG.MAX_AMOUNT.toLocaleString(CONFIG.CURRENCY_LOCALE)}`, 
                 'error'
@@ -123,6 +152,7 @@ class PortfolioManager {
             this.editingIndex = null;
             document.getElementById('add-btn').innerHTML = '➕ Add Holding';
             document.getElementById('cancel-edit-btn').style.display = 'none';
+            track('stock:holding_updated', stockBand(this.holdings.length));
             this.showNotification('Holding updated successfully', 'success');
         } else {
             // Check for duplicate ticker
@@ -130,6 +160,8 @@ class PortfolioManager {
             if (existingHolding) {
                 // Update existing instead of creating duplicate
                 existingHolding.amount += amount;
+                stockAdded = true;
+                track('stock:holding_merged', stockBand(this.holdings.length));
                 this.showNotification(`Added ${CONFIG.CURRENCY_SYMBOL}${amount.toLocaleString(CONFIG.CURRENCY_LOCALE)} to existing ${ticker} holding`, 'success');
             } else {
                 // Add new holding with unique ID
@@ -138,6 +170,8 @@ class PortfolioManager {
                     ticker, 
                     amount 
                 });
+                stockAdded = true;
+                track('stock:holding_added', stockBand(this.holdings.length));
                 this.showNotification('Holding added successfully', 'success');
             }
         }
@@ -194,6 +228,7 @@ class PortfolioManager {
         
         const currentType = this.chart.config.type;
         this.forceChartType = currentType === 'pie' ? 'bar' : 'pie';
+        track('stock:chart_toggled', this.forceChartType);
         this.updateChart();
     }
 
@@ -204,6 +239,7 @@ class PortfolioManager {
         if (confirm(`Are you sure you want to delete ${holding.ticker}?`)) {
             const index = this.holdings.findIndex(h => h.id === holdingId);
             this.holdings.splice(index, 1);
+            track('stock:holding_deleted', stockBand(this.holdings.length));
             
             // Clear editing state if deleting the holding being edited
             if (this.editingIndex === holdingId) {
@@ -423,6 +459,9 @@ class PortfolioManager {
         }
         
         const currentType = this.chart.config.type;
+        if (!this.forceChartType && currentType !== (usePieChart ? 'pie' : 'bar')) {
+            track('stock:chart_auto', usePieChart ? 'pie' : 'bar');
+        }
         const needsRecreate = currentType !== (usePieChart ? 'pie' : 'bar');
         
         // Adjust canvas height for bar charts with many items
@@ -547,6 +586,7 @@ class PortfolioManager {
             });
             localStorage.setItem('portfolio-holdings', data);
         } catch (e) {
+            track('stock:storage_failed', e && e.name === 'QuotaExceededError' ? 'quota' : 'other');
             if (e.name === 'QuotaExceededError') {
                 this.showNotification('Storage quota exceeded. Consider exporting your data.', 'error');
             } else {
@@ -577,6 +617,7 @@ class PortfolioManager {
                 }
             }
         } catch (e) {
+            track('stock:storage_failed', 'load_parse');
             console.error('Failed to load holdings:', e);
             this.holdings = [];
             this.nextId = 1;
@@ -587,6 +628,7 @@ class PortfolioManager {
     // Import/Export
     exportData() {
         if (this.holdings.length === 0) {
+            track('stock:export_blocked', 'empty');
             this.showNotification('No data to export', 'error');
             return;
         }
@@ -602,6 +644,8 @@ class PortfolioManager {
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
         
+        stockExported = true;
+        track('stock:exported', stockBand(this.holdings.length));
         this.showNotification('Portfolio exported successfully', 'success');
     }
 
@@ -652,6 +696,7 @@ class PortfolioManager {
         reader.onload = (e) => {
             document.getElementById('import-textarea').value = e.target.result;
         };
+        reader.onerror = () => track('stock:import_failed', 'file');
         reader.readAsText(file);
     }
 
@@ -660,6 +705,7 @@ class PortfolioManager {
         const data = textarea.value.trim();
 
         if (!data) {
+            track('stock:import_failed', 'empty');
             this.showNotification('Please paste or upload data to import', 'error');
             return;
         }
@@ -722,18 +768,20 @@ class PortfolioManager {
 
             // Show warnings if some items were skipped
             if (errors.length > 0) {
+                track('stock:import_failed', 'partial');
                 const proceed = confirm(
                     `${errors.length} invalid entries found:\\n\\n` +
                     errors.slice(0, 3).join('\\n') +
                     (errors.length > 3 ? `\\n...and ${errors.length - 3} more` : '') +
                     `\\n\\nImport ${validItems.length} valid holdings?`
                 );
-                if (!proceed) return;
+                if (!proceed) { track('stock:import_failed', 'aborted'); return; }
             }
 
             // Confirm before replacing
             if (this.holdings.length > 0 && validItems.length === imported.length) {
                 if (!confirm('This will replace your current portfolio. Continue?')) {
+                    track('stock:import_failed', 'aborted');
                     return;
                 }
             }
@@ -748,14 +796,18 @@ class PortfolioManager {
             this.saveToLocalStorage();
             this.closeImportModal();
             this.updateUI();
+            stockAdded = true;
+            track('stock:imported', stockBand(this.holdings.length));
             this.showNotification(`Imported ${this.holdings.length} holdings successfully`, 'success');
         } catch (e) {
+            track('stock:import_failed', importReason(e.message));
             this.showNotification(`Import failed: ${e.message}`, 'error');
         }
     }
 
     clearAll() {
         if (this.holdings.length === 0) {
+            track('stock:clear_blocked', 'empty');
             this.showNotification('Portfolio is already empty', 'error');
             return;
         }
@@ -765,6 +817,7 @@ class PortfolioManager {
             this.saveToLocalStorage();
             this.updateUI();
             this.cancelEdit();
+            track('stock:portfolio_cleared', 'manual');
             this.showNotification('Portfolio cleared', 'success');
         }
     }
