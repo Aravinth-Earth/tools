@@ -3,17 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Timestamp Generator — YYYYMMDDHHMMSSZZZ or YYYYMMDDHHMMSS</title>
+    <title>Timestamp Generator — YYYYMMDDHHMMSSZZZ, ISO, or your own format</title>
 
-    <meta property="og:title" content="Timestamp Generator — YYYYMMDDHHMMSSZZZ or YYYYMMDDHHMMSS" />
-    <meta property="og:description" content="A live local timestamp in YYYYMMDDHHMMSSZZZ (milliseconds) or YYYYMMDDHHMMSS (seconds). Pick a format and copy it in one click — no alerts, no pop-ups." />
+    <meta property="og:title" content="Timestamp Generator — YYYYMMDDHHMMSSZZZ, ISO, or your own format" />
+    <meta property="og:description" content="A live local timestamp as YYYYMMDDHHMMSSZZZ, seconds only, ISO-style yyyy-mm-ddThh:mm:ss.zzz, or a pattern you type. Pick a format and copy it in one click — no alerts, no pop-ups." />
     <meta property="og:image" content="https://tools.332321.xyz/assets/og-image.png" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Timestamp Generator — YYYYMMDDHHMMSSZZZ or YYYYMMDDHHMMSS" />
-    <meta name="twitter:description" content="A live local timestamp in YYYYMMDDHHMMSSZZZ (milliseconds) or YYYYMMDDHHMMSS (seconds). Pick a format and copy it in one click — no alerts, no pop-ups." />
+    <meta name="twitter:title" content="Timestamp Generator — YYYYMMDDHHMMSSZZZ, ISO, or your own format" />
+    <meta name="twitter:description" content="A live local timestamp as YYYYMMDDHHMMSSZZZ, seconds only, ISO-style yyyy-mm-ddThh:mm:ss.zzz, or a pattern you type. Pick a format and copy it in one click — no alerts, no pop-ups." />
     <meta name="twitter:image" content="https://tools.332321.xyz/assets/og-image.png" />
-    <meta name="description" content="A live local timestamp in YYYYMMDDHHMMSSZZZ (milliseconds) or YYYYMMDDHHMMSS (seconds). Pick a format and copy it in one click — no alerts, no pop-ups." />
+    <meta name="description" content="A live local timestamp as YYYYMMDDHHMMSSZZZ, seconds only, ISO-style yyyy-mm-ddThh:mm:ss.zzz, or a pattern you type. Pick a format and copy it in one click — no alerts, no pop-ups." />
 
     <link rel="stylesheet" href="/assets/tokens.css" />
     <link rel="stylesheet" href="/assets/base.css" />
@@ -115,7 +115,37 @@
                 <select id="format-select" class="ts-select" data-e="ts:format">
                     <option value="ms" selected>YYYYMMDDHHMMSSZZZ — milliseconds</option>
                     <option value="seconds">YYYYMMDDHHMMSS — seconds only</option>
+                    <option value="iso">yyyy-mm-ddThh:mm:ss.zzz — ISO-style local time</option>
+                    <option value="custom">Custom…</option>
                 </select>
+            </div>
+
+            <!-- The pattern is user-typed text, so this control carries no
+                 data-e attribute: the counter names controls, and the select
+                 above already records that a custom format was chosen. -->
+            <div class="ts-custom-row" id="custom-row" hidden>
+                <label class="ts-custom-label" for="custom-format">Custom format</label>
+                <input
+                    id="custom-format"
+                    class="ts-custom-input"
+                    type="text"
+                    spellcheck="false"
+                    autocapitalize="off"
+                    autocomplete="off"
+                    inputmode="text"
+                    aria-describedby="format-hint format-preview format-error"
+                />
+                <p id="format-hint" class="ts-format-hint">
+                    Units: <code>yyyy</code> year, <code>MM</code> month,
+                    <code>dd</code> day, <code>HH</code> 24-hour,
+                    <code>hh</code> 12-hour with <code>a</code>, <code>mm</code> minute,
+                    <code>ss</code> second, <code>zzz</code> milliseconds,
+                    <code>a</code> AM/PM. Anything else is copied as typed.
+                </p>
+                <p id="format-preview" class="ts-format-preview">
+                    Preview: <span class="ts-preview-value" id="format-preview-value">&nbsp;</span>
+                </p>
+                <p id="format-error" class="ts-format-error" role="alert"></p>
             </div>
 
             <div class="ts-actions">
@@ -137,7 +167,8 @@
             <summary>Format details</summary>
             <p class="ts-note">
                 <code>YYYYMMDDHHMMSSZZZ</code> adds milliseconds (000&ndash;999), the SAP convention.
-                <code>YYYYMMDDHHMMSS</code> stops at seconds.
+                <code>YYYYMMDDHHMMSS</code> stops at seconds. Both are positional digit strings,
+                read left to right:
             </p>
             <dl class="ts-parts">
                 <div><dt><code>YYYY</code></dt><dd>Four-digit year</dd></div>
@@ -149,13 +180,42 @@
                 <div><dt><code>ZZZ</code></dt><dd>Milliseconds, 000&ndash;999</dd></div>
             </dl>
             <p class="ts-note">
+                <strong>Custom patterns</strong> name each unit instead of counting positions,
+                and case matters: <code>MM</code> is the month, <code>mm</code> the minute,
+                <code>HH</code> the 24-hour clock, <code>hh</code> the 12-hour one.
+                <code>yyyy-mm-ddThh:mm:ss.zzz</code> is the ISO-style preset spelled out.
+            </p>
+            <dl class="ts-parts">
+                <div><dt><code>yyyy</code></dt><dd>2026 &mdash; <code>yy</code> gives 26</dd></div>
+                <div><dt><code>MM</code></dt><dd>12, zero-padded &mdash; <code>M</code> unpadded</dd></div>
+                <div><dt><code>dd</code></dt><dd>14, zero-padded &mdash; <code>d</code> unpadded</dd></div>
+                <div><dt><code>EEEE</code></dt><dd>Monday &mdash; <code>EEE</code> Mon</dd></div>
+                <div><dt><code>HH</code></dt><dd>17 on a 24-hour clock</dd></div>
+                <div><dt><code>hh</code></dt><dd>05 on a 12-hour clock, with <code>a</code> for PM</dd></div>
+                <div><dt><code>mm</code></dt><dd>03 &mdash; <code>m</code> unpadded</dd></div>
+                <div><dt><code>ss</code></dt><dd>08 &mdash; <code>s</code> unpadded</dd></div>
+                <div><dt><code>zzz</code></dt><dd>114 &mdash; <code>zz</code> two digits, <code>z</code> one</dd></div>
+                <div><dt><code>Z</code></dt><dd>+05:30 &mdash; <code>ZZ</code> gives +0530</dd></div>
+            </dl>
+            <p class="ts-note">
+                When a pattern has a date part, a lowercase <code>mm</code> that comes before
+                the hour is the month &mdash; so SQL Server's
+                <code>yyyy-mm-ddThh:mm:ss.zzz</code> works exactly as typed, while
+                <code>mm:ss</code> stays minute and second. <code>hh</code> is a 12-hour clock
+                only when the pattern also has <code>a</code>; otherwise it is the 24-hour one,
+                because 05 twice a day is not a timestamp. Anything that is not a unit is copied
+                verbatim, and single quotes keep letters literal:
+                <code>yyyy-MM-dd 'at' HH:mm</code>.
+            </p>
+            <p class="ts-note">
                 Local time: <span id="human-time">&nbsp;</span><br>
                 Time zone: <span id="timezone">&nbsp;</span>
             </p>
             <p class="ts-note">
                 Everything runs in this page. The timestamp comes from this device's clock
-                and is never sent to a server. The only preferences this page can save are
-                your site-wide theme choice and your timestamp format.
+                and is never sent to a server. This page saves your site-wide theme choice
+                and the format you last picked, including a custom pattern, so the same one
+                is there next time.
             </p>
         </details>
     </main>

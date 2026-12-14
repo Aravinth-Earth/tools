@@ -63,13 +63,13 @@
 <main id="main">
   <div class="wrap">
     <h1>Privacy</h1>
-    <p><strong>This site stores one thing: your theme choice</strong>, in <code>localStorage</code> under <code>site-theme</code>. It is used to keep the palette consistent across tools.</p>
+    <p><strong>This site stores two things: your theme choice</strong>, in <code>localStorage</code> under <code>site-theme</code>, used to keep the palette consistent across tools, <strong>and the preference of a tool you changed</strong>, under a namespaced key such as <code>timestamp.format</code>. A tool's preference is only written when you change that tool's control.</p>
     <p><strong>No accounts, no cookies, no third-party scripts.</strong> The tools run in your browser; nothing about what you type is sent anywhere.</p>
     <p>Some tools may have their own note when they use the network. If a tool has nothing to say, it is local-only.</p>
     <h2>Site usage counts</h2>
     <p>This site counts two things: that a page was opened, and that an element was clicked. Nothing else.</p>
     <p><strong>Recorded:</strong> the page path, the name of the element, which tool it belongs to, the tracker version, the date in UTC, and whether the request looked like a browser or a bot.</p>
-    <p><strong>Not recorded:</strong> your IP address, browser, operating system, screen size, referrer, location, language, search terms, or any session. No cookie is set and no <code>localStorage</code> is involved beyond the theme choice above.</p>
+    <p><strong>Not recorded:</strong> your IP address, browser, operating system, screen size, referrer, location, language, search terms, or any session. No cookie is set and no <code>localStorage</code> is involved beyond the theme choice and tool preferences above.</p>
     <p><strong>How it is stored:</strong> as a counter, not a log. One row reads <code>2026-12-12 &middot; tools &middot; /qr-generator/ &middot; click &middot; qr:download-png &middot; +1</code>. There is a tally; there is no record of you. Two rows cannot be joined into one person, because nothing exists to join on.</p>
     <p><strong>Why:</strong> to know which tools are actually used, which are breaking, and which nobody has opened in a year. That decides what gets maintained.</p>
     <p><strong>Your control:</strong> the request is blocked like any other. If you block it, the counts go down and nothing else happens &mdash; there is no fallback and no re-identification.</p>
