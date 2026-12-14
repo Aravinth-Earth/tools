@@ -45,6 +45,8 @@
   var shareBtn = document.getElementById('share-btn');
   var exportPngBtn = null;
   var ghostToggle = null;
+  var viewToggle = null;
+  var replayPrevView = null;
   var ctx = ink.getContext('2d');
 
   var reducedMq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -54,8 +56,8 @@
 
   var state = load() || {
     loops: [],                       // { cell, pts: [[x,y]…] normalised 0..1, dots: [i…] }
-    stats: { streak: 0, best: 0 },
-    settings: { sound: true, ghosts: true },
+    stats: { streak: 0, best: 0, fits: [], avgFit: null, fitCount: 0 },
+    settings: { sound: true, ghosts: true, view: 'focus' },
     view: { scrollTop: 0, active: 0 },
     lastSeen: 0
   };
@@ -126,9 +128,13 @@
       dots.push(d);
     }
     if (!dots.length) return null;
+    var fit = null;
+    if (loop.fit !== undefined && loop.fit !== null) {
+      if (isInt(loop.fit) && loop.fit >= 0 && loop.fit <= 100) fit = loop.fit;
+    }
     // The cell is trusted as data (it records where the loop was placed), but
     // it must be a sane integer; rendering uses it directly.
-    return { cell: loop.cell, pts: pts, dots: dots };
+    return { cell: loop.cell, pts: pts, dots: dots, fit: fit };
   }
 
   function load() {
@@ -151,11 +157,24 @@
         loops: loops,
         stats: {
           streak: coerceCount(data.stats && data.stats.streak),
-          best: coerceCount(data.stats && data.stats.best)
+          best: coerceCount(data.stats && data.stats.best),
+          fits: (function () {
+            var arr = data.stats && Array.isArray(data.stats.fits) ? data.stats.fits : [];
+            var out = [];
+            for (var i = 0; i < arr.length && out.length < 20; i++) {
+              var v = arr[i];
+              if (typeof v === 'number' && isFinite(v)) {
+                v = Math.round(v);
+                if (v >= 0 && v <= 100) out.push(v);
+              }
+            }
+            return out;
+          })()
         },
         settings: {
           sound: !(data.settings && data.settings.sound === false),
-          ghosts: !(data.settings && data.settings.ghosts === false)
+          ghosts: !(data.settings && data.settings.ghosts === false),
+          view: (data.settings && data.settings.view === 'sheet') ? 'sheet' : 'focus'
         },
         view: {
           scrollTop: coerceCount(data.view && data.view.scrollTop),
@@ -164,6 +183,9 @@
         lastSeen: coerceCount(data.lastSeen)
       };
       if (data.stats.best < data.stats.streak) data.stats.best = data.stats.streak;
+      data.stats.fits = data.stats.fits || [];
+      data.stats.avgFit = data.stats.fits.length ? Math.round(data.stats.fits.reduce(function (a, b) { return a + b; }, 0) / data.stats.fits.length) : null;
+      data.stats.fitCount = data.stats.fits.length;
       return data;
     } catch (e) {
       return null;
@@ -411,11 +433,7 @@
     gLoops.textContent = '';
     gLoops.appendChild(loops);
 
-    if (!saveWarned && !sharedMode) {
-      note.textContent = open
-        ? 'Kept in this browser. No account, no sync.'
-        : 'The sheet is full. Save it, or clear it from About.';
-    }
+    if (!saveWarned) refreshNote();
     root.dataset.density = active >= 18 ? '2' : active >= 6 ? '1' : '0';
     undoBtn.disabled = sharedMode ? true : (active === 0);
     saveBtn.disabled = active === 0;
@@ -440,6 +458,7 @@
     ctx.lineWidth = 2.6;
     ctx.strokeStyle = inkColor;
     inkRect = null;
+    applyFocusLayout();
   }
 
   function toPx(p) {
@@ -944,8 +963,65 @@
       }
     })(start);
   }
+  function currentView() {
+    return (state && state.settings && state.settings.view === 'sheet') ? 'sheet' : 'focus';
+  }
+  function applyViewAttr() {
+    root.dataset.view = currentView();
+  }
+  function updateViewToggle() {
+    if (!viewToggle) return;
+    var focus = currentView() === 'focus';
+    viewToggle.textContent = focus ? 'Show the sheet' : 'Back to one card';
+    viewToggle.setAttribute('aria-pressed', String(focus));
+  }
+  function applyFocusLayout() {
+    var focus = currentView() === 'focus';
+    if (focus) {
+      var off = cellY(state.loops.length);
+      layer.style.height = L.s + 'px';
+      svg.style.transform = 'translateY(' + (-off) + 'px)';
+      ink.style.transform = 'translateY(' + (-off) + 'px)';
+      if (wrap) wrap.scrollTop = 0;
+    } else {
+      layer.style.height = '';
+      svg.style.transform = '';
+      ink.style.transform = '';
+    }
+  }
+  function setViewMode(mode) {
+    if (mode !== 'focus' && mode !== 'sheet') return;
+    if (currentView() === mode) return;
+    state.settings.view = mode;
+    applyViewAttr();
+    updateViewToggle();
+    applyFocusLayout();
+    refreshNote();
+    if (mode === 'sheet') {
+      try { scrollToCell(state.loops.length); } catch (e) { /* ignore */ }
+      rememberView();
+    } else {
+      if (wrap) wrap.scrollTop = 0;
+      rememberView();
+    }
+    announce(mode === 'focus' ? 'One card.' : 'Sheet view.');
+    save();
+  }
+  function toggleView() {
+    setViewMode(currentView() === 'focus' ? 'sheet' : 'focus');
+  }
+  function restoreReplayView() {
+    if (replayPrevView && replayPrevView !== 'sheet') {
+      state.settings.view = replayPrevView;
+      applyViewAttr();
+      updateViewToggle();
+      applyFocusLayout();
+    }
+    replayPrevView = null;
+  }
   function scrollToCell(cell) {
     if (!wrap) return;
+    if (currentView() === 'focus') return;
     var top = cellY(cell);
     var bottom = top + L.s;
     var viewTop = wrap.scrollTop;
@@ -968,6 +1044,7 @@
     var cell = state.loops.length;
     var target;
     if (!wrap) return;
+    if (currentView() === 'focus') { wrap.scrollTop = 0; rememberView(); return; }
     target = cellY(cell) - (wrap.clientHeight - L.s) / 2;
     if (target < 0) target = 0;
     wrap.scrollTop = target;
@@ -1005,6 +1082,7 @@
     if (clear) clear.disabled = sharedMode;
     // restore final state
     restoreFinalFromReplay();
+    restoreReplayView();
     announce('Replay stopped.');
   }
 
@@ -1040,6 +1118,13 @@
     replayActive = true;
     replayGen++;
     var gen = replayGen;
+    replayPrevView = currentView();
+    if (replayPrevView !== 'sheet') {
+      state.settings.view = 'sheet';
+      applyViewAttr();
+      updateViewToggle();
+      applyFocusLayout();
+    }
     btn = getReplayBtn();
     if (btn) btn.textContent = 'Stop';
     undoBtn.disabled = true;
@@ -1069,7 +1154,8 @@
           if (shareBtn) shareBtn.disabled = sharedMode ? (state.loops.length === 0) : (state.loops.length === 0);
           if (exportPngBtn) exportPngBtn.disabled = false;
           if (clearBtn) clearBtn.disabled = sharedMode;
-          announce('Replay finished.');
+          restoreReplayView();
+        announce('Replay finished.');
         }, 200);
       }, 200);
       return;
@@ -1111,6 +1197,7 @@
         if (shareBtn) shareBtn.disabled = sharedMode ? (state.loops.length === 0) : (state.loops.length === 0);
         if (exportPngBtn) exportPngBtn.disabled = false;
         if (clearBtn) clearBtn.disabled = sharedMode;
+        restoreReplayView();
         announce('Replay finished.');
       }, dur + 50);
       return;
@@ -1181,6 +1268,110 @@
     })(start);
   }
 
+  function positionMarker() {
+    var cell = state.loops.length;
+    var cols = (L && L.cols) ? L.cols : 1;
+    var col = (cell % cols) + 1;
+    var row = Math.floor(cell / cols) + 1;
+    return 'sheet 1 \u00b7 col ' + col + ', row ' + row;
+  }
+  function refreshNote() {
+    if (saveWarned) return;
+    if (sharedMode) {
+      note.textContent = 'A shared sheet, read only. Shown in sheet view. ' + positionMarker();
+      return;
+    }
+    var open = state.loops.length < MAX_LOOPS;
+    var base = open
+      ? 'Kept in this browser. No account, no sync.'
+      : 'The sheet is full. Save it, or clear it from About.';
+    note.textContent = base + ' ' + positionMarker();
+  }
+  function resamplePolyline(pts, n) {
+    var arr = (pts || []).map(function (p) {
+      return Array.isArray(p) ? { x: p[0], y: p[1] } : { x: p.x, y: p.y };
+    });
+    if (arr.length < 2) return null;
+    var segs = [];
+    var total = 0;
+    var i;
+    for (i = 0; i < arr.length; i++) {
+      var a = arr[i];
+      var b = arr[(i + 1) % arr.length];
+      var dx = b.x - a.x;
+      var dy = b.y - a.y;
+      var len = Math.hypot(dx, dy);
+      segs.push({ a: a, b: b, len: len });
+      total += len;
+    }
+    if (total <= 0) return null;
+    var out = [];
+    for (i = 0; i < n; i++) {
+      var dist = (i / n) * total;
+      var acc = 0;
+      var seg = null;
+      var j;
+      for (j = 0; j < segs.length; j++) {
+        if (acc + segs[j].len >= dist || j === segs.length - 1) { seg = segs[j]; break; }
+        acc += segs[j].len;
+      }
+      if (!seg) seg = segs[segs.length - 1];
+      var rem = dist - acc;
+      var t = seg.len > 0 ? rem / seg.len : 0;
+      if (t < 0) t = 0;
+      if (t > 1) t = 1;
+      out.push({ x: seg.a.x + (seg.b.x - seg.a.x) * t, y: seg.a.y + (seg.b.y - seg.a.y) * t });
+    }
+    return out;
+  }
+  function nearestDist(p, arr) {
+    var best = Infinity;
+    var i;
+    for (i = 0; i < arr.length; i++) {
+      var d = Math.hypot(p.x - arr[i].x, p.y - arr[i].y);
+      if (d < best) best = d;
+    }
+    return best;
+  }
+  function computeFit(playerPts, ghostPts) {
+    var N = 64;
+    var A = resamplePolyline(playerPts, N);
+    var B = resamplePolyline(ghostPts, N);
+    if (!A || !B) return null;
+    var sumA = 0;
+    var sumB = 0;
+    var i;
+    for (i = 0; i < N; i++) { sumA += nearestDist(A[i], B); sumB += nearestDist(B[i], A); }
+    var d = (sumA + sumB) / (2 * N);
+    var dotSpacing = DOT_SPAN / (DOTS - 1);
+    var dNorm = d / dotSpacing;
+    var fit = 100 * (1 - dNorm / 0.55);
+    if (fit < 0) fit = 0;
+    if (fit > 100) fit = 100;
+    return Math.round(fit);
+  }
+  function refreshFitStats() {
+    if (!state.stats) state.stats = { streak: 0, best: 0, fits: [], avgFit: null, fitCount: 0 };
+    if (!Array.isArray(state.stats.fits)) state.stats.fits = [];
+    if (state.stats.fits.length > 20) state.stats.fits = state.stats.fits.slice(-20);
+    state.stats.fitCount = state.stats.fits.length;
+    state.stats.avgFit = state.stats.fits.length
+      ? Math.round(state.stats.fits.reduce(function (a, b) { return a + b; }, 0) / state.stats.fits.length)
+      : null;
+  }
+  function showFit(cell, value) {
+    if (reduced) {
+      announce('Loop closed. Fit ' + value + '.');
+      return;
+    }
+    var node = document.createElement('div');
+    node.className = 'fit-fade';
+    node.textContent = value + ' fit';
+    node.style.left = (cellX(cell) + L.s / 2) + 'px';
+    node.style.top = (cellY(cell) + L.s / 2) + 'px';
+    layer.appendChild(node);
+    setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1250);
+  }
   function commit(pts, dots) {
     var cell;
     var loop;
@@ -1203,7 +1394,8 @@
     loop = {
       cell: cell,
       pts: pts.map(function (p) { return [p.x, p.y]; }),
-      dots: dots
+      dots: dots,
+      fit: null
     };
     state.loops.push(loop);
     state.stats.streak += 1;
@@ -1289,6 +1481,25 @@
       ? 'Loop closed around one dot.'
       : 'Loop closed around ' + dots.length + ' dots.');
     renderGhost();
+    (function (cell, loopRef) {
+      var motifPts = null;
+      if (!sharedMode && state.settings && state.settings.ghosts !== false) {
+        var mm = motifForCell(cell);
+        if (mm && mm.pts && mm.pts.length >= 2) motifPts = mm.pts;
+      }
+      if (!motifPts) return;
+      setTimeout(function () {
+        if (state.loops.indexOf(loopRef) === -1) return;
+        var fit = computeFit(loopRef.pts, motifPts);
+        if (fit == null) return;
+        loopRef.fit = fit;
+        state.stats.fits.push(fit);
+        if (state.stats.fits.length > 20) state.stats.fits.shift();
+        refreshFitStats();
+        showFit(cell, fit);
+        updateAbout();
+      }, 0);
+    })(cell, loop);
     schedulePostCommit(nextActive < 8);
     requestAnimationFrame(function () { rewardPath(newPath); });
   }
@@ -1305,8 +1516,13 @@
       activePointer = null;
     }
     ctx.clearRect(0, 0, L.s, L.s);
+    var lastLoop = state.loops.length ? state.loops[state.loops.length - 1] : null;
     state.loops.pop();
     state.stats.streak = 0;
+    if (lastLoop && typeof lastLoop.fit === 'number') {
+      if (state.stats.fits && state.stats.fits.length) state.stats.fits.pop();
+      refreshFitStats();
+    }
     if (layout()) { renderScene(); placeInk(); scrollToCell(state.loops.length); rememberView(); }
     tone(180, 0.16, 'triangle', 0.04, 140);
     saveDirty = true; flushSave();
@@ -1349,7 +1565,8 @@
     }
     ctx.clearRect(0, 0, L.s, L.s);
     state.loops = [];
-    state.stats = { streak: 0, best: 0 };
+    state.stats = { streak: 0, best: 0, fits: [], avgFit: null, fitCount: 0 };
+    refreshFitStats();
     if (layout()) { renderScene(); placeInk(); scrollToCell(state.loops.length); rememberView(); }
     saveDirty = true; flushSave();
     updateAbout();
@@ -1387,11 +1604,7 @@
 
   function schedulePostCommit(immediate) {
     var run = function () {
-      if (!saveWarned && !sharedMode) {
-        note.textContent = state.loops.length < MAX_LOOPS
-          ? 'Kept in this browser. No account, no sync.'
-          : 'The sheet is full. Save it, or clear it from About.';
-      }
+      if (!saveWarned) refreshNote();
       updateAbout();
       saveDirty = true;
       if (immediate) { flushSave(); } else { scheduleSave(); }
@@ -1503,20 +1716,22 @@
     }
     state = {
       loops: loops,
-      stats: { streak: 0, best: 0 },
-      settings: localState ? { sound: !(localState.settings && localState.settings.sound === false), ghosts: !(localState.settings && localState.settings.ghosts === false) } : { sound: true, ghosts: true },
+      stats: { streak: 0, best: 0, fits: [], avgFit: null, fitCount: 0 },
+      settings: localState ? { sound: !(localState.settings && localState.settings.sound === false), ghosts: !(localState.settings && localState.settings.ghosts === false), view: 'sheet' } : { sound: true, ghosts: true, view: 'sheet' },
       view: { scrollTop: 0, active: loops.length },
       lastSeen: 0
     };
     clearGhost();
     updateGhostToggle();
+    updateViewToggle();
+    applyViewAttr();
     if (layout()) { renderScene(); placeInk(); restoreView(); }
     ink.hidden = true;
     clearGhost();
     if (shareBtn) { shareBtn.textContent = 'Save a copy'; shareBtn.disabled = loops.length === 0; }
     undoBtn.disabled = true;
     saveBtn.disabled = loops.length === 0;
-    note.textContent = 'A shared sheet, read only. Nothing here is saved.';
+    note.textContent = 'A shared sheet, read only. Shown in sheet view.';
     announce('A shared sheet, read only.');
   }
 
@@ -1525,11 +1740,13 @@
     var next;
     if (!sharedMode) return;
     sharedMode = false;
-    next = localState || load() || { loops: [], stats: { streak: 0, best: 0 }, settings: { sound: true, ghosts: true }, view: { scrollTop: 0, active: 0 }, lastSeen: 0 };
+    next = localState || load() || { loops: [], stats: { streak: 0, best: 0, fits: [], avgFit: null, fitCount: 0 }, settings: { sound: true, ghosts: true }, view: { scrollTop: 0, active: 0 }, lastSeen: 0 };
     state = next;
     localState = null;
     if (shareBtn) { shareBtn.textContent = 'Share sheet'; }
     if (layout()) { renderScene(); placeInk(); }
+    applyViewAttr();
+    updateViewToggle();
     updateAbout();
     updateGhostToggle();
     saveBtn.disabled = state.loops.length === 0;
@@ -1561,7 +1778,7 @@
     try {
       localStorage.setItem(key, JSON.stringify({
         loops: state.loops,
-        stats: { streak: 0, best: 0 },
+        stats: { streak: 0, best: 0, fits: [], avgFit: null, fitCount: 0 },
         settings: (localState && localState.settings) || { sound: true, ghosts: true },
         view: { scrollTop: 0, active: state.loops.length },
         lastSeen: Date.now()
@@ -1570,8 +1787,11 @@
       if (key === STORE_KEY) {
         // Adopted copy is now the live local sheet: leave read-only mode.
         sharedMode = false;
+        if (state && state.settings) state.settings.view = (localState && localState.settings && localState.settings.view) || 'focus';
         localState = null;
         if (shareBtn) { shareBtn.textContent = 'Share sheet'; }
+        applyViewAttr();
+        updateViewToggle();
         if (layout()) { renderScene(); placeInk(); }
         updateAbout();
         updateGhostToggle();
@@ -1760,6 +1980,13 @@
     );
     document.getElementById('st-streak').textContent = String(state.stats.streak);
     document.getElementById('st-best').textContent = String(state.stats.best);
+    refreshFitStats();
+    var fitEl = document.getElementById('st-fit');
+    if (fitEl) {
+      var avg = state.stats.avgFit;
+      var cnt = state.stats.fitCount || 0;
+      fitEl.textContent = (avg == null) ? '\u2014' : (String(avg) + (cnt ? ' (' + cnt + ')' : ''));
+    }
   }
 
   function openAbout() {
@@ -1843,6 +2070,13 @@
       e.preventDefault();
       undo();
     }
+    if (!e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'v' || e.key === 'V') && about.hidden) {
+      var ae = document.activeElement;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
+      if (ae && about.contains(ae)) return;
+      e.preventDefault();
+      toggleView();
+    }
   });
 
   document.addEventListener('site-theme-change', function () {
@@ -1923,9 +2157,16 @@
   /* ------------------------------------------------------------------ boot */
 
   function boot() {
+    applyViewAttr();
     if (!layout()) return;
     renderScene();
     placeInk();
+    var aboutStats = document.querySelector('.about-stats');
+    if (aboutStats && !document.getElementById('st-fit')) {
+      var fitDiv = document.createElement('div');
+      fitDiv.innerHTML = '<dt>Average fit</dt><dd id="st-fit">\u2014</dd>';
+      aboutStats.appendChild(fitDiv);
+    }
     updateAbout();
     soundBtn.textContent = state.settings.sound ? 'Sound on' : 'Sound off';
     soundBtn.setAttribute('aria-pressed', String(state.settings.sound));
@@ -1965,6 +2206,22 @@
         else actionsG.appendChild(ghostToggle);
       }
       updateGhostToggle();
+    }
+    if (!document.getElementById('view-toggle')) {
+      viewToggle = document.createElement('button');
+      viewToggle.type = 'button';
+      viewToggle.className = 'pill';
+      viewToggle.id = 'view-toggle';
+      viewToggle.setAttribute('aria-keyshortcuts', 'v');
+      viewToggle.addEventListener('click', toggleView);
+      var barInnerV = document.querySelector('.pulli-bar-inner');
+      var aboutBtnV = document.getElementById('about-btn');
+      if (barInnerV && aboutBtnV && aboutBtnV.parentNode === barInnerV) {
+        barInnerV.insertBefore(viewToggle, aboutBtnV);
+      } else if (barInnerV) {
+        barInnerV.appendChild(viewToggle);
+      }
+      updateViewToggle();
     }
     if (!document.getElementById('replay-btn')) {
       var replayBtn = document.createElement('button');
