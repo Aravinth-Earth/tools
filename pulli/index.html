@@ -65,7 +65,7 @@
         <a class="sf-link" href="/">All tools</a>
       </nav>
       <nav aria-label="Site">
-        <button class="sf-theme" type="button" data-site-theme aria-label="Switch to the paper palette">
+        <button class="sf-theme" type="button" data-site-theme data-e="pulli:theme" aria-label="Switch to the paper palette">
           <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
           <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"></path></svg>
         </button>
@@ -109,11 +109,11 @@
 
     <div class="pulli-bar">
       <div class="pulli-bar-inner">
-        <button class="pill" type="button" id="undo-btn" disabled>Undo last</button>
-        <button class="pill" type="button" id="sound-btn" aria-pressed="true">Sound on</button>
-        <button class="pill" type="button" id="save-btn" disabled aria-describedby="save-note">Save SVG</button>
-        <button class="pill" type="button" id="share-btn" disabled aria-describedby="share-note">Share sheet</button>
-        <button class="pill" type="button" id="about-btn" aria-expanded="false" aria-controls="about">About</button>
+        <button class="pill" type="button" id="undo-btn" data-e="pulli:undo" disabled>Undo last</button>
+        <button class="pill" type="button" id="sound-btn" data-e="pulli:sound" aria-pressed="true">Sound on</button>
+        <button class="pill" type="button" id="save-btn" data-e="pulli:save" disabled aria-describedby="save-note">Save SVG</button>
+        <button class="pill" type="button" id="share-btn" data-e="pulli:share" disabled aria-describedby="share-note">Share sheet</button>
+        <button class="pill" type="button" id="about-btn" data-e="pulli:about" aria-expanded="false" aria-controls="about">About</button>
       </div>
     </div>
 
@@ -148,10 +148,12 @@
         data erases it.
       </p>
       <p class="about-fine">
-        No account, no sync, and no analytics of what you drew. The usage
-        counter sends a single game/start ping when play begins and a
-        loop/&lt;dots&gt; ping for each closed loop; nothing about the drawing
-        itself is sent.
+        No account, no sync, and no analytics of what you drew. Usage counts
+        send named events: play starting, loops closed and where a stroke went
+        wrong, a fit rounded to tens, view and motif-ghost toggles, share and
+        export outcomes, replay, archiving a sheet and closing the session;
+        also named clicks, an error class only and a time-on-page bucket. No
+        drawing geometry, text or identifier is ever sent.
       </p>
       <p class="about-fine">
         Pulli is drawn with a pointer or a finger, and also with the keyboard:
@@ -169,7 +171,7 @@
         <a href="https://github.com/Aravinth-Earth/tools">source</a>
       </p>
       <div class="about-actions">
-        <button class="pill" type="button" id="clear-btn">Clear the sheet</button>
+        <button class="pill" type="button" id="clear-btn" data-e="pulli:clear">Clear the sheet</button>
         <button class="pill pill-close" type="button" id="about-close">Close</button>
       </div>
     </div>
