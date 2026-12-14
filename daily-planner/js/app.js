@@ -6,6 +6,25 @@
 const PlannerApp = (function() {
     'use strict';
 
+    /* First-party usage signal only. This repo has no JS layer shared by the
+       six pages that own this branch, so the helper is duplicated per page. */
+    function track(name, value) {
+        if (typeof window.insights !== 'function') return;
+        try { window.insights(name, value === undefined ? '' : String(value)); }
+        catch (e) { /* tracker unavailable -- never break the tool */ }
+    }
+    track('planner:open');
+
+    /* Only the column's fixed type is emitted -- never the cell's text. */
+    function trackCellEdit(columnId) {
+        var col = currentTable && currentTable.columns.find(function (c) { return c.id === columnId; });
+        track('planner:op_cell', (col && col.type) || 'unknown');
+    }
+
+    window.addEventListener('pagehide', function () {
+        if (saveTimeout) track('planner:abandon', 'unsaved');
+    });
+
     let currentTable = null;
     let saveTimeout = null;
     const SAVE_DEBOUNCE_MS = 500;
@@ -115,6 +134,7 @@ const PlannerApp = (function() {
                 console.log('[PlannerApp] >>> init() - COMPLETE');
 
             } catch (error) {
+                track('planner:fail', 'db_open');
                 console.error('[PlannerApp] init() - ERROR:', error);
                 PlannerUI.showStatus('error', 'Failed to initialize');
             }
@@ -199,6 +219,7 @@ const PlannerApp = (function() {
         }
         
         PlannerUI.showToast('Row added', 'success');
+        track('planner:op_row', 'add');
     }
 
     function handleAddColumn() {
@@ -209,6 +230,7 @@ const PlannerApp = (function() {
         renderTable();
         debouncedSave();
         PlannerUI.showToast('Column added', 'success');
+        track('planner:op_col', 'add');
     }
 
     function handleClearTable() {
@@ -220,6 +242,7 @@ const PlannerApp = (function() {
                 PlannerOperations.clearTable(currentTable);
                 renderTable();
                 debouncedSave();
+                track('planner:op_clear');
                 PlannerUI.showToast('Table cleared', 'success');
             }
         );
@@ -242,10 +265,12 @@ const PlannerApp = (function() {
                             PlannerOperations.deleteColumn(currentTable, columnId, PlannerDB.removeColumn);
                             renderTable();
                             debouncedSave();
+                            track('planner:op_col', 'delete');
                             PlannerUI.showToast('Column deleted', 'success');
                         }
                     );
                 } else {
+                    track('planner:fail', 'last_column');
                     PlannerUI.showToast('Cannot delete last column', 'error');
                 }
                 break;
@@ -254,6 +279,7 @@ const PlannerApp = (function() {
                 if (PlannerOperations.deleteRow(currentTable, rowId)) {
                     renderTable();
                     debouncedSave();
+                    track('planner:op_row', 'delete');
                     PlannerUI.showToast('Row deleted', 'success');
                 }
                 break;
@@ -262,6 +288,7 @@ const PlannerApp = (function() {
                 if (PlannerOperations.moveRow(currentTable, rowId, target.dataset.direction)) {
                     renderTable();
                     debouncedSave();
+                    track('planner:op_row', 'move');
                 }
                 break;
 
@@ -291,6 +318,7 @@ const PlannerApp = (function() {
         if (value === '' || value === '-- Select --') return;
         
         if (PlannerOperations.updateCellValue(currentTable, rowId, columnId, value, PlannerDB.updateCell)) {
+            trackCellEdit(columnId);
             if (currentTable.columns.find(c => c.id === columnId)?.type === 'dropdown') {
                 PlannerRenderer.renderColumnCells(tbody, currentTable.columns.find(c => c.id === columnId), currentTable.rows, getDropdownOptions);
             }
@@ -316,6 +344,7 @@ const PlannerApp = (function() {
         if (value === '' || value === '-- Select --') return;
 
         if (PlannerOperations.updateCellValue(currentTable, rowId, columnId, value, PlannerDB.updateCell)) {
+            trackCellEdit(columnId);
             const column = currentTable.columns.find(c => c.id === columnId);
             if (column?.type === 'dropdown') {
                 PlannerRenderer.renderColumnCells(tbody, column, currentTable.rows, getDropdownOptions);
@@ -363,6 +392,8 @@ const PlannerApp = (function() {
         } else {
             sortState[columnId] = 'asc';
         }
+
+        track('planner:switch', 'sort:' + sortState[columnId]);
 
         // Save sort state to table for persistence
         currentTable.sortState = sortState;
@@ -423,6 +454,7 @@ const PlannerApp = (function() {
 
         PlannerUI.showColumnTypeModal(column, (newType, options) => {
             const updatedColumn = PlannerOperations.changeColumnType(currentTable, columnId, newType, PlannerDB.getLocalTimestamp);
+            track('planner:switch', 'type:' + newType);
             if (updatedColumn && options.length > 0) {
                 updatedColumn.options = options;
             }
@@ -440,6 +472,7 @@ const PlannerApp = (function() {
 
         PlannerUI.showAddDropdownValueModal(columnId, rowId, (value) => {
             if (PlannerOperations.saveDropdownValue(currentTable, columnId, rowId, value, PlannerDB.getLocalTimestamp)) {
+                track('planner:op_dropdown_add');
                 PlannerRenderer.renderColumnCells(tbody, column, currentTable.rows, getDropdownOptions);
                 debouncedSave();
                 PlannerUI.showToast('Value added', 'success');
@@ -460,6 +493,7 @@ const PlannerApp = (function() {
         a.click();
         
         URL.revokeObjectURL(url);
+        track('planner:op_export');
         PlannerUI.showToast('Exported successfully', 'success');
     }
 
@@ -476,15 +510,21 @@ const PlannerApp = (function() {
             try {
                 const imported = JSON.parse(event.target.result);
                 if (!isValidImportedTable(imported)) {
+                    track('planner:fail', 'import_format');
                     PlannerUI.showToast('Invalid file format', 'error');
                     return;
                 }
                 currentTable = imported;
+                track('planner:op_import');
                 PlannerDB.saveTable(currentTable).then(() => {
                     renderTable();
+                    track('planner:result', 'imported');
                     PlannerUI.showToast('Imported successfully', 'success');
+                }).catch(() => {
+                    track('planner:fail', 'save');
                 });
             } catch (err) {
+                track('planner:fail', 'import_format');
                 PlannerUI.showToast('Invalid file format', 'error');
             }
         };
@@ -497,10 +537,13 @@ const PlannerApp = (function() {
         PlannerUI.showStatus('saving');
 
         saveTimeout = setTimeout(async () => {
+            saveTimeout = null;
             try {
                 await PlannerDB.saveTable(currentTable);
+                track('planner:result', 'saved');
                 PlannerUI.showStatus('saved');
             } catch (error) {
+                track('planner:fail', error && error.name === 'QuotaExceededError' ? 'quota' : 'save');
                 console.error('[PlannerApp] Save error:', error);
                 PlannerUI.showStatus('error', 'Auto-save failed');
             }
@@ -509,13 +552,16 @@ const PlannerApp = (function() {
 
     async function saveTable() {
         if (saveTimeout) clearTimeout(saveTimeout);
+        saveTimeout = null;
 
         try {
             PlannerUI.showStatus('saving');
             await PlannerDB.saveTable(currentTable);
+            track('planner:result', 'saved');
             PlannerUI.showStatus('saved');
             PlannerUI.showToast('Table saved', 'success');
         } catch (error) {
+            track('planner:fail', error && error.name === 'QuotaExceededError' ? 'quota' : 'save');
             console.error('[PlannerApp] Save error:', error);
             PlannerUI.showStatus('error', 'Save failed');
             PlannerUI.showToast('Save failed', 'error');

@@ -1,6 +1,15 @@
 (function () {
     'use strict';
 
+    /* First-party usage signal only. This repo has no JS layer shared by the
+       six pages that own this branch, so the helper is duplicated per page. */
+    function track(name, value) {
+        if (typeof window.insights !== 'function') return;
+        try { window.insights(name, value === undefined ? '' : String(value)); }
+        catch (e) { /* tracker unavailable -- never break the tool */ }
+    }
+    track('date:open');
+
     /* =============================================
        TAMIL CALENDAR DATA
        ============================================= */
@@ -122,6 +131,7 @@
         }
 
         var tamilYear = tamilYearWindow(date);
+        if (!tamilYear) track('date:fail', 'astro');
         if (tamilYear) {
             var totalDays = civilDay(tamilYear.end) - civilDay(tamilYear.start);
             var elapsed = civilDay(date) - civilDay(tamilYear.start);
@@ -226,6 +236,7 @@
             .formatToParts(new Date())
             .find(function (p) { return p.type === 'timeZoneName'; }).value;
     } catch (e) {
+        track('date:fail', 'tz');
         tzShort = '';
     }
 
@@ -259,6 +270,7 @@
         var dateStr = now.getFullYear() + '-' + now.getMonth() + '-' + now.getDate();
 
         if (dateStr !== lastDateStr) {
+            track('date:result', lastDateStr === '' ? 'first' : 'rollover');
             lastDateStr = dateStr;
 
             // English
