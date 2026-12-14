@@ -262,14 +262,16 @@ body.has-site-frame > main#main-content.pulli {
 }
 
 /* The motif guide stays visible under a drawing finger. The script only adds
-   ghost--drawing while the stroke is live, so the guide recedes below the ink
-   instead of vanishing and leaving the player to draw from memory. */
+   ghost--drawing while the stroke is live. The drawn state is MORE opaque than
+   the idle guide (0.35 attribute) so the guide stays plainly readable against
+   the dark paper rather than receding into it. The live ink is distinguishable
+   by weight and brightness, not by fading the guide out. */
 .sheet .ghost {
     transition: opacity 120ms ease;
 }
 
 .sheet .ghost.ghost--drawing {
-    opacity: 0.22;
+    opacity: 0.6;
 }
 
 /* ---- the bar ------------------------------------------------------------- */
@@ -335,9 +337,13 @@ body.has-site-frame > main#main-content.pulli {
     text-align: left;
 }
 
-/* Once the full set fits in one row, keep every control inline and drop More.
-   Below that the same panel stays a popover instead of overflowing the bar. */
-@media (min-width: 1200px) {
+/* Below 900px the bar keeps four primary pills + More and the secondary
+   controls sit in the popover. From 900px up there is room for every control,
+   so More and its panel state are dropped and the panel lays out inline in a
+   single row — the same flat bar the tool had before the popover restructure.
+   The switch is one breakpoint, so the 900-1200 range cannot leave the panel
+   floating or wrap to a second row. */
+@media (min-width: 900px) {
     .pulli-bar-inner {
         max-width: none;
     }
@@ -386,6 +392,24 @@ body.has-site-frame > main#main-content.pulli {
     scroll-snap-align: center;
     -webkit-tap-highlight-color: transparent;
     transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+/* The full inline row needs less breathing room in the 900-1199 band: keep the
+   44px targets and 12px labels, but tighten padding and gap so all controls
+   fit one row without overflowing before the roomier layout takes over. */
+@media (min-width: 900px) and (max-width: 1199px) {
+    .pulli-bar {
+        padding-inline: 0.375rem;
+    }
+
+    .pulli-bar-inner {
+        gap: 0;
+        padding-inline: 0;
+    }
+
+    .pill {
+        padding-inline: 0.08rem;
+    }
 }
 
 .pill:hover:not(:disabled) {
@@ -607,6 +631,20 @@ body.has-site-frame > main#main-content.pulli {
     .sheet-foot {
         margin-top: 0.35rem;
         font-size: 0.75rem;
+    }
+}
+
+/* The 44px touch targets never shrink, but on the narrowest phones the
+   horizontal padding and gap tighten so four primary pills + More still fit
+   inside the bar with no overflow. */
+@media (max-width: 359px) {
+    .pulli-bar-inner {
+        gap: 1px;
+        padding-inline: 1px;
+    }
+
+    .pill {
+        padding-inline: 0.2rem;
     }
 }
 
