@@ -19,59 +19,11 @@
     box-shadow: 0 18px 45px -30px var(--shadow-color, rgba(0, 0, 0, 0.8));
 }
 
-.ts-card-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-}
-
-.ts-label {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: 0.76rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-}
-
-.ts-live {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    color: var(--success-text);
-    font-size: 0.76rem;
-    font-weight: 600;
-}
-
-.ts-dot {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background: var(--success);
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 55%, transparent);
-    animation: ts-pulse 2s ease-out infinite;
-}
-
-@keyframes ts-pulse {
-    0% {
-        box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 55%, transparent);
-    }
-    70% {
-        box-shadow: 0 0 0 0.45rem color-mix(in srgb, var(--success) 0%, transparent);
-    }
-    100% {
-        box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 0%, transparent);
-    }
-}
-
+/* The value is the page. Everything else sits under it. */
 .ts-value {
     display: block;
     width: 100%;
-    margin: var(--space-5) 0 var(--space-4);
+    margin: 0 0 var(--space-4);
     overflow-x: auto;
     color: var(--text-primary);
     font-family: var(--font-mono);
@@ -85,16 +37,203 @@
     user-select: all;
 }
 
+/* Anything longer than the two compact presets shrinks: an ISO stamp is 23
+   characters and would otherwise be clipped on a phone. */
+.ts-value[data-long] {
+    font-size: clamp(1rem, 4vw, 1.6rem);
+    letter-spacing: 0.02em;
+}
+
+.ts-format-row,
+.ts-custom-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin: 0 0 var(--space-4);
+}
+
+.ts-format-row label,
+.ts-custom-label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.ts-select,
+.ts-custom-input {
+    flex: 1 1 20rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--bg-inset);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.88rem;
+}
+
+.ts-select {
+    cursor: pointer;
+}
+
+/* Mono, so a pattern lines up with the legend under it. Border width never
+   changes -- only its colour -- so the error state cannot shift the layout. */
+.ts-custom-input {
+    font-family: var(--font-mono);
+}
+
+.ts-custom-input::placeholder {
+    color: var(--text-muted);
+}
+
+.ts-custom-input[aria-invalid="true"] {
+    border-color: var(--danger);
+}
+
+/* Author display:flex would beat the user agent's [hidden] rule, leaving the
+   row visible under a preset. The attribute stays the only switch. */
+.ts-custom-row[hidden] {
+    display: none;
+}
+
+.ts-format-error {
+    flex-basis: 100%;
+    margin: 0;
+    min-height: 1.45em;
+    color: var(--danger-text);
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+.ts-format-error:empty {
+    display: none;
+}
+
+/* Units: closed by default, and only reachable while Custom is chosen, so the
+   page shows no legend to someone who never needs one. */
+.ts-units {
+    flex-basis: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.ts-units summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ts-units summary:hover {
+    color: var(--accent);
+}
+
+/* One row per unit, every variant of it with the string it produces. A variant
+   without its output would be a list of letters; this is the whole legend. */
+.ts-variants {
+    width: 100%;
+    margin: 0 0 var(--space-3);
+    border-collapse: collapse;
+}
+
+.ts-variants caption {
+    padding-bottom: var(--space-2);
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    text-align: left;
+}
+
+.ts-variants caption code {
+    padding: 0;
+    background: none;
+    color: var(--text-secondary);
+    font-size: 1em;
+}
+
+.ts-variants th,
+.ts-variants td {
+    padding: 0.35rem 0.75rem 0.35rem 0;
+    text-align: left;
+    vertical-align: baseline;
+}
+
+.ts-variants tr + tr {
+    border-top: 1px solid var(--border);
+}
+
+.ts-variants th {
+    width: 5.5rem;
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.ts-variants td {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.9rem;
+}
+
+.ts-variants td span {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    white-space: nowrap;
+}
+
+.ts-variants code {
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.ts-variants samp {
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.ts-note {
+    margin: var(--space-2) 0 0;
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    line-height: 1.6;
+}
+
+.ts-note code {
+    padding: 0.08em 0.3em;
+    border-radius: var(--radius-sm);
+    background: var(--bg-inset);
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+}
+
 .ts-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3) var(--space-4);
+    gap: var(--space-3);
 }
 
+/* Icon only: the value above it is what gets copied, so no label is needed. */
 .ts-copy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
     min-height: 2.75rem;
-    padding-inline: var(--space-5);
+    padding: 0;
 }
 
 .ts-copy.is-copied {
@@ -107,158 +246,12 @@
     min-height: 1.5em;
     margin: 0;
     color: var(--success-text);
-    font-size: 0.88rem;
+    font-size: 0.82rem;
     line-height: 1.45;
 }
 
 .ts-status.is-error {
     color: var(--danger);
-}
-
-.ts-format-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-    margin: 0 0 var(--space-4);
-}
-
-.ts-format-row label {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    color: var(--text-secondary);
-    font-size: 0.82rem;
-    font-weight: 600;
-}
-
-.ts-select {
-    flex: 1 1 20rem;
-    min-width: 0;
-    padding: 0.5rem 0.65rem;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--bg-inset);
-    color: var(--text-primary);
-    font: inherit;
-    font-size: 0.88rem;
-    cursor: pointer;
-}
-
-.ts-note code {
-    padding: 0.08em 0.3em;
-    border-radius: var(--radius-sm);
-    background: var(--bg-inset);
-    font-family: var(--font-mono);
-    font-size: 0.9em;
-}
-
-.ts-help {
-    max-width: 54rem;
-    margin: var(--space-5) auto 0;
-    padding: var(--space-4) var(--space-5);
-    background: color-mix(in srgb, var(--bg-secondary) 70%, transparent);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-}
-
-.ts-help summary {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    color: var(--text-primary);
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.ts-help summary:hover {
-    color: var(--accent);
-}
-
-/* Pattern -> output. The legend's whole job: show the format and the string
-   it produces, side by side, without a paragraph in between. */
-.ts-samples {
-    width: 100%;
-    margin: var(--space-4) 0 0;
-    border-collapse: collapse;
-    font-size: 0.9rem;
-}
-
-.ts-samples caption {
-    padding-bottom: var(--space-2);
-    color: var(--text-secondary);
-    font-size: 0.82rem;
-    text-align: left;
-}
-
-.ts-samples caption code {
-    padding: 0;
-    background: none;
-    color: inherit;
-    font-size: 1em;
-}
-
-.ts-samples th,
-.ts-samples td {
-    padding: 0.42rem 0.75rem 0.42rem 0;
-    text-align: left;
-    vertical-align: baseline;
-}
-
-.ts-samples th {
-    color: var(--accent);
-    font-family: var(--font-mono);
-    font-size: 0.9em;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.ts-samples td {
-    color: var(--text-primary);
-    font-family: var(--font-mono);
-    font-size: 0.9em;
-    font-variant-numeric: tabular-nums;
-}
-
-.ts-samples tr + tr {
-    border-top: 1px solid var(--border);
-}
-
-.ts-samples code {
-    padding: 0;
-    background: none;
-    color: inherit;
-}
-
-/* The unit list is a reference, not prose: chips that wrap, nothing to read. */
-.ts-units {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem 0.55rem;
-    margin: var(--space-4) 0 0;
-    color: var(--text-secondary);
-    font-size: 0.82rem;
-}
-
-.ts-units code {
-    padding: 0.08em 0.3em;
-    border-radius: var(--radius-sm);
-    background: var(--bg-inset);
-    font-family: var(--font-mono);
-    font-size: 0.9em;
-}
-
-.ts-note {
-    max-width: 54rem;
-    margin: var(--space-4) auto 0;
-    color: var(--text-secondary);
-    font-size: 0.88rem;
-    line-height: 1.65;
-}
-
-.ts-help .ts-note {
-    margin-right: 0;
-    margin-left: 0;
 }
 
 /* The floating theme gear sits at the bottom-right of the viewport. Leave
@@ -268,37 +261,15 @@
 }
 
 @media (max-width: 640px) {
-    /* A pattern and its output cannot share a 320px line: stack each row. */
-    .ts-samples,
-    .ts-samples tbody,
-    .ts-samples tr,
-    .ts-samples th,
-    .ts-samples td {
-        display: block;
-        width: auto;
-    }
-
-    .ts-samples th {
-        padding-bottom: 0.1rem;
-        white-space: normal;
-    }
-
-    .ts-samples td {
-        padding: 0 0 0.5rem 0.9rem;
-    }
-
-    .ts-samples tr + tr {
-        border-top: 1px solid var(--border);
-        padding-top: 0.4rem;
-    }
-
-    .ts-format-row {
+    .ts-format-row,
+    .ts-custom-row {
         flex-direction: column;
         align-items: stretch;
         gap: var(--space-2);
     }
 
-    .ts-select {
+    .ts-select,
+    .ts-custom-input {
         flex-basis: auto;
         width: 100%;
     }
@@ -307,153 +278,8 @@
         letter-spacing: 0.02em;
     }
 
-    .ts-copy {
-        width: 100%;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .ts-dot {
-        animation: none;
-    }
-}
-
-/* Custom format row.
-   Mirrors .ts-format-row / .ts-select above so the new row keeps the same
-   rhythm; no new colours, motion, fonts or external assets. */
-
-/* .ts-select only reached a 44px target by padding accident. Make the
-   file's 2.75rem convention explicit so it cannot regress with font size. */
-.ts-select {
-    min-height: 2.75rem;
-}
-
-/* Same wrapping row as .ts-format-row; the hint, preview and error then
-   take a full line each through flex-basis below. min-width: 0 lets the
-   input shrink instead of pushing the card wider. */
-.ts-custom-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-    margin: 0 0 var(--space-4);
-}
-
-/* Author display:flex would beat the user agent's [hidden] rule, leaving
-   the row visible under a preset. The attribute stays the only switch. */
-.ts-custom-row[hidden] {
-    display: none;
-}
-
-/* .ts-format-row label is scoped to that row, so the custom label needs
-   the same declarations rather than a restructuring of the selectors. */
-.ts-custom-label {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    color: var(--text-secondary);
-    font-size: 0.82rem;
-    font-weight: 600;
-}
-
-/* The .ts-select box again, in mono so patterns line up while typing.
-   Border width never changes -- only its colour -- so the error state
-   cannot shift the layout. The shared focus ring is left alone. */
-.ts-custom-input {
-    flex: 1 1 20rem;
-    min-width: 0;
-    min-height: 2.75rem;
-    padding: 0.5rem 0.65rem;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--bg-inset);
-    color: var(--text-primary);
-    font-family: var(--font-mono);
-    font-size: 0.88rem;
-    transition: border-color var(--transition-fast);
-}
-
-.ts-custom-input::placeholder {
-    color: var(--text-muted);
-}
-
-.ts-custom-input[aria-invalid="true"] {
-    border-color: var(--danger);
-}
-
-.ts-format-hint,
-.ts-format-preview,
-.ts-format-error {
-    flex-basis: 100%;
-    min-width: 0;
-    margin: 0;
-    font-size: 0.88rem;
-    line-height: 1.45;
-}
-
-.ts-format-hint {
-    color: var(--text-secondary);
-}
-
-/* Parallel to .ts-note code, which does not reach this row. */
-.ts-format-hint code {
-    padding: 0.08em 0.3em;
-    border-radius: var(--radius-sm);
-    background: var(--bg-inset);
-    font-family: var(--font-mono);
-    font-size: 0.9em;
-}
-
-.ts-format-preview {
-    color: var(--text-secondary);
-    /* A long pattern wraps inside the card instead of widening it. */
-    overflow-wrap: anywhere;
-}
-
-.ts-preview-value {
-    color: var(--text-primary);
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-}
-
-/* Reserve the error line even while it is empty, like .ts-status, so
-   typing and deleting an error never pushes the copy button. */
-.ts-format-error {
-    min-height: 1.45em;
-    color: var(--danger-text);
-}
-
-.ts-format-error:empty {
-    visibility: hidden;
-}
-
-/* Long patterns: shrink the value rather than lean on the existing
-   overflow-x: auto inside .ts-value. The scroll stays as the last resort
-   for extreme lengths, so the page itself never scrolls sideways. */
-.ts-value[data-long] {
-    font-size: clamp(1rem, 4vw, 1.6rem);
-    letter-spacing: 0.02em;
-}
-
-@media (max-width: 640px) {
-    /* Stack the label above the control, as .ts-format-row already does. */
-    .ts-custom-row {
-        flex-direction: column;
-        align-items: stretch;
-        gap: var(--space-2);
-    }
-
-    .ts-custom-input {
-        flex-basis: auto;
-        width: 100%;
-    }
-
-    /* In a column flex container a percentage flex-basis is a height, so
-       the full-width lines go back to auto and stretch instead. */
-    .ts-format-hint,
-    .ts-format-preview,
-    .ts-format-error {
-        flex-basis: auto;
+    .ts-value[data-long] {
+        font-size: clamp(0.85rem, 4vw, 1.25rem);
     }
 
     /* At 360px a short error wraps to two lines; reserve both. */
@@ -461,14 +287,21 @@
         min-height: calc(1.45em * 2);
     }
 
-    .ts-value[data-long] {
-        font-size: clamp(0.85rem, 4vw, 1.25rem);
+    /* A unit and its variants cannot share a 320px line: stack them. */
+    .ts-variants,
+    .ts-variants tbody,
+    .ts-variants tr,
+    .ts-variants th,
+    .ts-variants td {
+        display: block;
+        width: auto;
     }
-}
 
-/* The only motion added here is the border colour transition above. */
-@media (prefers-reduced-motion: reduce) {
-    .ts-custom-input {
-        transition: none;
+    .ts-variants th {
+        padding-bottom: 0.1rem;
+    }
+
+    .ts-variants td {
+        padding: 0 0 0.45rem 0.9rem;
     }
 }

@@ -5,12 +5,10 @@
     'use strict';
 
     var valueEl = document.getElementById('timestamp-value');
-    var humanEl = document.getElementById('human-time');
     var timezoneEl = document.getElementById('timezone');
     var formatSelect = document.getElementById('format-select');
     var customRow = document.getElementById('custom-row');
     var customInput = document.getElementById('custom-format');
-    var previewEl = document.getElementById('format-preview-value');
     var errorEl = document.getElementById('format-error');
     var copyBtn = document.getElementById('copy-timestamp');
     var statusEl = document.getElementById('copy-status');
@@ -401,38 +399,18 @@
         timezoneName = '';
     }
 
-    var humanFormat = null;
-    try {
-        humanFormat = new Intl.DateTimeFormat(undefined, {
-            weekday: 'long',
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hour12: false
-        });
-    } catch (e) {
-        humanFormat = null;
-    }
-
     var copiedTimer = null;
     var saveTimer = null;
     var holdValue = '';
     var holdUntil = 0;
     var lastValue = '';
-    var lastHumanSecond = -1;
+    var lastZoneSecond = -1;
     var lastTimezone = '';
 
     function pad(value, width) {
         var text = String(value);
         while (text.length < width) text = '0' + text;
         return text;
-    }
-
-    function formatHuman(date) {
-        return humanFormat ? humanFormat.format(date) : date.toLocaleString();
     }
 
     function formatTimezone(date) {
@@ -649,24 +627,11 @@
             lastValue = stamp;
         }
 
-        // The preview only exists for a custom pattern, and only reflects a
-        // pattern that compiles: half a pattern is not a preview.
-        if (mode === 'custom' && previewEl) {
-            var preview = customFormatter ? customFormatter.format(now) : '—';
-            if (preview !== previewEl.textContent) previewEl.textContent = preview;
-        }
-
-        // The details section is secondary; refresh it once per second
-        // instead of twenty times, and only when the text actually changes.
+        // The zone is the only secondary fact on the page; refresh it once a
+        // second rather than on every tick.
         var secondKey = Math.floor(now.getTime() / 1000);
-        if (secondKey !== lastHumanSecond) {
-            lastHumanSecond = secondKey;
-            if (humanEl) {
-                var human = formatHuman(now);
-                humanEl.textContent = human;
-                if (/[\u0B80-\u0BFF]/.test(human)) humanEl.lang = 'ta';
-                else humanEl.removeAttribute('lang');
-            }
+        if (secondKey !== lastZoneSecond) {
+            lastZoneSecond = secondKey;
             var timezone = formatTimezone(now);
             if (timezoneEl && timezone !== lastTimezone) {
                 timezoneEl.textContent = timezone;
@@ -693,16 +658,13 @@
             if (!copied) {
                 selectValue();
                 track('timestamp:copy', 'denied');
-                setStatus(
-                    'Could not copy automatically. The timestamp is selected — press Ctrl+C (⌘C on Mac).',
-                    true
-                );
+                setStatus('Could not copy — press Ctrl+C (⌘C on Mac).', true);
                 return;
             }
 
             copyDone = true;
             track('timestamp:copy', 'ok');
-            setStatus('Copied ' + value + ' — ready to paste.');
+            setStatus('Copied');
             copyBtn.classList.add('is-copied');
             if (copiedTimer) window.clearTimeout(copiedTimer);
             copiedTimer = window.setTimeout(function () {
