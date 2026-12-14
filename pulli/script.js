@@ -1604,8 +1604,9 @@
 
   function savePng() {
     var copy = svg.cloneNode(true);
-    var cssW = L.w;
-    var cssH = L.h;
+    var svgRect = svg.getBoundingClientRect();
+    var cssW = Math.max(1, Math.round(svgRect.width));
+    var cssH = Math.max(1, Math.round(svgRect.height));
     var scale = 2;
     var w = Math.round(cssW * scale);
     var h = Math.round(cssH * scale);
@@ -1613,6 +1614,7 @@
     var paper;
     var ink;
     var dotCol;
+    var kumkum;
     var url;
     var img;
     var limit;
@@ -1620,10 +1622,13 @@
       limit = maxEdge / Math.max(w, h);
       w = Math.round(w * limit);
       h = Math.round(h * limit);
+      cssW = Math.round(w / 2);
+      cssH = Math.round(h / 2);
     }
-    paper = (getComputedStyle(root).getPropertyValue('--paper') || '#f7f0e2').trim() || '#f7f0e2';
+    paper = (getComputedStyle(layer).backgroundColor || getComputedStyle(root).getPropertyValue('--paper') || '#f7f0e2').trim() || '#f7f0e2';
     ink = (getComputedStyle(root).getPropertyValue('--ink') || '#17140e').trim() || '#17140e';
     dotCol = (getComputedStyle(root).getPropertyValue('--dot') || '#b9ad96').trim() || '#b9ad96';
+    kumkum = (getComputedStyle(root).getPropertyValue('--kumkum') || '#a3341f').trim() || '#a3341f';
 
     Array.prototype.forEach.call(copy.querySelectorAll('.cell-ring, .ghost'), function (n) {
       if (n.parentNode) n.parentNode.removeChild(n);
@@ -1636,7 +1641,7 @@
       p.setAttribute('fill', 'none');
     });
     Array.prototype.forEach.call(copy.querySelectorAll('.dot'), function (d) {
-      d.setAttribute('fill', d.classList.contains('inked') ? '#a3341f' : dotCol);
+      d.setAttribute('fill', d.classList.contains('inked') ? kumkum : dotCol);
     });
     copy.setAttribute('width', String(cssW));
     copy.setAttribute('height', String(cssH));
