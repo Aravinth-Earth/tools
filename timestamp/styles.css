@@ -49,12 +49,10 @@
     user-select: all;
 }
 
-/* Anything longer than the two compact presets shrinks: an ISO stamp is 23
-   characters and would otherwise be clipped on a phone. */
-.ts-value[data-long] {
-    font-size: clamp(1rem, 4vw, 1.6rem);
-    letter-spacing: 0.02em;
-}
+/* The size is fitted to the string in script (fitValue): one rule for every
+   format, so switching from the 17-character stamp to the 23-character ISO one
+   does not jump between two sizes. The fallback above still applies if that
+   never runs. */
 
 .ts-format-row {
     display: flex;
@@ -346,10 +344,6 @@
 
     .ts-value {
         letter-spacing: 0.02em;
-    }
-
-    .ts-value[data-long] {
-        font-size: clamp(0.85rem, 4vw, 1.25rem);
     }
 
     /* At 360px a short error wraps to two lines; reserve both. */
