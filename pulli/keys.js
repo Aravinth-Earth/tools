@@ -70,6 +70,7 @@
     toggleBtn = document.createElement('button');
     toggleBtn.type = 'button';
     toggleBtn.id = 'keys-toggle';
+    toggleBtn.dataset.e = 'pulli:keyboard';
     toggleBtn.className = 'pill';
     toggleBtn.textContent = 'Keyboard';
     toggleBtn.setAttribute('aria-label', 'Draw with the keyboard');

@@ -94,6 +94,14 @@
     shareBtn.disabled = state.loops.length === 0;
   }
 
+  /* -------------------------------------------------------------- insights */
+  // Usage counts only: a bounded event name and a short bucket or count. No
+  // stroke geometry, text, URL or identifier ever reaches track().
+  var loopTailEmittedAt = -1;   // index of the last loop whose dots were sent
+  var lastFailAt = 0;           // game:fail is capped at one per 3 seconds
+  var sessionLoopsClosed = 0;   // loops closed during this page load
+  var closeSent = false;        // game:close fires at most once per page load
+
   try { if (history && 'scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) { /* ignore */ }
 
   /* --------------------------------------------------------------- storage */
@@ -228,6 +236,25 @@
 
   function track(event, value) {
     try { if (window.insights) window.insights(event, value); } catch (e) { /* silent */ }
+  }
+
+  // game:loop budget: loops 1-10 are sent one by one, then only every tenth
+  // (20, 30, …). The final loop is sent when a sheet is archived, so a 96-loop
+  // sheet spends ~20 of the 60 explicit events rather than 96.
+  function trackLoop(index, dots) {
+    if (index <= 10 || index % 10 === 0) {
+      track('game:loop', dots);
+      loopTailEmittedAt = index;
+    }
+  }
+
+  // The "where does it go wrong" signal: a fixed reason word, at most one
+  // every three seconds, so a single bad stroke cannot flood the counter.
+  function fail(reason) {
+    var now = Date.now();
+    if (now - lastFailAt < 3000) return;
+    lastFailAt = now;
+    track('game:fail', reason);
   }
   /* ---------------------------------------------------------------- layout */
 
@@ -826,7 +853,7 @@
     try { ink.setPointerCapture(e.pointerId); } catch (err) { /* pointer capture is best-effort */ }
     paintStroke(stroke.pts, null, true);
     setProgressTitle(0);
-    if (!started) { started = true; track('game', 'start'); }
+    if (!started) { started = true; track('game:start', String(state.grid)); }
     e.preventDefault();
   }
 
@@ -845,7 +872,7 @@
     if (stroke.pts.length > 400) minD = SAMPLE * 3;
     else if (stroke.pts.length > 200) minD = SAMPLE * 2;
     if (dx * dx + dy * dy < minD * minD) return;
-    if (p.x < 0 || p.y < 0 || p.x > 1 || p.y > 1) return;   // off the cell
+    if (p.x < 0 || p.y < 0 || p.x > 1 || p.y > 1) { fail('offcell'); return; }   // off the cell
     stroke.pts.push(p);
     if (crossesEarlier(stroke.pts, stroke.pts.length - 1)) { retract(); return; }
     paintStroke(stroke.pts, null, true);
@@ -867,7 +894,7 @@
     if (!stroke || e.pointerId !== activePointer || busy) return;
     releaseCapture(e);
     pts = stroke.pts;
-    if (pts.length < MIN_POINTS) { abandon(pts, 'Too short.'); return; }
+    if (pts.length < MIN_POINTS) { fail('short'); abandon(pts, 'Too short.'); return; }
 
     first = pts[0];
     last = cellPoint(e);
@@ -885,16 +912,17 @@
 
     // Lifting near the start closes the loop; lifting just short of it is
     // forgiven, because a hand is not a plotter.
-    if (gap > closeR) { abandon(pts, 'It did not close at the start.'); return; }
+    if (gap > closeR) { fail('notclosed'); abandon(pts, 'It did not close at the start.'); return; }
     if (closingCrosses(pts)) { retract(); return; }
 
     // The closing chord is part of the shape we judge, so test the rendered
     // closed polyline (not the raw stroke) for size and dot containment.
     rendered = renderedPolyline(pts, true);
-    if (polygonArea(rendered) < 0.07 * 0.07) { abandon(pts, 'Too small to hold a dot.'); return; }
+    if (polygonArea(rendered) < 0.07 * 0.07) { fail('short'); abandon(pts, 'Too small to hold a dot.'); return; }
 
     dots = dotsInside(rendered);
     if (!dots.length) {
+      fail('nodot');
       tone(196, 0.12, 'triangle', 0.04);
       abandon(pts, 'That loop did not hold a dot.');
       return;
@@ -957,6 +985,7 @@
     var dur = 280;
     var gen;
     if (!stroke) return;
+    fail('crossed');
     pts = stroke.pts;
     n = pts.length;
     stroke = null;
@@ -1040,6 +1069,7 @@
     if (mode !== 'focus' && mode !== 'sheet') return;
     if (currentView() === mode) return;
     state.settings.view = mode;
+    track('game:view', mode);
     applyViewAttr();
     updateViewToggle();
     applyFocusLayout();
@@ -1161,6 +1191,7 @@
     if (sharedMode) { announce('Cannot replay a shared sheet.'); return; }
     n = state.loops.length;
     if (!n) { announce('The sheet is empty.'); return; }
+    track('game:replay', n);
     closeAbout && closeAbout();
     replayActive = true;
     replayGen++;
@@ -1425,6 +1456,8 @@
       : null;
   }
   function showFit(cell, value) {
+    // Only a fit the player actually sees is counted, rounded to tens.
+    track('game:fit', String(Math.round(value / 10) * 10));
     if (reduced) {
       announce('Loop closed. Fit ' + value + '.');
       return;
@@ -1542,7 +1575,8 @@
     rememberView();
     hint.hidden = true;
 
-    track('loop', dots.length);
+    sessionLoopsClosed += 1;
+    trackLoop(state.loops.length, dots.length);
     announce(dots.length === 1
       ? 'Loop closed around one dot.'
       : 'Loop closed around ' + dots.length + ' dots.');
@@ -1654,6 +1688,7 @@
   function archiveAndReset() {
     var archivedLoops = state.loops.length;
     var sheets;
+    var tail;
     var next = state.grid;
     if (archivedLoops > 0) {
       sheets = loadSheets();
@@ -1673,6 +1708,13 @@
         if (archivedLoops >= 20) next = 5;
         else if (archivedLoops >= 12 && state.grid < 4) next = 4;
         else next = state.grid;
+      }
+      track('game:newsheet', String(next));
+      // The every-tenth rule would skip the final loop of a short sheet, so
+      // report that tail as the sheet is archived.
+      if (loopTailEmittedAt !== archivedLoops) {
+        tail = state.loops[state.loops.length - 1];
+        if (tail) { track('game:loop', tail.dots.length); loopTailEmittedAt = archivedLoops; }
       }
     }
     state.loops = [];
@@ -1765,6 +1807,7 @@
     try {
       url = window.PulliShare.linkFor(sheet);
     } catch (e) {
+      track('game:share', 'failed');
       announce('Could not make a link for this sheet.');
       return;
     }
@@ -1776,6 +1819,7 @@
     function finishFail() {
       if (done) return;
       done = true;
+      track('game:share', 'failed');
       shareInFlight = false;
       try {
         history.replaceState(null, '', location.pathname + location.search + (tokenPart ? '#s=' + tokenPart : ''));
@@ -1783,26 +1827,28 @@
       announceLockedUntil = Date.now() + 3000;
       if (live) live.textContent = 'Could not copy the link. It is in the address bar — copy it from there.';
     }
-    function finishOk() {
+    function finishOk(kind) {
       if (done) return;
       done = true;
+      track('game:share', kind === 'fallback' ? 'fallback' : 'copied');
       shareInFlight = false;
       announce('Link copied. It carries ' + loops.length + (loops.length === 1 ? ' loop.' : ' loops.'));
     }
+    function copiedWithFallback() { finishOk('fallback'); }
     timeoutId = setTimeout(function () { finishFail(); }, 900);
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function () {
         clearTimeout(timeoutId);
-        finishOk();
+        finishOk('copied');
       }, function () {
         clearTimeout(timeoutId);
         // try fallback
-        fallbackCopyLink(url, loops.length, finishOk, finishFail);
+        fallbackCopyLink(url, loops.length, copiedWithFallback, finishFail);
       });
       return;
     }
     clearTimeout(timeoutId);
-    fallbackCopyLink(url, loops.length, finishOk, finishFail);
+    fallbackCopyLink(url, loops.length, copiedWithFallback, finishFail);
   }
 
   function fallbackCopyLink(url, count, onOk, onFail) {
@@ -1978,7 +2024,7 @@
     return false;
   }
 
-  function savePng() {
+  function savePngInner() {
     var copy = svg.cloneNode(true);
     var svgRect = svg.getBoundingClientRect();
     var cssW = Math.max(1, Math.round(svgRect.width));
@@ -2043,7 +2089,7 @@
           canvas.toBlob(function (png) {
             var a2;
             var u2;
-            if (!png) { announce('Could not save PNG.'); return; }
+            if (!png) { track('err', 'export_png'); announce('Could not save PNG.'); return; }
             u2 = URL.createObjectURL(png);
             a2 = document.createElement('a');
             a2.href = u2;
@@ -2052,24 +2098,35 @@
             a2.click();
             document.body.removeChild(a2);
             setTimeout(function () { URL.revokeObjectURL(u2); }, 2000);
+            track('game:export', 'png');
             announce('Sheet saved as a PNG file.');
           }, 'image/png');
         } else {
+          track('err', 'export_png');
           announce('PNG export is not available here.');
         }
       } catch (e) {
         URL.revokeObjectURL(url);
+        track('err', 'export_png');
         announce('Could not save PNG.');
       }
     };
     img.onerror = function () {
       URL.revokeObjectURL(url);
+      track('err', 'export_png');
       announce('Could not save PNG.');
     };
     img.src = url;
   }
 
-  function saveSvg() {
+  function savePng() {
+    // The image decoder is asynchronous; its own failure paths are tracked
+    // above. This wrapper catches only the synchronous setup failures.
+    try { savePngInner(); }
+    catch (e) { track('err', 'export_png'); announce('Could not save PNG.'); }
+  }
+
+  function saveSvgInner() {
     var copy = svg.cloneNode(true);
     var text;
     var blob;
@@ -2107,6 +2164,16 @@
     document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
     announce('Sheet saved as an SVG file.');
+  }
+
+  function saveSvg() {
+    try {
+      saveSvgInner();
+      track('game:export', 'svg');
+    } catch (e) {
+      track('err', 'export_svg');
+      announce('Could not save SVG.');
+    }
   }
 
   function loadSheets() {
@@ -2181,6 +2248,7 @@
   function toggleGhost() {
     if (!state.settings) state.settings = { sound: true, ghosts: true };
     state.settings.ghosts = !(state.settings.ghosts !== false);
+    track('game:ghost', state.settings.ghosts === false ? 'off' : 'on');
     if (localState && localState.settings) localState.settings.ghosts = state.settings.ghosts;
     updateGhostToggle();
     if (state.settings.ghosts === false) {
@@ -2271,6 +2339,7 @@
   function flushOnHide() {
     if (stroke) cancelStroke();
     state.lastSeen = Date.now();
+    if (!closeSent) { closeSent = true; track('game:close', sessionLoopsClosed); }
     // Flush the save, but never clobber a fuller sheet that was written
     // after this page loaded.
     try {
@@ -2346,7 +2415,7 @@
     saveBtn.disabled = state.loops.length === 0;
     syncShareBtn();
     hint.hidden = state.loops.length > 0;
-    if (state.loops.length) { restoreView(); markResume(); }
+    if (state.loops.length) { restoreView(); markResume(); track('game:resume', state.loops.length); }
     syncFromHash();
     renderGhost();
     if (!exportPngBtn) {
@@ -2354,6 +2423,7 @@
       exportPngBtn.type = 'button';
       exportPngBtn.className = 'pill';
       exportPngBtn.id = 'export-png';
+      exportPngBtn.dataset.e = 'pulli:png';
       exportPngBtn.textContent = 'Save PNG';
       exportPngBtn.addEventListener('click', savePng);
       var actions = about.querySelector('.about-actions');
@@ -2366,6 +2436,7 @@
       ghostToggle.type = 'button';
       ghostToggle.className = 'pill';
       ghostToggle.id = 'ghost-toggle';
+      ghostToggle.dataset.e = 'pulli:ghost';
       ghostToggle.textContent = (state.settings && state.settings.ghosts === false) ? 'Motif ghosts: off' : 'Motif ghosts: on';
       ghostToggle.setAttribute('aria-pressed', String(!(state.settings && state.settings.ghosts === false)));
       ghostToggle.addEventListener('click', toggleGhost);
@@ -2384,6 +2455,7 @@
       viewToggle.type = 'button';
       viewToggle.className = 'pill';
       viewToggle.id = 'view-toggle';
+      viewToggle.dataset.e = 'pulli:view';
       viewToggle.setAttribute('aria-keyshortcuts', 'v');
       viewToggle.addEventListener('click', toggleView);
       var barInnerV = document.querySelector('.pulli-bar-inner');
@@ -2400,6 +2472,7 @@
       newSheetBtn.type = 'button';
       newSheetBtn.className = 'pill';
       newSheetBtn.id = 'new-sheet';
+      newSheetBtn.dataset.e = 'pulli:newsheet';
       newSheetBtn.textContent = 'Start a new sheet';
       newSheetBtn.addEventListener('click', startNewSheet);
       var actionsNS = about.querySelector('.about-actions');
@@ -2413,6 +2486,7 @@
       replayBtn.type = 'button';
       replayBtn.className = 'pill';
       replayBtn.id = 'replay-btn';
+      replayBtn.dataset.e = 'pulli:replay';
       replayBtn.textContent = 'Replay the sheet';
       replayBtn.addEventListener('click', function () {
         if (replayActive) stopReplay();
