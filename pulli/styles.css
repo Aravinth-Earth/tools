@@ -260,6 +260,17 @@ body.has-site-frame > main#main-content.pulli {
     stroke-opacity: 0.98;
 }
 
+/* The motif guide stays visible under a drawing finger. The script only adds
+   ghost--drawing while the stroke is live, so the guide recedes below the ink
+   instead of vanishing and leaving the player to draw from memory. */
+.sheet .ghost {
+    transition: opacity 120ms ease;
+}
+
+.sheet .ghost.ghost--drawing {
+    opacity: 0.22;
+}
+
 /* ---- the bar ------------------------------------------------------------- */
 
 /* The bar belongs to the sheet: paper-tinted, no hard band, safe-area aware.
@@ -775,6 +786,7 @@ body.has-site-frame > main#main-content.pulli {
 @media (prefers-reduced-motion: reduce) {
     .pill,
     .sheet .dot,
+    .sheet .ghost,
     .sheet-layer {
         transition: none;
         animation: none;

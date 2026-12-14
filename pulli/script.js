@@ -380,6 +380,20 @@
     if (g) g.textContent = '';
   }
 
+  // The guide stays on the cell for the whole stroke. Only its emphasis drops
+  // while the finger is down; the node is never removed or hidden mid-stroke.
+  function setGhostDrawing(drawing) {
+    var g = ensureGhostLayer();
+    var nodes;
+    var i;
+    if (!g) return;
+    nodes = g.querySelectorAll('.ghost');
+    for (i = 0; i < nodes.length; i++) {
+      if (drawing) nodes[i].classList.add('ghost--drawing');
+      else nodes[i].classList.remove('ghost--drawing');
+    }
+  }
+
   function renderGhost() {
     var g;
     var cell;
@@ -388,9 +402,14 @@
     var dotColor;
     g = ensureGhostLayer();
     if (!g) return;
+    if (stroke || busy) {
+      // A stroke (or its end animation) owns the cell: keep the existing guide
+      // in place and quiet instead of clearing it. finishAnim() restores it.
+      setGhostDrawing(true);
+      return;
+    }
     g.textContent = '';
     if (sharedMode) return;
-    if (stroke || busy) return;
     if (!state.settings || state.settings.ghosts === false) return;
     cell = state.loops.length;
     if (cell >= MAX_LOOPS) return;
@@ -904,7 +923,7 @@
     bumpAnim();
     ensureAudio();
     refreshInkRect();
-    clearGhost();
+    setGhostDrawing(true);
     stroke = { pts: [cellPoint(e)] };
     activePointer = e.pointerId;
     try { ink.setPointerCapture(e.pointerId); } catch (err) { /* pointer capture is best-effort */ }
@@ -997,7 +1016,11 @@
     animFrame = 0;
     busy = false;
     ctx.clearRect(0, 0, L.s, L.s);
-    renderGhost();
+    // The failed stroke is over: bring the same guide back to idle opacity
+    // instead of swapping its node at the end of the fade.
+    var g = ensureGhostLayer();
+    if (g && g.querySelector('.ghost')) setGhostDrawing(false);
+    else renderGhost();
     return true;
   }
 
