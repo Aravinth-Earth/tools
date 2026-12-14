@@ -2,7 +2,7 @@
    Wire format: base64url; byte0 version(1), byte1 loop count; per loop varint cell,
    byte count, first x/y bytes, zigzag varint dx/dy pairs, 4-byte dot mask.
    Points are quantised to 0..255; redundant collinear points dropped on encode.
-   Encode/decode match /pulli-codec/codec.mjs byte-for-byte.
+   Decode matches /pulli-codec/codec.mjs; long inputs are simplified before packing.
    Browser ceiling: ES5 syntax + Uint8Array + typed arrays; no modules, no atob/btoa,
    no eval, no external deps. */
 (function (root) {
@@ -10,7 +10,7 @@
 
   var VERSION = 1;
   var MAX_LOOPS = 96;
-  var MIN_PTS = 8;
+  var MIN_PTS = 3;
   var MAX_PTS = 80;
   var COLLINEAR_TOL = 10;
 
@@ -106,6 +106,80 @@
     return cur;
   }
 
+  function simplifyDP(pts, eps) {
+    var n = pts.length;
+    if (n <= 2) {
+      var out0 = [];
+      var i0;
+      for (i0 = 0; i0 < n; i0++) out0.push([pts[i0][0], pts[i0][1]]);
+      return out0;
+    }
+    var keep = [];
+    var i;
+    for (i = 0; i < n; i++) keep[i] = false;
+    keep[0] = true;
+    keep[n - 1] = true;
+    var stack = [[0, n - 1]];
+    while (stack.length) {
+      var se = stack.pop();
+      var start = se[0];
+      var end = se[1];
+      var maxDist = 0;
+      var idx = -1;
+      var x1 = pts[start][0], y1 = pts[start][1];
+      var x2 = pts[end][0], y2 = pts[end][1];
+      var dx = x2 - x1, dy = y2 - y1;
+      var segLenSq = dx * dx + dy * dy;
+      var j;
+      for (j = start + 1; j < end; j++) {
+        var dist;
+        if (segLenSq === 0) {
+          var ddx = pts[j][0] - x1;
+          var ddy = pts[j][1] - y1;
+          dist = Math.sqrt(ddx * ddx + ddy * ddy);
+        } else {
+          var t = ((pts[j][0] - x1) * dx + (pts[j][1] - y1) * dy) / segLenSq;
+          var projX = x1 + t * dx;
+          var projY = y1 + t * dy;
+          var edx = pts[j][0] - projX;
+          var edy = pts[j][1] - projY;
+          dist = Math.sqrt(edx * edx + edy * edy);
+        }
+        if (dist > maxDist) { maxDist = dist; idx = j; }
+      }
+      if (maxDist > eps && idx !== -1) {
+        keep[idx] = true;
+        stack.push([start, idx]);
+        stack.push([idx, end]);
+      }
+    }
+    var out = [];
+    for (i = 0; i < n; i++) if (keep[i]) out.push([pts[i][0], pts[i][1]]);
+    return out;
+  }
+
+  function subsampleUniform(pts, max) {
+    if (pts.length <= max) {
+      var out0 = [];
+      var i0;
+      for (i0 = 0; i0 < pts.length; i0++) out0.push([pts[i0][0], pts[i0][1]]);
+      return out0;
+    }
+    var out = [];
+    var i;
+    for (i = 0; i < max; i++) {
+      var idx = Math.round(i * (pts.length - 1) / (max - 1));
+      out.push([pts[idx][0], pts[idx][1]]);
+    }
+    return out;
+  }
+
+  function simplifyPoints(pts) {
+    var out = simplifyDP(pts, 1.5);
+    if (out.length > 80) out = subsampleUniform(out, 80);
+    return out;
+  }
+
   function bytesToBase64Url(bytes) {
     var out = "";
     var i = 0;
@@ -170,29 +244,32 @@
       if (!loop || typeof loop !== "object") throw err("loop must be an object");
       if (!isInt(loop.cell) || loop.cell < 0) throw err("cell must be a non-negative integer");
       if (!Array.isArray(loop.pts)) throw err("loop.pts must be an array");
-      if (loop.pts.length < MIN_PTS || loop.pts.length > MAX_PTS) throw err("loop point count out of range: " + loop.pts.length);
+      if (loop.pts.length < 3) throw err("loop must have at least 3 points");
       var dots = loop.dots || [];
       validateDots(dots);
       var qpts = loop.pts.map(function (p) {
         if (!Array.isArray(p) || p.length !== 2) throw err("point must be [x,y]");
         return [quantize(p[0]), quantize(p[1])];
       });
-      var dropped = dropRedundant(qpts);
-      if (dropped.length < 2) throw err("loop collapsed to fewer than 2 points");
-      if (dropped.length > 255) throw err("too many points after processing");
+      var simp = simplifyPoints(qpts);
+      var dropped = dropRedundant(simp);
+      var packed = (dropped.length >= 3) ? dropped : simp;
+      if (packed.length > 80) packed = subsampleUniform(packed, 80);
+      if (packed.length < 3) throw err("loop collapsed to fewer than 3 points");
+      if (packed.length > 255) throw err("too many points after processing");
       writeVarint(buf, loop.cell);
-      buf.push(dropped.length);
-      buf.push(dropped[0][0]);
-      buf.push(dropped[0][1]);
-      var px = dropped[0][0], py = dropped[0][1];
+      buf.push(packed.length);
+      buf.push(packed[0][0]);
+      buf.push(packed[0][1]);
+      var px = packed[0][0], py = packed[0][1];
       var i;
-      for (i = 1; i < dropped.length; i++) {
-        var dx = dropped[i][0] - px;
-        var dy = dropped[i][1] - py;
+      for (i = 1; i < packed.length; i++) {
+        var dx = packed[i][0] - px;
+        var dy = packed[i][1] - py;
         writeVarint(buf, zigzagEncode(dx));
         writeVarint(buf, zigzagEncode(dy));
-        px = dropped[i][0];
-        py = dropped[i][1];
+        px = packed[i][0];
+        py = packed[i][1];
       }
       var mask = 0;
       var di;

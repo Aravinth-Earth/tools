@@ -14,6 +14,7 @@
     --kumkum-glow: rgba(226, 86, 60, 0.22);
     --guide: rgba(239, 232, 217, 0.55);
     --live-wash: rgba(200, 160, 110, 0.08);
+    --live-wash-strong: rgba(200, 160, 110, 0.16);
     --sheet-edge: rgba(239, 232, 217, 0.1);
     --pill-border: #7a7264;
 
@@ -38,6 +39,7 @@
     /* Light guide raised so the darkest breathe frame stays >=3:1 on #f7f0e2. */
     --guide: rgba(23, 20, 14, 0.85);
     --live-wash: rgba(140, 96, 42, 0.07);
+    --live-wash-strong: rgba(140, 96, 42, 0.14);
     --sheet-edge: rgba(23, 20, 14, 0.1);
     --pill-border: #6b655a;
 }
@@ -101,8 +103,8 @@ body.has-site-frame > main#main-content.pulli {
     padding-right: max(clamp(0.25rem, 1.4vw, 0.75rem), env(safe-area-inset-right, 0px));
 }
 
-/* Paper as an object: a warm top wash, a drawn edge, and layered static
-   shadows for depth. No images, no animated shadows/filters on scroll. */
+/* Paper as an object: a warm top wash, static grain (no images/filters), a
+   drawn edge, and layered static shadows for depth. No scroll-cost paint. */
 .sheet-layer {
     position: relative;
     margin: 0 auto;
@@ -111,14 +113,28 @@ body.has-site-frame > main#main-content.pulli {
     -webkit-user-select: none;
     border: 1px solid var(--sheet-edge);
     background:
+        repeating-linear-gradient(0deg, color-mix(in srgb, var(--ink) 1.2%, transparent) 0, color-mix(in srgb, var(--ink) 1.2%, transparent) 1px, transparent 1px, transparent 4px),
+        repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 0.8%, transparent) 0, color-mix(in srgb, var(--ink) 0.8%, transparent) 1px, transparent 1px, transparent 5px),
         linear-gradient(180deg, color-mix(in srgb, var(--paper-nib) 55%, transparent) 0%, transparent 28%),
         linear-gradient(180deg, transparent 72%, color-mix(in srgb, var(--bg-primary, #0b0a08) 6%, transparent) 100%),
         var(--paper);
     box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--paper-nib) 35%, transparent) inset,
+        0 1px 0 color-mix(in srgb, var(--paper-nib) 70%, transparent) inset,
+        0 0 0 1px color-mix(in srgb, var(--paper-nib) 28%, transparent) inset,
         0 1px 2px rgba(0, 0, 0, 0.1),
         0 14px 30px -20px rgba(0, 0, 0, 0.5),
         0 30px 54px -38px rgba(0, 0, 0, 0.38);
+    animation: pulli-sheet-in 240ms ease-out both;
+}
+
+@keyframes pulli-sheet-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
 }
 
 .sheet {
@@ -152,36 +168,43 @@ body.has-site-frame > main#main-content.pulli {
 
 /* Dots read as rice-flour pulli: small, matte, present but not UI bullets. */
 .sheet .dot {
-    fill: var(--dot);
+    fill: var(--dot, rgba(239, 232, 217, 0.48));
     transition: fill 220ms ease, opacity 220ms ease;
 }
 
 .sheet .dot.live {
-    fill: var(--dot-live);
+    fill: var(--dot-live, rgba(239, 232, 217, 0.74));
 }
 
 /* Inked dots turn kumkum and carry a soft halo so the mark reads as pigment. */
 .sheet .dot.inked {
-    fill: var(--kumkum);
-    stroke: var(--kumkum-glow);
+    fill: var(--kumkum, #e2563c);
+    stroke: var(--kumkum-glow, rgba(226, 86, 60, 0.22));
     stroke-width: 5;
     paint-order: stroke fill;
 }
 
 .sheet .cell-ring {
     fill: none;
-    stroke: var(--cell-ring);
+    stroke: var(--cell-ring, rgba(239, 232, 217, 0.1));
     stroke-width: 1;
 }
 
 /* The live cell is unmistakable: a dashed ring plus a warm inner wash and a
    slow breathe. Stroke-width animates (not opacity) so contrast never dips. */
 .sheet .cell-ring.live {
-    fill: var(--live-wash);
-    stroke: var(--guide);
+    fill: var(--live-wash, rgba(200, 160, 110, 0.08));
+    stroke: var(--guide, rgba(239, 232, 217, 0.55));
     stroke-width: 1.25;
     stroke-dasharray: 4 6;
     animation: pulli-breathe 2.8s ease-in-out infinite;
+}
+
+/* Empty state: before any loop exists, make the live ring slightly more present. */
+.pulli:not(:has(.sheet .loop)) .sheet .cell-ring.live {
+    fill: var(--live-wash-strong, rgba(200, 160, 110, 0.16));
+    stroke-width: 1.5;
+    stroke-dasharray: 5 5;
 }
 
 @keyframes pulli-breathe {
@@ -248,7 +271,7 @@ body.has-site-frame > main#main-content.pulli {
     bottom: 0;
     z-index: 10;
     flex: 0 0 auto;
-    padding: 0.35rem max(0.5rem, env(safe-area-inset-right, 0px)) calc(0.4rem + env(safe-area-inset-bottom, 0px)) max(0.5rem, env(safe-area-inset-left, 0px));
+    padding: 0.3rem max(0.5rem, env(safe-area-inset-right, 0px)) calc(0.3rem + env(safe-area-inset-bottom, 0px)) max(0.5rem, env(safe-area-inset-left, 0px));
     background: color-mix(in srgb, var(--bg-primary, #0b0a08) 84%, var(--paper));
     /* Static hairline separates ink from bar during scroll (no JS listener). */
     border-top: 1px solid color-mix(in srgb, var(--dot) 16%, transparent);
@@ -268,6 +291,12 @@ body.has-site-frame > main#main-content.pulli {
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     scroll-snap-type: x proximity;
+    scroll-padding-inline: 12px;
+    padding-inline: 10px;
+    padding-block: 3px;
+    /* Fade hint at edges so overflow is discoverable; no images. */
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
 }
 
 .pulli-bar-inner::-webkit-scrollbar {
@@ -277,6 +306,18 @@ body.has-site-frame > main#main-content.pulli {
 @supports (justify-content: safe center) {
     .pulli-bar-inner {
         justify-content: safe center;
+    }
+}
+
+/* When all six pills fit, centre them and drop the scroller/fade. */
+@media (min-width: 640px) {
+    .pulli-bar-inner {
+        justify-content: center;
+        overflow-x: visible;
+        scroll-snap-type: none;
+        padding-inline: 0;
+        -webkit-mask-image: none;
+        mask-image: none;
     }
 }
 
@@ -311,7 +352,10 @@ body.has-site-frame > main#main-content.pulli {
 }
 
 .pill:disabled {
-    opacity: 0.42;
+    /* No opacity: keeps pill border at measured >=3:1 (light 5.284, dark 3.946). */
+    color: color-mix(in srgb, var(--text-muted, #8b8578) 55%, transparent);
+    background: color-mix(in srgb, var(--bg-elevated, #1b1710) 28%, transparent);
+    border-color: var(--pill-border, #6a6256);
     cursor: default;
 }
 
@@ -605,6 +649,7 @@ body.has-site-frame > main#main-content.pulli {
 /* Print the sheet as ink on white paper: hide chrome, keep marks readable. */
 @media print {
     @page {
+        size: A4;
         margin: 12mm;
     }
 
@@ -644,6 +689,7 @@ body.has-site-frame > main#main-content.pulli {
         box-shadow: none;
         background: #fff;
         break-inside: avoid;
+        animation: none;
     }
 
     .sheet,
@@ -683,8 +729,10 @@ body.has-site-frame > main#main-content.pulli {
 
 @media (prefers-reduced-motion: reduce) {
     .pill,
-    .sheet .dot {
+    .sheet .dot,
+    .sheet-layer {
         transition: none;
+        animation: none;
     }
 
     .sheet .cell-ring.live {

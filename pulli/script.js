@@ -21,6 +21,9 @@
   var SAMPLE = 1.5;             // px between recorded points
   var GEOM_EPS = 0.0001;        // cell-normalised tolerance for hit tests
 
+  // 16 validated motifs (rounded to 3 decimals), offline-first; see /tmp/opencode/pulli-motifs/motifs.json
+  var MOTIFS = [{"id":"simple-petal","dots":[12],"pts":[[0.494,0.454],[0.488,0.454],[0.482,0.455],[0.475,0.457],[0.467,0.461],[0.46,0.466],[0.452,0.473],[0.446,0.483],[0.44,0.495],[0.436,0.509],[0.435,0.525],[0.436,0.541],[0.441,0.557],[0.448,0.572],[0.458,0.585],[0.471,0.595],[0.485,0.602],[0.5,0.604],[0.515,0.602],[0.529,0.595],[0.542,0.585],[0.552,0.572],[0.559,0.557],[0.564,0.541],[0.565,0.525],[0.564,0.509],[0.56,0.495],[0.554,0.483],[0.548,0.473],[0.54,0.466],[0.533,0.461],[0.525,0.457],[0.518,0.455],[0.512,0.454],[0.506,0.454],[0.5,0.454]]},{"id":"simple-teardrop","dots":[12],"pts":[[0.497,0.469],[0.494,0.467],[0.489,0.466],[0.484,0.465],[0.477,0.465],[0.469,0.467],[0.461,0.472],[0.452,0.479],[0.445,0.49],[0.439,0.504],[0.436,0.52],[0.436,0.537],[0.439,0.555],[0.446,0.572],[0.456,0.587],[0.469,0.599],[0.484,0.606],[0.5,0.609],[0.516,0.606],[0.531,0.599],[0.544,0.587],[0.554,0.572],[0.561,0.555],[0.564,0.537],[0.564,0.52],[0.561,0.504],[0.555,0.49],[0.548,0.479],[0.539,0.472],[0.531,0.467],[0.523,0.465],[0.516,0.465],[0.511,0.466],[0.506,0.467],[0.503,0.469],[0.5,0.469]]},{"id":"simple-flower4","dots":[12],"pts":[[0.58,0.561],[0.578,0.545],[0.569,0.529],[0.558,0.516],[0.549,0.506],[0.545,0.5],[0.549,0.494],[0.558,0.484],[0.569,0.471],[0.578,0.455],[0.58,0.439],[0.574,0.426],[0.561,0.42],[0.545,0.422],[0.529,0.431],[0.516,0.442],[0.506,0.451],[0.5,0.455],[0.494,0.451],[0.484,0.442],[0.471,0.431],[0.455,0.422],[0.439,0.42],[0.426,0.426],[0.42,0.439],[0.422,0.455],[0.431,0.471],[0.442,0.484],[0.451,0.494],[0.455,0.5],[0.451,0.506],[0.442,0.516],[0.431,0.529],[0.422,0.545],[0.42,0.561],[0.426,0.574],[0.439,0.58],[0.455,0.578],[0.471,0.569],[0.484,0.558],[0.494,0.549],[0.5,0.545],[0.506,0.549],[0.516,0.558],[0.529,0.569],[0.545,0.578],[0.561,0.58],[0.574,0.574]]},{"id":"simple-diamond","dots":[12],"pts":[[0.591,0.471],[0.594,0.451],[0.596,0.432],[0.596,0.414],[0.592,0.398],[0.583,0.387],[0.571,0.382],[0.556,0.382],[0.54,0.385],[0.523,0.389],[0.5,0.39],[0.477,0.389],[0.46,0.385],[0.444,0.382],[0.429,0.382],[0.417,0.387],[0.408,0.398],[0.404,0.414],[0.404,0.432],[0.406,0.451],[0.409,0.471],[0.41,0.5],[0.409,0.529],[0.406,0.549],[0.404,0.568],[0.404,0.586],[0.408,0.602],[0.417,0.613],[0.429,0.618],[0.444,0.618],[0.46,0.615],[0.477,0.611],[0.5,0.61],[0.523,0.611],[0.54,0.615],[0.556,0.618],[0.571,0.618],[0.583,0.613],[0.592,0.602],[0.596,0.586],[0.596,0.568],[0.594,0.549],[0.591,0.529],[0.59,0.5]]},{"id":"medium-figure8","dots":[7,12,17],"pts":[[0.576,0.476],[0.572,0.453],[0.566,0.431],[0.558,0.409],[0.549,0.388],[0.539,0.369],[0.53,0.352],[0.522,0.336],[0.515,0.322],[0.509,0.311],[0.505,0.302],[0.502,0.295],[0.501,0.291],[0.5,0.29],[0.499,0.291],[0.498,0.295],[0.495,0.302],[0.491,0.311],[0.485,0.322],[0.478,0.336],[0.47,0.352],[0.461,0.369],[0.451,0.388],[0.442,0.409],[0.434,0.431],[0.428,0.453],[0.424,0.476],[0.423,0.5],[0.424,0.524],[0.428,0.547],[0.434,0.569],[0.442,0.591],[0.451,0.612],[0.461,0.631],[0.47,0.648],[0.478,0.664],[0.485,0.678],[0.491,0.689],[0.495,0.698],[0.498,0.705],[0.499,0.709],[0.5,0.71],[0.501,0.709],[0.502,0.705],[0.505,0.698],[0.509,0.689],[0.515,0.678],[0.522,0.664],[0.53,0.648],[0.539,0.631],[0.549,0.612],[0.558,0.591],[0.566,0.569],[0.572,0.547],[0.576,0.524],[0.577,0.5]]},{"id":"medium-snail","dots":[11,12],"pts":[[0.614,0.483],[0.602,0.468],[0.583,0.455],[0.56,0.447],[0.536,0.442],[0.513,0.44],[0.492,0.44],[0.475,0.441],[0.461,0.441],[0.449,0.44],[0.437,0.437],[0.425,0.432],[0.411,0.427],[0.394,0.422],[0.376,0.419],[0.356,0.419],[0.337,0.422],[0.318,0.428],[0.303,0.436],[0.29,0.447],[0.28,0.459],[0.274,0.472],[0.27,0.486],[0.269,0.5],[0.27,0.514],[0.274,0.528],[0.28,0.541],[0.29,0.553],[0.303,0.564],[0.318,0.572],[0.337,0.578],[0.356,0.581],[0.376,0.581],[0.394,0.578],[0.411,0.573],[0.425,0.568],[0.437,0.563],[0.449,0.56],[0.461,0.559],[0.475,0.559],[0.492,0.56],[0.513,0.56],[0.536,0.558],[0.56,0.553],[0.583,0.545],[0.602,0.532],[0.614,0.517],[0.619,0.5]]},{"id":"medium-crescent","dots":[6,11,16],"pts":[[0.496,0.36],[0.47,0.345],[0.441,0.335],[0.41,0.33],[0.379,0.331],[0.349,0.338],[0.321,0.349],[0.295,0.366],[0.273,0.387],[0.255,0.412],[0.241,0.44],[0.233,0.469],[0.23,0.5],[0.233,0.531],[0.241,0.56],[0.255,0.588],[0.273,0.613],[0.295,0.634],[0.321,0.651],[0.349,0.662],[0.379,0.669],[0.41,0.67],[0.441,0.665],[0.47,0.655],[0.496,0.64],[0.479,0.638],[0.461,0.634],[0.444,0.628],[0.428,0.62],[0.413,0.61],[0.4,0.598],[0.388,0.584],[0.378,0.569],[0.37,0.553],[0.365,0.536],[0.361,0.518],[0.36,0.5],[0.361,0.482],[0.365,0.464],[0.37,0.447],[0.378,0.431],[0.388,0.416],[0.4,0.402],[0.413,0.39],[0.428,0.38],[0.444,0.372],[0.461,0.366],[0.479,0.362]]},{"id":"medium-lozenge-chain","dots":[11,12,13],"pts":[[0.625,0.412],[0.6,0.412],[0.575,0.412],[0.55,0.412],[0.525,0.412],[0.5,0.412],[0.475,0.412],[0.45,0.412],[0.425,0.412],[0.4,0.412],[0.375,0.412],[0.35,0.412],[0.328,0.415],[0.307,0.424],[0.29,0.438],[0.276,0.456],[0.268,0.477],[0.265,0.5],[0.268,0.523],[0.276,0.544],[0.29,0.562],[0.307,0.576],[0.328,0.585],[0.35,0.588],[0.375,0.588],[0.4,0.588],[0.425,0.588],[0.45,0.588],[0.475,0.588],[0.5,0.588],[0.525,0.588],[0.55,0.588],[0.575,0.588],[0.6,0.588],[0.625,0.588],[0.65,0.588],[0.672,0.585],[0.693,0.576],[0.71,0.562],[0.724,0.544],[0.732,0.523],[0.735,0.5],[0.732,0.477],[0.724,0.456],[0.71,0.438],[0.693,0.424],[0.672,0.415],[0.65,0.412]]},{"id":"hard-scalloped-frame","dots":[6,7,8,11,12,13,16,17,18],"pts":[[0.712,0.476],[0.722,0.449],[0.743,0.415],[0.741,0.384],[0.714,0.365],[0.695,0.345],[0.693,0.307],[0.682,0.272],[0.644,0.27],[0.602,0.287],[0.575,0.285],[0.554,0.262],[0.528,0.252],[0.5,0.27],[0.476,0.288],[0.449,0.278],[0.415,0.257],[0.384,0.259],[0.365,0.286],[0.345,0.305],[0.307,0.307],[0.272,0.318],[0.27,0.356],[0.287,0.398],[0.285,0.425],[0.262,0.446],[0.252,0.472],[0.27,0.5],[0.288,0.524],[0.278,0.551],[0.257,0.585],[0.259,0.616],[0.286,0.635],[0.305,0.655],[0.307,0.693],[0.318,0.728],[0.356,0.73],[0.398,0.713],[0.425,0.715],[0.446,0.738],[0.472,0.748],[0.5,0.73],[0.524,0.712],[0.551,0.722],[0.585,0.743],[0.616,0.741],[0.635,0.714],[0.655,0.695],[0.693,0.693],[0.728,0.682],[0.73,0.644],[0.713,0.602],[0.715,0.575],[0.738,0.554],[0.748,0.528],[0.73,0.5]]},{"id":"hard-labyrinth-band","dots":[6,7,8,11,13,16,18],"pts":[[0.393,0.722],[0.406,0.695],[0.418,0.669],[0.431,0.643],[0.443,0.617],[0.418,0.601],[0.397,0.579],[0.381,0.553],[0.372,0.524],[0.37,0.494],[0.375,0.464],[0.387,0.436],[0.405,0.411],[0.428,0.392],[0.455,0.378],[0.485,0.371],[0.515,0.371],[0.545,0.378],[0.572,0.392],[0.595,0.411],[0.613,0.436],[0.625,0.464],[0.63,0.494],[0.628,0.524],[0.619,0.553],[0.603,0.579],[0.582,0.601],[0.557,0.617],[0.569,0.643],[0.582,0.669],[0.594,0.695],[0.607,0.722],[0.62,0.748],[0.674,0.713],[0.718,0.667],[0.751,0.612],[0.77,0.55],[0.775,0.486],[0.764,0.423],[0.739,0.364],[0.701,0.312],[0.652,0.271],[0.595,0.242],[0.532,0.227],[0.468,0.227],[0.405,0.242],[0.348,0.271],[0.299,0.312],[0.261,0.364],[0.236,0.423],[0.225,0.486],[0.23,0.55],[0.249,0.612],[0.282,0.667],[0.326,0.713],[0.38,0.748]]},{"id":"hard-star","dots":[6,7,12,13,16,17],"pts":[[0.483,0.345],[0.47,0.368],[0.457,0.377],[0.438,0.372],[0.411,0.359],[0.377,0.346],[0.342,0.342],[0.313,0.351],[0.299,0.374],[0.302,0.405],[0.32,0.437],[0.343,0.464],[0.362,0.484],[0.37,0.5],[0.362,0.515],[0.343,0.536],[0.32,0.563],[0.302,0.595],[0.299,0.626],[0.313,0.649],[0.342,0.658],[0.377,0.654],[0.411,0.641],[0.438,0.628],[0.457,0.623],[0.47,0.632],[0.483,0.655],[0.5,0.685],[0.524,0.713],[0.552,0.729],[0.579,0.726],[0.599,0.705],[0.608,0.672],[0.608,0.635],[0.603,0.603],[0.603,0.582],[0.613,0.571],[0.636,0.565],[0.669,0.559],[0.704,0.546],[0.73,0.526],[0.74,0.5],[0.73,0.474],[0.704,0.454],[0.669,0.441],[0.636,0.435],[0.613,0.429],[0.603,0.418],[0.603,0.397],[0.608,0.365],[0.608,0.328],[0.599,0.295],[0.579,0.274],[0.552,0.271],[0.524,0.287],[0.5,0.315]]},{"id":"hard-rope-coil","dots":[6,7,8,11,12,13,16,17],"pts":[[0.701,0.477],[0.693,0.456],[0.716,0.425],[0.723,0.393],[0.713,0.366],[0.709,0.333],[0.697,0.303],[0.654,0.307],[0.608,0.329],[0.586,0.322],[0.575,0.284],[0.555,0.259],[0.528,0.25],[0.5,0.232],[0.469,0.224],[0.445,0.259],[0.433,0.309],[0.414,0.322],[0.378,0.307],[0.346,0.307],[0.322,0.322],[0.291,0.333],[0.265,0.352],[0.277,0.393],[0.309,0.433],[0.307,0.456],[0.273,0.474],[0.253,0.5],[0.25,0.528],[0.239,0.56],[0.238,0.592],[0.277,0.607],[0.329,0.608],[0.345,0.623],[0.338,0.662],[0.346,0.693],[0.366,0.713],[0.384,0.741],[0.408,0.762],[0.445,0.741],[0.477,0.701],[0.5,0.698],[0.526,0.727],[0.555,0.741],[0.583,0.737],[0.616,0.741],[0.648,0.735],[0.654,0.693],[0.643,0.643],[0.655,0.623],[0.693,0.622],[0.723,0.607],[0.737,0.583],[0.761,0.56],[0.776,0.531],[0.747,0.5]]},{"id":"gift-corner-sprout-tl","dots":[0],"pts":[[0.122,0.138],[0.118,0.142],[0.116,0.147],[0.113,0.152],[0.11,0.158],[0.108,0.164],[0.106,0.172],[0.106,0.18],[0.109,0.189],[0.114,0.198],[0.123,0.206],[0.134,0.213],[0.148,0.217],[0.163,0.219],[0.178,0.219],[0.193,0.215],[0.206,0.209],[0.217,0.201],[0.225,0.191],[0.23,0.181],[0.232,0.17],[0.232,0.16],[0.229,0.15],[0.224,0.141],[0.218,0.133],[0.21,0.127],[0.201,0.121],[0.191,0.117],[0.181,0.114],[0.17,0.114],[0.16,0.114],[0.15,0.116],[0.142,0.119],[0.135,0.124],[0.13,0.128],[0.125,0.133]]},{"id":"gift-corner-sprout-tr","dots":[4],"pts":[[0.868,0.13],[0.862,0.128],[0.856,0.126],[0.849,0.124],[0.841,0.122],[0.832,0.12],[0.822,0.119],[0.811,0.119],[0.799,0.121],[0.787,0.125],[0.776,0.131],[0.767,0.14],[0.761,0.15],[0.758,0.161],[0.759,0.172],[0.764,0.183],[0.772,0.193],[0.783,0.201],[0.796,0.207],[0.81,0.211],[0.824,0.212],[0.838,0.212],[0.851,0.21],[0.864,0.206],[0.874,0.201],[0.884,0.196],[0.891,0.189],[0.896,0.182],[0.9,0.174],[0.901,0.166],[0.9,0.159],[0.897,0.152],[0.893,0.145],[0.888,0.14],[0.881,0.136],[0.875,0.133]]},{"id":"gift-corner-sprout-bl","dots":[20],"pts":[[0.132,0.87],[0.138,0.872],[0.144,0.874],[0.151,0.876],[0.159,0.878],[0.168,0.88],[0.178,0.881],[0.189,0.881],[0.201,0.879],[0.213,0.875],[0.224,0.869],[0.233,0.86],[0.239,0.85],[0.242,0.839],[0.241,0.828],[0.236,0.817],[0.228,0.807],[0.217,0.799],[0.204,0.793],[0.19,0.789],[0.176,0.788],[0.162,0.788],[0.149,0.79],[0.136,0.794],[0.126,0.799],[0.116,0.804],[0.109,0.811],[0.104,0.818],[0.1,0.826],[0.099,0.834],[0.1,0.841],[0.103,0.848],[0.107,0.855],[0.112,0.86],[0.119,0.864],[0.125,0.867]]},{"id":"gift-corner-sprout-br","dots":[24],"pts":[[0.878,0.862],[0.882,0.858],[0.884,0.853],[0.887,0.848],[0.89,0.842],[0.892,0.836],[0.894,0.828],[0.894,0.82],[0.891,0.811],[0.886,0.802],[0.877,0.794],[0.866,0.787],[0.852,0.783],[0.837,0.781],[0.822,0.781],[0.807,0.785],[0.794,0.791],[0.783,0.799],[0.775,0.809],[0.77,0.819],[0.768,0.83],[0.768,0.84],[0.771,0.85],[0.776,0.859],[0.782,0.867],[0.79,0.873],[0.799,0.879],[0.809,0.883],[0.819,0.886],[0.83,0.886],[0.84,0.886],[0.85,0.884],[0.858,0.881],[0.865,0.876],[0.87,0.872],[0.875,0.867]]}];
+
   var root = document.querySelector('.pulli');
   var pad = document.getElementById('sheet-pad');
   var wrap = document.getElementById('sheet-wrap');
@@ -40,6 +43,7 @@
   var aboutClose = document.getElementById('about-close');
   var clearBtn = document.getElementById('clear-btn');
   var shareBtn = document.getElementById('share-btn');
+  var exportPngBtn = null;
   var ctx = ink.getContext('2d');
 
   var reducedMq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -72,6 +76,8 @@
   var baseTitle = document.title;
   var sharedMode = false;
   var localState = null;
+  var replayActive = false;
+  var replayGen = 0;
 
   try { if (history && 'scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) { /* ignore */ }
 
@@ -274,6 +280,65 @@
     return node;
   }
 
+  function ensureGhostLayer() {
+    if (gGhost) return gGhost;
+    if (!svg) return null;
+    gGhost = svg.querySelector('#g-ghost');
+    if (!gGhost) {
+      gGhost = el('g', { id: 'g-ghost' });
+      if (gLoops && gLoops.parentNode === svg) svg.insertBefore(gGhost, gLoops);
+      else svg.appendChild(gGhost);
+    }
+    return gGhost;
+  }
+
+  function motifForCell(cell) {
+    if (!MOTIFS || !MOTIFS.length) return null;
+    return MOTIFS[cell % MOTIFS.length];
+  }
+
+  function clearGhost() {
+    var g = ensureGhostLayer();
+    if (g) g.textContent = '';
+  }
+
+  function renderGhost() {
+    var g;
+    var cell;
+    var m;
+    var pts;
+    var dotColor;
+    g = ensureGhostLayer();
+    if (!g) return;
+    g.textContent = '';
+    if (sharedMode) return;
+    if (stroke || busy) return;
+    cell = state.loops.length;
+    if (cell >= MAX_LOOPS) return;
+    m = motifForCell(cell);
+    if (!m || !m.pts || m.pts.length < 2) return;
+    try {
+      dotColor = (getComputedStyle(root).getPropertyValue('--dot') || '#b9ad96').trim();
+      pts = m.pts.map(function (p) {
+        return { x: cellX(cell) + p[0] * L.s, y: cellY(cell) + p[1] * L.s };
+      });
+      g.appendChild(el('path', {
+        'class': 'ghost',
+        'd': pathData(pts, true),
+        'fill': 'none',
+        'stroke': dotColor,
+        'stroke-width': '1.4',
+        'stroke-dasharray': '3 7',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'opacity': '0.35'
+      }));
+    } catch (e) {
+      // Degrade cleanly: no ghost is better than a broken sheet.
+      g.textContent = '';
+    }
+  }
+
   function loopNode(loop) {
     var pts = loop.pts.map(function (p) {
       return { x: cellX(loop.cell) + p[0] * L.s, y: cellY(loop.cell) + p[1] * L.s };
@@ -283,6 +348,7 @@
 
   var dotNodes = {};
   var ringNodes = {};
+  var gGhost = null;
 
   function dotKey(cell, dot) { return cell + ':' + dot; }
 
@@ -342,14 +408,15 @@
     gLoops.textContent = '';
     gLoops.appendChild(loops);
 
-    if (!saveWarned) {
+    if (!saveWarned && !sharedMode) {
       note.textContent = open
         ? 'Kept in this browser. No account, no sync.'
         : 'The sheet is full. Save it, or clear it from About.';
     }
     root.dataset.density = active >= 18 ? '2' : active >= 6 ? '1' : '0';
-    undoBtn.disabled = active === 0;
+    undoBtn.disabled = sharedMode ? true : (active === 0);
     saveBtn.disabled = active === 0;
+    if (shareBtn) shareBtn.disabled = sharedMode ? (active === 0) : (active === 0);
   }
 
   function placeInk() {
@@ -361,7 +428,7 @@
     ink.style.height = L.s + 'px';
     ink.style.left = cellX(active) + 'px';
     ink.style.top = cellY(active) + 'px';
-    ink.hidden = active >= MAX_LOOPS;
+    ink.hidden = sharedMode || active >= MAX_LOOPS;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, ink.width, ink.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -698,12 +765,13 @@
   }
 
   function onDown(e) {
-    if (busy || stroke || state.loops.length >= MAX_LOOPS) return;
+    if (replayActive || sharedMode || busy || stroke || state.loops.length >= MAX_LOOPS) return;
     if (!e.isPrimary) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     bumpAnim();
     ensureAudio();
     refreshInkRect();
+    clearGhost();
     stroke = { pts: [cellPoint(e)] };
     activePointer = e.pointerId;
     try { ink.setPointerCapture(e.pointerId); } catch (err) { /* pointer capture is best-effort */ }
@@ -795,6 +863,7 @@
     animFrame = 0;
     busy = false;
     ctx.clearRect(0, 0, L.s, L.s);
+    renderGhost();
     return true;
   }
 
@@ -811,6 +880,7 @@
       bumpAnim();
       busy = false;
       ctx.clearRect(0, 0, L.s, L.s);
+      renderGhost();
       return;
     }
     gen = bumpAnim();
@@ -917,7 +987,171 @@
     document.title = baseTitle;
   }
 
+  function getReplayBtn() { return document.getElementById('replay-btn'); }
+
+  function stopReplay() {
+    replayGen++;
+    replayActive = false;
+    var btn = getReplayBtn();
+    if (btn) btn.textContent = 'Replay the sheet';
+    undoBtn.disabled = sharedMode ? true : (state.loops.length === 0);
+    saveBtn.disabled = state.loops.length === 0;
+    if (shareBtn) shareBtn.disabled = sharedMode ? (state.loops.length === 0) : (state.loops.length === 0);
+    if (exportPngBtn) exportPngBtn.disabled = false;
+    var clear = clearBtn;
+    if (clear) clear.disabled = sharedMode;
+    // restore final state
+    restoreFinalFromReplay();
+    announce('Replay stopped.');
+  }
+
+  function restoreFinalFromReplay() {
+    var i, j, loop, path, dotsArr, key, node;
+    var paths = gLoops ? gLoops.querySelectorAll('path.loop') : [];
+    // clear dash styles
+    for (i = 0; i < paths.length; i++) {
+      paths[i].style.strokeDasharray = '';
+      paths[i].style.strokeDashoffset = '';
+    }
+    // restore inked classes from state
+    var allDots = gDots ? gDots.querySelectorAll('.dot') : [];
+    for (i = 0; i < allDots.length; i++) allDots[i].classList.remove('inked');
+    for (i = 0; i < state.loops.length; i++) {
+      loop = state.loops[i];
+      for (j = 0; j < loop.dots.length; j++) {
+        node = dotNodes[dotKey(loop.cell, loop.dots[j])];
+        if (node) node.classList.add('inked');
+      }
+    }
+  }
+
+  function startReplay() {
+    var n;
+    var i;
+    var btn;
+    if (replayActive) return;
+    if (sharedMode) { announce('Cannot replay a shared sheet.'); return; }
+    n = state.loops.length;
+    if (!n) { announce('The sheet is empty.'); return; }
+    closeAbout && closeAbout();
+    replayActive = true;
+    replayGen++;
+    var gen = replayGen;
+    btn = getReplayBtn();
+    if (btn) btn.textContent = 'Stop';
+    undoBtn.disabled = true;
+    saveBtn.disabled = true;
+    if (shareBtn) shareBtn.disabled = true;
+    if (exportPngBtn) exportPngBtn.disabled = true;
+    if (clearBtn) clearBtn.disabled = true;
+    announce('Replaying ' + n + ' loops');
+
+    if (reduced) {
+      // Reduced motion: fade in over 200ms
+      var overlay = document.createElement('div');
+      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.01);pointer-events:none;opacity:0;transition:opacity 200ms;';
+      document.body.appendChild(overlay);
+      requestAnimationFrame(function () { overlay.style.opacity = '1'; });
+      setTimeout(function () {
+        if (gen !== replayGen) { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); return; }
+        overlay.style.opacity = '0';
+        setTimeout(function () {
+          if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+          restoreFinalFromReplay();
+          replayActive = false;
+          btn = getReplayBtn();
+          if (btn) btn.textContent = 'Replay the sheet';
+          undoBtn.disabled = sharedMode ? true : (state.loops.length === 0);
+          saveBtn.disabled = state.loops.length === 0;
+          if (shareBtn) shareBtn.disabled = sharedMode ? (state.loops.length === 0) : (state.loops.length === 0);
+          if (exportPngBtn) exportPngBtn.disabled = false;
+          if (clearBtn) clearBtn.disabled = sharedMode;
+          announce('Replay finished.');
+        }, 200);
+      }, 200);
+      return;
+    }
+
+    // Normal: clear all inked dots, then animate loops
+    var allDots = gDots ? gDots.querySelectorAll('.dot') : [];
+    for (i = 0; i < allDots.length; i++) allDots[i].classList.remove('inked');
+    var paths = gLoops ? gLoops.querySelectorAll('path.loop') : [];
+    // Clear styles
+    for (i = 0; i < paths.length; i++) {
+      paths[i].style.strokeDasharray = '';
+      paths[i].style.strokeDashoffset = '';
+    }
+    playLoopStep(0, gen);
+  }
+
+  function playLoopStep(idx, gen) {
+    var n = state.loops.length;
+    var paths;
+    var path;
+    var loop;
+    var len;
+    var startTime;
+    var dur = 180;
+    var interval = 125; // ~8 per second
+    var btn;
+    if (!replayActive || gen !== replayGen) return;
+    if (idx >= n) {
+      // done
+      setTimeout(function () {
+        if (gen !== replayGen) return;
+        restoreFinalFromReplay();
+        replayActive = false;
+        btn = getReplayBtn();
+        if (btn) btn.textContent = 'Replay the sheet';
+        undoBtn.disabled = sharedMode ? true : (state.loops.length === 0);
+        saveBtn.disabled = state.loops.length === 0;
+        if (shareBtn) shareBtn.disabled = sharedMode ? (state.loops.length === 0) : (state.loops.length === 0);
+        if (exportPngBtn) exportPngBtn.disabled = false;
+        if (clearBtn) clearBtn.disabled = sharedMode;
+        announce('Replay finished.');
+      }, dur + 50);
+      return;
+    }
+    paths = gLoops.querySelectorAll('path.loop');
+    path = paths[idx];
+    loop = state.loops[idx];
+    if (path) {
+      try { len = path.getTotalLength(); } catch (e) { len = 100; }
+      path.style.strokeDasharray = String(len);
+      path.style.strokeDashoffset = String(len);
+      // scroll to cell
+      try { scrollToCell(loop.cell); } catch (e) { /* ignore */ }
+      // play tone
+      try { tone(noteFor(idx), 0.18, 'sine', 0.04); } catch (e) { /* ignore */ }
+      startTime = performance.now();
+      (function animate(now) {
+        var t, ease, pth, j, node;
+        if (gen !== replayGen || !replayActive) return;
+        t = Math.min(1, (now - startTime) / dur);
+        ease = 1 - Math.pow(1 - t, 3);
+        pth = paths[idx];
+        if (pth) pth.style.strokeDashoffset = String(len * (1 - ease));
+        if (t < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          // fill dots
+          if (loop && loop.dots) {
+            for (j = 0; j < loop.dots.length; j++) {
+              node = dotNodes[dotKey(loop.cell, loop.dots[j])];
+              if (node) node.classList.add('inked');
+            }
+          }
+        }
+      })(startTime);
+    }
+    setTimeout(function () {
+      playLoopStep(idx + 1, gen);
+    }, interval);
+  }
+
+  var announceLockedUntil = 0;
   function announce(text) {
+    if (Date.now() < announceLockedUntil) return;
     if (live) live.textContent = text;
   }
 
@@ -960,7 +1194,7 @@
     cell = state.loops.length;
     rowsBefore = L.rows;
     rowsAfter = Math.max(2, Math.floor((cell + 1) / L.cols) + 1);
-    if (rowsAfter !== rowsBefore || L.s <= 0) {
+    if (L.s <= 0) {
       if (!layout()) return;
     }
     loop = {
@@ -980,41 +1214,67 @@
 
     nextActive = state.loops.length;
     if (rowsAfter !== rowsBefore) {
-      // New row: rebuild once so the grid grows.
-      if (!layout()) { save(); updateAbout(); return; }
-      renderScene();
-      placeInk();
-    } else {
-      // Common case: append the new loop and advance the live cell in place.
-      gLoops.appendChild(loopNode(loop));
-      ring = ringNodes[cell];
-      if (ring) ring.classList.remove('live');
-      for (i = 0; i < DOTS * DOTS; i++) {
-        node = dotNodes[dotKey(cell, i)];
-        if (node) node.classList.remove('live');
-      }
-      for (i = 0; i < dots.length; i++) {
-        node = dotNodes[dotKey(cell, dots[i])];
-        if (node) node.classList.add('inked');
-      }
-      if (nextActive < MAX_LOOPS) {
-        ring = ringNodes[nextActive];
-        if (ring) ring.classList.add('live');
-        for (i = 0; i < DOTS * DOTS; i++) {
-          node = dotNodes[dotKey(nextActive, i)];
-          if (node) node.classList.add('live');
+      // New row: grow the grid without rebuilding existing cells.
+      L.rows = rowsAfter;
+      L.h = L.g * 2 + L.rows * L.s + (L.rows - 1) * L.g;
+      svg.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.h);
+      (function () {
+        var r = Math.max(1.6, L.s * 0.019);
+        var frag = document.createDocumentFragment();
+        var c2, i2, p2, dot2, ring2, key2;
+        for (c2 = rowsBefore * L.cols; c2 < L.rows * L.cols; c2++) {
+          ring2 = el('rect', {
+            class: 'cell-ring',
+            x: round(cellX(c2) + L.s * 0.06),
+            y: round(cellY(c2) + L.s * 0.06),
+            width: round(L.s * 0.88),
+            height: round(L.s * 0.88),
+            rx: round(L.s * 0.08)
+          });
+          ringNodes[c2] = ring2;
+          frag.appendChild(ring2);
+          for (i2 = 0; i2 < DOTS * DOTS; i2++) {
+            p2 = dotXY(i2);
+            key2 = dotKey(c2, i2);
+            dot2 = el('circle', {
+              class: 'dot',
+              'data-cell': c2,
+              'data-dot': i2,
+              cx: round(cellX(c2) + p2.x * L.s),
+              cy: round(cellY(c2) + p2.y * L.s),
+              r: round(r)
+            });
+            dotNodes[key2] = dot2;
+            frag.appendChild(dot2);
+          }
         }
-      }
-      if (!saveWarned) {
-        note.textContent = nextActive < MAX_LOOPS
-          ? 'Kept in this browser. No account, no sync.'
-          : 'The sheet is full. Save it, or clear it from About.';
-      }
-      root.dataset.density = nextActive >= 18 ? '2' : nextActive >= 6 ? '1' : '0';
-      undoBtn.disabled = false;
-      saveBtn.disabled = false;
-      placeInk();
+        gDots.appendChild(frag);
+      })();
     }
+    // Append the new loop and advance the live cell in place (synchronous, visible).
+    gLoops.appendChild(loopNode(loop));
+    ring = ringNodes[cell];
+    if (ring) ring.classList.remove('live');
+    for (i = 0; i < DOTS * DOTS; i++) {
+      node = dotNodes[dotKey(cell, i)];
+      if (node) node.classList.remove('live');
+    }
+    for (i = 0; i < dots.length; i++) {
+      node = dotNodes[dotKey(cell, dots[i])];
+      if (node) node.classList.add('inked');
+    }
+    if (nextActive < MAX_LOOPS) {
+      ring = ringNodes[nextActive];
+      if (ring) ring.classList.add('live');
+      for (i = 0; i < DOTS * DOTS; i++) {
+        node = dotNodes[dotKey(nextActive, i)];
+        if (node) node.classList.add('live');
+      }
+    }
+    root.dataset.density = nextActive >= 18 ? '2' : nextActive >= 6 ? '1' : '0';
+    undoBtn.disabled = false;
+    saveBtn.disabled = false;
+    placeInk();
 
     newPath = gLoops.lastChild;
     scrollToCell(cell);
@@ -1022,17 +1282,19 @@
     hint.hidden = true;
 
     track('loop', dots.length);
-    updateAbout();
     announce(dots.length === 1
       ? 'Loop closed around one dot.'
       : 'Loop closed around ' + dots.length + ' dots.');
-    rewardPath(newPath);
-    save();
+    renderGhost();
+    schedulePostCommit(nextActive < 8);
+    requestAnimationFrame(function () { rewardPath(newPath); });
   }
   /* ---------------------------------------------------------------- actions */
 
   function undo() {
+    if (sharedMode) { announce('This shared sheet is read only.'); return; }
     if (!state.loops.length) return;
+    flushSave();
     bumpAnim();
     busy = false;
     if (stroke) {
@@ -1044,8 +1306,9 @@
     state.stats.streak = 0;
     if (layout()) { renderScene(); placeInk(); scrollToCell(state.loops.length); rememberView(); }
     tone(180, 0.16, 'triangle', 0.04, 140);
-    save();
+    saveDirty = true; flushSave();
     updateAbout();
+    renderGhost();
     announce('Undone. Those dots are blank again.');
   }
 
@@ -1061,6 +1324,7 @@
   }
 
   function clearSheet() {
+    if (sharedMode) { announce('This shared sheet is read only.'); return; }
     if (!state.loops.length) { announce('The sheet is already blank.'); return; }
     if (!armed) {
       armed = true;
@@ -1072,6 +1336,7 @@
       announce('Press clear again to erase the sheet.');
       return;
     }
+    flushSave();
     disarmClear(false);
     bumpAnim();
     busy = false;
@@ -1083,20 +1348,72 @@
     state.loops = [];
     state.stats = { streak: 0, best: 0 };
     if (layout()) { renderScene(); placeInk(); scrollToCell(state.loops.length); rememberView(); }
-    save();
+    saveDirty = true; flushSave();
     updateAbout();
+    renderGhost();
     tone(160, 0.3, 'sine', 0.05, 90);
     announce('The sheet is blank again.');
   }
+  var shareInFlight = false;
+  var saveDirty = false;
+  var saveTimer = 0;
+
+  function flushSave() {
+    if (!saveDirty) return false;
+    if (sharedMode) { saveDirty = false; return false; }
+    saveDirty = false;
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = 0; }
+    return save();
+  }
+
+  function scheduleSave() {
+    if (sharedMode) return;
+    saveDirty = true;
+    if (saveTimer) return;
+    var run = function () {
+      saveTimer = 0;
+      if (saveDirty) flushSave();
+    };
+    if (window.requestIdleCallback) {
+      saveTimer = 1;
+      window.requestIdleCallback(function () { run(); }, { timeout: 500 });
+    } else {
+      saveTimer = setTimeout(run, 500);
+    }
+  }
+
+  function schedulePostCommit(immediate) {
+    var run = function () {
+      if (!saveWarned && !sharedMode) {
+        note.textContent = state.loops.length < MAX_LOOPS
+          ? 'Kept in this browser. No account, no sync.'
+          : 'The sheet is full. Save it, or clear it from About.';
+      }
+      updateAbout();
+      saveDirty = true;
+      if (immediate) { flushSave(); } else { scheduleSave(); }
+    };
+    if (immediate) { run(); return; }
+    if (window.requestIdleCallback) {
+      window.requestIdleCallback(function () { run(); }, { timeout: 500 });
+    } else {
+      setTimeout(run, 0);
+    }
+  }
+
   function shareSheet() {
     var loops;
     var max;
     var sheet;
     var url;
-    var ta;
-    var ok = false;
+    var timeoutId;
+    var done;
+    var hashPart;
+    var tokenPart;
+    if (shareInFlight) return;
     if (sharedMode) { adoptShared(); return; }
     if (!state.loops.length) return;
+    flushSave();
     max = (window.PulliShare && window.PulliShare.MAX_LOOPS_FOR_LINK) || state.loops.length;
     loops = state.loops.slice(0, Math.min(max, state.loops.length));
     sheet = { loops: loops.map(function (loop) {
@@ -1108,18 +1425,44 @@
       announce('Could not make a link for this sheet.');
       return;
     }
+    hashPart = url.indexOf('#') >= 0 ? url.slice(url.indexOf('#')) : '';
+    tokenPart = hashPart.startsWith('#s=') ? hashPart.slice(3) : (hashPart.length > 1 ? hashPart.slice(1) : '');
+    shareInFlight = true;
+    announce('Making a link…');
+    done = false;
+    function finishFail() {
+      if (done) return;
+      done = true;
+      shareInFlight = false;
+      try {
+        history.replaceState(null, '', location.pathname + location.search + (tokenPart ? '#s=' + tokenPart : ''));
+      } catch (e2) { /* ignore */ }
+      announceLockedUntil = Date.now() + 3000;
+      if (live) live.textContent = 'Could not copy the link. It is in the address bar — copy it from there.';
+    }
+    function finishOk() {
+      if (done) return;
+      done = true;
+      shareInFlight = false;
+      announce('Link copied. It carries ' + loops.length + (loops.length === 1 ? ' loop.' : ' loops.'));
+    }
+    timeoutId = setTimeout(function () { finishFail(); }, 900);
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function () {
-        announce('Link copied. It carries the first ' + loops.length + (loops.length === 1 ? ' loop.' : ' loops.'));
+        clearTimeout(timeoutId);
+        finishOk();
       }, function () {
-        fallbackCopyLink(url, loops.length);
+        clearTimeout(timeoutId);
+        // try fallback
+        fallbackCopyLink(url, loops.length, finishOk, finishFail);
       });
       return;
     }
-    fallbackCopyLink(url, loops.length);
+    clearTimeout(timeoutId);
+    fallbackCopyLink(url, loops.length, finishOk, finishFail);
   }
 
-  function fallbackCopyLink(url, count) {
+  function fallbackCopyLink(url, count, onOk, onFail) {
     var ta;
     var ok = false;
     try {
@@ -1134,10 +1477,9 @@
       document.body.removeChild(ta);
     } catch (e) { ok = false; }
     if (ok) {
-      announce('Link copied. It carries the first ' + count + (count === 1 ? ' loop.' : ' loops.'));
+      if (onOk) onOk(); else announce('Link copied. It carries ' + count + (count === 1 ? ' loop.' : ' loops.'));
     } else {
-      try { location.hash = url.slice(url.indexOf('#')); } catch (e2) { /* ignore */ }
-      announce('Could not copy the link; it is in the address bar.');
+      if (onFail) onFail();
     }
   }
 
@@ -1163,8 +1505,10 @@
       view: { scrollTop: 0, active: loops.length },
       lastSeen: 0
     };
+    clearGhost();
     if (layout()) { renderScene(); placeInk(); restoreView(); }
     ink.hidden = true;
+    clearGhost();
     if (shareBtn) { shareBtn.textContent = 'Save a copy'; shareBtn.disabled = loops.length === 0; }
     undoBtn.disabled = true;
     saveBtn.disabled = loops.length === 0;
@@ -1188,6 +1532,7 @@
     if (shareBtn) shareBtn.disabled = state.loops.length === 0;
     hint.hidden = state.loops.length > 0;
     if (state.loops.length) restoreView();
+    renderGhost();
   }
 
   function adoptShared() {
@@ -1223,13 +1568,124 @@
   }
 
   function syncFromHash() {
-    var shared = readSharedHash();
+    var shared;
+    var h;
+    var tok;
+    var max;
+    var curSheet;
+    var curToken;
+    try {
+      if (window.PulliShare && window.PulliShare.read) {
+        shared = window.PulliShare.read();
+      } else {
+        shared = null;
+      }
+    } catch (e) { shared = null; }
     if (shared && shared.sheet && Array.isArray(shared.sheet.loops)) {
+      // Ignore if identical to current in-memory sheet
+      try {
+        max = (window.PulliShare && window.PulliShare.MAX_LOOPS_FOR_LINK) || 50;
+        curSheet = { loops: state.loops.slice(0, Math.min(max, state.loops.length)).map(function (l) {
+          return { cell: l.cell, pts: l.pts.map(function (p) { return [p[0], p[1]]; }), dots: l.dots.slice() };
+        }) };
+        curToken = window.PulliShare.linkFor(curSheet);
+        curToken = curToken.indexOf('#s=') >= 0 ? curToken.slice(curToken.indexOf('#s=') + 3) : '';
+        h = location.hash || '';
+        if (h.charAt(0) === '#') h = h.slice(1);
+        tok = h.indexOf('s=') === 0 ? h.slice(2) : h;
+        if (tok && tok === curToken) return true;
+      } catch (e2) { /* proceed */ }
       enterSharedMode(shared.sheet);
       return true;
     }
     if (sharedMode) leaveSharedMode();
     return false;
+  }
+
+  function savePng() {
+    var copy = svg.cloneNode(true);
+    var cssW = L.w;
+    var cssH = L.h;
+    var scale = 2;
+    var w = Math.round(cssW * scale);
+    var h = Math.round(cssH * scale);
+    var maxEdge = 4096;
+    var paper;
+    var ink;
+    var dotCol;
+    var url;
+    var img;
+    var limit;
+    if (maxEdge > 0 && (w > maxEdge || h > maxEdge)) {
+      limit = maxEdge / Math.max(w, h);
+      w = Math.round(w * limit);
+      h = Math.round(h * limit);
+    }
+    paper = (getComputedStyle(root).getPropertyValue('--paper') || '#f7f0e2').trim() || '#f7f0e2';
+    ink = (getComputedStyle(root).getPropertyValue('--ink') || '#17140e').trim() || '#17140e';
+    dotCol = (getComputedStyle(root).getPropertyValue('--dot') || '#b9ad96').trim() || '#b9ad96';
+
+    Array.prototype.forEach.call(copy.querySelectorAll('.cell-ring, .ghost'), function (n) {
+      if (n.parentNode) n.parentNode.removeChild(n);
+    });
+    Array.prototype.forEach.call(copy.querySelectorAll('.loop'), function (p) {
+      p.setAttribute('stroke', ink);
+      p.setAttribute('stroke-width', '2.6');
+      p.setAttribute('stroke-linecap', 'round');
+      p.setAttribute('stroke-linejoin', 'round');
+      p.setAttribute('fill', 'none');
+    });
+    Array.prototype.forEach.call(copy.querySelectorAll('.dot'), function (d) {
+      d.setAttribute('fill', d.classList.contains('inked') ? '#a3341f' : dotCol);
+    });
+    copy.setAttribute('width', String(cssW));
+    copy.setAttribute('height', String(cssH));
+    copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+
+    var svgText = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(copy);
+    var blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+    url = URL.createObjectURL(blob);
+    img = new Image();
+    img.onload = function () {
+      var canvas;
+      var cctx;
+      try {
+        canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        cctx = canvas.getContext('2d');
+        cctx.fillStyle = paper;
+        cctx.fillRect(0, 0, w, h);
+        cctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        if (canvas.toBlob) {
+          canvas.toBlob(function (png) {
+            var a2;
+            var u2;
+            if (!png) { announce('Could not save PNG.'); return; }
+            u2 = URL.createObjectURL(png);
+            a2 = document.createElement('a');
+            a2.href = u2;
+            a2.download = 'pulli-sheet.png';
+            document.body.appendChild(a2);
+            a2.click();
+            document.body.removeChild(a2);
+            setTimeout(function () { URL.revokeObjectURL(u2); }, 2000);
+            announce('Sheet saved as a PNG file.');
+          }, 'image/png');
+        } else {
+          announce('PNG export is not available here.');
+        }
+      } catch (e) {
+        URL.revokeObjectURL(url);
+        announce('Could not save PNG.');
+      }
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      announce('Could not save PNG.');
+    };
+    img.src = url;
   }
 
   function saveSvg() {
@@ -1321,6 +1777,7 @@
 
   undoBtn.addEventListener('click', undo);
   saveBtn.addEventListener('click', saveSvg);
+  if (shareBtn) shareBtn.addEventListener('click', shareSheet);
   soundBtn.addEventListener('click', toggleSound);
   clearBtn.addEventListener('click', clearSheet);
   aboutBtn.addEventListener('click', function () {
@@ -1331,6 +1788,7 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
+      if (replayActive) { stopReplay(); return; }
       if (!about.hidden) { closeAbout(); return; }
       if (stroke) { cancelStroke(); }
       return;
@@ -1365,24 +1823,32 @@
     });
   }
 
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) {
-      if (stroke) cancelStroke();
-      state.lastSeen = Date.now();
-      // Flush the save, but never clobber a fuller sheet that was written
-      // after this page loaded.
-      try {
-        var raw = localStorage.getItem(STORE_KEY);
-        if (raw) {
-          var stored = JSON.parse(raw);
-          if (stored && Array.isArray(stored.loops) && stored.loops.length > state.loops.length) {
-            return;
-          }
-        }
-      } catch (e) { /* if we cannot read it, fall through to save */ }
-      save();
-    }
+  window.addEventListener('hashchange', function () {
+    syncFromHash();
   });
+
+  function flushOnHide() {
+    if (stroke) cancelStroke();
+    state.lastSeen = Date.now();
+    // Flush the save, but never clobber a fuller sheet that was written
+    // after this page loaded.
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        var stored = JSON.parse(raw);
+        if (stored && Array.isArray(stored.loops) && stored.loops.length > state.loops.length) {
+          return;
+        }
+      }
+    } catch (e) { /* if we cannot read it, fall through to save */ }
+    saveDirty = true;
+    flushSave();
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) flushOnHide();
+  });
+  window.addEventListener('pagehide', flushOnHide);
 
   var resizeTimer = 0;
   window.addEventListener('resize', function () {
@@ -1400,6 +1866,8 @@
         placeInk();
         if (hadStroke && stroke) {
           paintStroke(stroke.pts, null, true);
+        } else {
+          renderGhost();
         }
       } else {
         refreshInkRect();
@@ -1416,8 +1884,38 @@
     soundBtn.textContent = state.settings.sound ? 'Sound on' : 'Sound off';
     soundBtn.setAttribute('aria-pressed', String(state.settings.sound));
     saveBtn.disabled = state.loops.length === 0;
+    if (shareBtn) shareBtn.disabled = state.loops.length === 0;
     hint.hidden = state.loops.length > 0;
     if (state.loops.length) { restoreView(); markResume(); }
+    syncFromHash();
+    renderGhost();
+    if (!exportPngBtn) {
+      exportPngBtn = document.createElement('button');
+      exportPngBtn.type = 'button';
+      exportPngBtn.className = 'pill';
+      exportPngBtn.id = 'export-png';
+      exportPngBtn.textContent = 'Save PNG';
+      exportPngBtn.addEventListener('click', savePng);
+      var actions = about.querySelector('.about-actions');
+      if (actions) {
+        actions.insertBefore(exportPngBtn, clearBtn);
+      }
+    }
+    if (!document.getElementById('replay-btn')) {
+      var replayBtn = document.createElement('button');
+      replayBtn.type = 'button';
+      replayBtn.className = 'pill';
+      replayBtn.id = 'replay-btn';
+      replayBtn.textContent = 'Replay the sheet';
+      replayBtn.addEventListener('click', function () {
+        if (replayActive) stopReplay();
+        else startReplay();
+      });
+      var actions2 = about.querySelector('.about-actions');
+      if (actions2 && exportPngBtn && exportPngBtn.parentNode === actions2) actions2.insertBefore(replayBtn, exportPngBtn);
+      else if (actions2 && clearBtn && clearBtn.parentNode === actions2) actions2.insertBefore(replayBtn, clearBtn);
+      else if (actions2) actions2.appendChild(replayBtn);
+    }
   }
 
   if (document.readyState === 'loading') {
