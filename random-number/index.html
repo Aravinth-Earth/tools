@@ -449,6 +449,16 @@
         const DEC_DEFAULT_PRECISION = 10;
         const UINT32_MAX_PLUS_ONE = 4294967296; // 2^32
 
+        /* First-party usage signal only. This repo has no JS layer shared by
+           the six pages that own this branch, so the helper is duplicated. */
+        function track(name, value) {
+            if (typeof window.insights !== 'function') return;
+            try { window.insights(name, value === undefined ? '' : String(value)); }
+            catch (e) { /* tracker unavailable -- never break the tool */ }
+        }
+        let genFailed = false;
+        track('random:open');
+
         // Helper: secure integer in [min, max] using crypto; supports large ranges via 64-bit sampling
         function secureRandomInt(minArg, maxArg) {
             // convert to BigInt for safety
@@ -547,6 +557,9 @@
                 const formatted = f.toFixed(precision).replace(TRAILING_ZERO_REGEX, '');
                 showNumber(formatted);
                 lastGenerated = formatted;
+                track('random:op_dec');
+                track('random:result', 'ok');
+                genFailed = false;
                 return;
             } 
             
@@ -559,6 +572,9 @@
             if (Number.isNaN(max)) max = 100;
             // validation: highlight invalid inputs
             if (min >= max) {
+                track('random:op_int');
+                track('random:fail', 'limits');
+                genFailed = true;
                 minEl.classList.add('invalid');
                 maxEl.classList.add('invalid');
                 showNumber('Invalid limits — Min must be less than Max.');
@@ -570,21 +586,29 @@
             // allow large ranges up to 1e12 (10^12) — larger ranges may be slow or imprecise in fallback
             const MAX_ALLOWED_SPAN = 1000000000000; // 1e12
             if ((max - min) > MAX_ALLOWED_SPAN) {
+                track('random:op_int');
+                track('random:fail', 'range');
+                genFailed = true;
                 showNumber('Range too large. Reduce the span below 1e12.');
                 return;
             }
             const n = secureRandomInt(min, max);
             showNumber(String(n));
             lastGenerated = String(n);
+            track('random:op_int');
+            track('random:result', 'ok');
+            genFailed = false;
         }
 
         async function copyLast() {
             if (!lastGenerated) {
+                track('random:fail', 'empty');
                 showToast('No number to copy. Generate first.');
                 return;
             }
             try {
                 await navigator.clipboard.writeText(lastGenerated);
+                track('random:copy', 'ok');
                 showToast('Copied to clipboard');
             } catch (e) {
                 // fallback: select and prompt
@@ -596,6 +620,7 @@
                     document.execCommand('copy');
                     showToast('Copied to clipboard');
                 } catch (err) {
+                    track('random:fail', 'clipboard');
                     showToast('Copy failed — select and copy manually.');
                 }
                 tmp.remove();
@@ -633,6 +658,7 @@
         // toggle wiring
         modeToggle.addEventListener('change', function (e) {
             const mode = e.target.checked ? 'dec' : 'int';
+            track('random:switch', mode);
             setModeUI(mode);
         });
 
@@ -665,6 +691,13 @@
             setTimeout(generateRandomNumber, 50);
         });
 
+        /* Leaving while the most recent generation was refused is the pain
+           state here; there is no start-without-end because load/input
+           auto-generates. Passive time on page is covered by dwell. */
+        window.addEventListener('pagehide', function () {
+            if (genFailed) track('random:abandon', 'refused');
+        });
+
         // input handler for min/max to auto-generate and validation
         function onLimitInput() {
             const minEl = document.getElementById('min-limit');
@@ -673,6 +706,8 @@
             const min = parseFloat(minEl.value);
             const max = parseFloat(maxEl.value);
             if (Number.isNaN(min) || Number.isNaN(max)) {
+                track('random:fail', 'nan');
+                genFailed = true;
                 // mark invalid fields
                 if (Number.isNaN(min)) minEl.classList.add('invalid'); else minEl.classList.remove('invalid');
                 if (Number.isNaN(max)) maxEl.classList.add('invalid'); else maxEl.classList.remove('invalid');
@@ -680,6 +715,8 @@
                 return;
             }
             if (min >= max) {
+                track('random:fail', 'limits');
+                genFailed = true;
                 minEl.classList.add('invalid');
                 maxEl.classList.add('invalid');
                 showNumber('Invalid limits — Min must be less than Max.');
