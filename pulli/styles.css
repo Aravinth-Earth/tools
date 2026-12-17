@@ -888,6 +888,56 @@ body.has-site-frame > main#main-content.pulli {
     100% { opacity: 0; transform: translate(-50%, -70%); }
 }
 
+/* ---- visible stroke feedback -------------------------------------------- */
+
+/* Same quiet place and muted voice as the fit stamp, but for the here-and-now:
+   why a stroke was thrown away, or the live closeness while drawing. It is
+   absolutely positioned so showing it never moves the sheet. #live still
+   announces the same news to assistive tech; this is only for sighted eyes. */
+.stroke-feedback {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    max-width: 90%;
+    margin: 0;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 2;
+    color: var(--text-muted, #8b8578);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    opacity: 0;
+}
+
+.stroke-feedback.is-visible { opacity: 1; }
+
+.stroke-feedback.is-fading {
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+}
+
+/* A short ring at the exact spot a stroke crossed itself — the fade alone
+   tells a player *that* it failed, this tells them *where*. */
+.cross-mark {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 16px;
+    height: 16px;
+    box-sizing: border-box;
+    border: 2px solid var(--kumkum, #e2563c);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--kumkum, #e2563c) 14%, transparent);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 3;
+}
+
+.cross-mark[hidden] { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
     .pill,
     .sheet .dot,
@@ -903,6 +953,13 @@ body.has-site-frame > main#main-content.pulli {
     }
 
     .pulli[data-resume] .sheet .cell-ring.live {
+        animation: none;
+    }
+
+    /* The message still comes and goes by timeout — it just never fades. */
+    .stroke-feedback,
+    .stroke-feedback.is-fading {
+        transition: none;
         animation: none;
     }
 }
