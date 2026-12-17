@@ -2670,6 +2670,74 @@
     if (returnFocus !== false) moreBtn.focus();
   }
 
+  /* The same .more-panel is a popover dialog below 900px and a plain inline
+     group of pills from 900px up (where the More button is hidden). Its ARIA
+     has to follow the layout: an inline dialog with no trigger is a lie, and a
+     popover that is not a dialog has no boundary for keyboard focus. */
+  var inlineMoreMq = window.matchMedia ? window.matchMedia('(min-width: 900px)') : null;
+
+  function moreIsInline() {
+    return !!(inlineMoreMq && inlineMoreMq.matches);
+  }
+
+  function syncMoreSemantics() {
+    if (!morePanel) return;
+    if (moreIsInline()) {
+      morePanel.setAttribute('role', 'group');
+      morePanel.removeAttribute('aria-modal');
+    } else {
+      morePanel.setAttribute('role', 'dialog');
+      morePanel.setAttribute('aria-modal', 'true');
+    }
+  }
+
+  /* Focus boundary for the two real dialogs. Tab and Shift+Tab cycle inside
+     the container, so focus can never land on the header/footer/bar behind an
+     open overlay or behind the More popover. */
+  function focusableIn(container) {
+    var out = [];
+    if (!container) return out;
+    var nodes = container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.hidden || !n.getClientRects().length) continue;
+      out.push(n);
+    }
+    return out;
+  }
+
+  function trapTab(container, e) {
+    if (e.key !== 'Tab') return;
+    var items = focusableIn(container);
+    if (!items.length) {
+      e.preventDefault();
+      return;
+    }
+    var first = items[0];
+    var last = items[items.length - 1];
+    var active = document.activeElement;
+    if (e.shiftKey) {
+      if (active === first || !container.contains(active)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else if (active === last || !container.contains(active)) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  syncMoreSemantics();
+  if (inlineMoreMq) {
+    var onInlineChange = function () {
+      syncMoreSemantics();
+      // A popover open at the moment the trigger disappears has no way home.
+      if (moreIsInline() && moreIsOpen()) closeMore(false);
+    };
+    if (inlineMoreMq.addEventListener) inlineMoreMq.addEventListener('change', onInlineChange);
+    else if (inlineMoreMq.addListener) inlineMoreMq.addListener(onInlineChange);
+  }
+
   function openAbout() {
     closeMore(false);
     about.hidden = false;
@@ -2797,6 +2865,13 @@
       e.preventDefault();
       toggleView();
     }
+  });
+
+  // Keep Tab inside whichever dialog owns focus. A separate listener so the
+  // Escape/undo/view paths above keep their existing early returns untouched.
+  document.addEventListener('keydown', function (e) {
+    if (!about.hidden && aboutCard) trapTab(aboutCard, e);
+    else if (!moreIsInline() && moreIsOpen() && morePanel) trapTab(morePanel, e);
   });
 
   document.addEventListener('site-theme-change', function () {
