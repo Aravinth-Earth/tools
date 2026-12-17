@@ -72,6 +72,7 @@
   var crossMarkTimer = 0;      // removes the crossing ring after ~0.8s
 
   var reducedMq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var forcedMq = window.matchMedia ? window.matchMedia('(forced-colors: active)') : null;
   var reduced = !!(reducedMq && reducedMq.matches);
 
   /* ------------------------------------------------------------------ state */
@@ -300,7 +301,9 @@
   }
 
   function refreshInkColor() {
-    inkColor = (getComputedStyle(root).getPropertyValue('--ink') || '#efe8d9').trim();
+    // --ink may be a system colour keyword (CanvasText) in forced-colors
+    // mode; canvas accepts it directly as a strokeStyle, so pass it through.
+    inkColor = (getComputedStyle(root).getPropertyValue('--ink') || '#efe8d9').trim() || '#efe8d9';
   }
 
   function layout() {
@@ -2802,6 +2805,16 @@
     ctx.strokeStyle = inkColor;
     if (stroke && !busy) paintStroke(stroke.pts, null, true);
   });
+
+  if (forcedMq) {
+    var onForcedColorsChange = function () {
+      refreshInkColor();
+      ctx.strokeStyle = inkColor;
+      if (stroke && !busy) paintStroke(stroke.pts, null, true);
+    };
+    if (forcedMq.addEventListener) forcedMq.addEventListener('change', onForcedColorsChange);
+    else if (forcedMq.addListener) forcedMq.addListener(onForcedColorsChange);
+  }
 
   if (reducedMq) {
     var onReducedChange = function (e) {

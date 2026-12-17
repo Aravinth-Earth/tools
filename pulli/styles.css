@@ -750,6 +750,20 @@ body.has-site-frame > main#main-content.pulli {
 /* ---- forced colors ------------------------------------------------------- */
 
 @media (forced-colors: active) {
+    /* [data-theme] lifts specificity to tie the light-theme --ink rule,
+       so this later forced-colors value wins in both themes. */
+    [data-theme] .pulli {
+        --ink: CanvasText;
+    }
+
+    .sheet .ghost {
+        stroke: CanvasText;
+    }
+
+    .cross-mark {
+        border-color: CanvasText;
+    }
+
     .sheet-layer {
         border: 1px solid CanvasText;
         box-shadow: none;
