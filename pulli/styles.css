@@ -197,12 +197,18 @@ body.has-site-frame > main#main-content.pulli {
     fill: var(--dot-live, rgba(239, 232, 217, 0.74));
 }
 
-/* Inked dots turn kumkum and carry a soft halo so the mark reads as pigment. */
+/* Inked dots turn kumkum and carry an ink-coloured outline ring. The ring
+   and the 18% size step are non-colour cues: "inked" still reads in greyscale
+   and for colour-vision deficiency, not just by kumkum vs rice flour. */
 .sheet .dot.inked {
     fill: var(--kumkum, #e2563c);
-    stroke: var(--kumkum-glow, rgba(226, 86, 60, 0.22));
-    stroke-width: 5;
+    stroke: var(--ink);
+    stroke-width: 1.8;
+    stroke-opacity: 1;
     paint-order: stroke fill;
+    transform: scale(1.18);
+    transform-box: fill-box;
+    transform-origin: center;
 }
 
 .sheet .cell-ring {
@@ -750,6 +756,20 @@ body.has-site-frame > main#main-content.pulli {
 /* ---- forced colors ------------------------------------------------------- */
 
 @media (forced-colors: active) {
+    /* [data-theme] lifts specificity to tie the light-theme --ink rule,
+       so this later forced-colors value wins in both themes. */
+    [data-theme] .pulli {
+        --ink: CanvasText;
+    }
+
+    .sheet .ghost {
+        stroke: CanvasText;
+    }
+
+    .cross-mark {
+        border-color: CanvasText;
+    }
+
     .sheet-layer {
         border: 1px solid CanvasText;
         box-shadow: none;
