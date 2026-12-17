@@ -17,6 +17,11 @@
     --live-wash-strong: rgba(200, 160, 110, 0.16);
     --sheet-edge: rgba(239, 232, 217, 0.1);
     --pill-border: #7a7264;
+    /* Live-metric colours: green / amber / red for the >=85 / 60-84 / <60
+       closeness bands. Each is >=4.5:1 on this theme's page background. */
+    --metric-good: #6fd08a;
+    --metric-warn: #e8ac4d;
+    --metric-bad: #ff8a72;
 
     flex: 1 1 auto;
     min-height: 0;
@@ -42,6 +47,9 @@
     --live-wash-strong: rgba(140, 96, 42, 0.14);
     --sheet-edge: rgba(23, 20, 14, 0.1);
     --pill-border: #6b655a;
+    --metric-good: #16683a;
+    --metric-warn: #7d4e00;
+    --metric-bad: #a12a17;
 }
 
 /* This stylesheet loads only on /pulli/. The shared shell makes <main> grow
@@ -904,6 +912,13 @@ body.has-site-frame > main#main-content.pulli {
 }
 
 .stroke-feedback.is-visible { opacity: 1; }
+
+/* Live coverage / closeness values. Colour is a redundant cue: the words and
+   the numbers say the same thing for anyone who cannot distinguish the hues. */
+.metric { font-variant-numeric: tabular-nums; }
+.metric--good { color: var(--metric-good); }
+.metric--warn { color: var(--metric-warn); }
+.metric--bad { color: var(--metric-bad); }
 
 .stroke-feedback.is-fading {
     opacity: 0;

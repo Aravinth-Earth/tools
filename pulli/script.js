@@ -1021,7 +1021,7 @@
     paintStroke(stroke.pts, null, true);
     updatePreview();
     stroke.sampled++;
-    if (stroke.sampled % 3 === 0) updateLiveFit();
+    if (stroke.sampled % 3 === 0) updateLiveMetrics();
   }
 
   function onUp(e) {
@@ -1702,20 +1702,65 @@
       ? Math.round(state.stats.fits.reduce(function (a, b) { return a + b; }, 0) / state.stats.fits.length)
       : null;
   }
-  /* Live closeness while the pen is down. This reuses computeFit — the same
-     64-point resampling, symmetric nearest-distance and calibrated curve as
-     the stamp after a commit — so a partial loop reads low and climbs as it
-     covers more of the guide, settling on the final fit. Called only every
-     third recorded point, and only when a guide is actually on screen. */
-  function updateLiveFit() {
+  /* COVERAGE: how much of the guide has been traced. The ghost is resampled to
+     128 equal-arclength points; a point is covered once any stroke point comes
+     within 0.045 of the cell (a ~3px hand wobble at usual card sizes still
+     counts). Rises monotonically as the pen follows the guide. */
+  function computeCoverage(playerPts, ghostPts) {
+    var TOTAL = 128;
+    var TOL = 0.045;
+    var guide = resamplePolyline(ghostPts, TOTAL);
+    if (!guide || !playerPts || !playerPts.length) return 0;
+    var covered = 0;
+    var i;
+    for (i = 0; i < guide.length; i++) {
+      if (nearestDist(guide[i], playerPts) <= TOL) covered++;
+    }
+    return Math.round(covered / guide.length * 100);
+  }
+
+  /* Colour rule, shared by both numbers: closeness >=85 green, 60-84 amber,
+     <60 red. The words "Coverage"/"Closeness" carry the meaning without colour. */
+  function metricTier(closeness) {
+    return closeness >= 85 ? 'good' : closeness >= 60 ? 'warn' : 'bad';
+  }
+
+  /* The live line is owned by the stroke: no fade timer while the pen is down.
+     showFeedback() with its ttl keeps the brief result/fade after commit. */
+  function setFeedbackHTML(html) {
+    if (!feedbackEl) return;
+    if (feedbackTimer) clearTimeout(feedbackTimer);
+    if (feedbackFadeTimer) clearTimeout(feedbackFadeTimer);
+    feedbackTimer = 0;
+    feedbackFadeTimer = 0;
+    feedbackEl.innerHTML = html;
+    feedbackEl.classList.remove('is-fading');
+    feedbackEl.classList.add('is-visible');
+  }
+
+  /* CLOSENESS reuses computeFit — the same 64-point resampling, symmetric
+     nearest-distance and calibrated curve as the stamp after a commit. Called
+     every third recorded point; #live is NOT updated here, so the screen reader
+     hears the result once on completion rather than every percentage change. */
+  function updateLiveMetrics() {
     if (!feedbackEl || sharedMode || !state.settings || state.settings.ghosts === false) return;
     var cell = state.loops.length;
     if (cell >= MAX_LOOPS || !stroke || stroke.pts.length < 3) return;
     var mm = motifForCell(cell);
     if (!mm || !mm.pts || mm.pts.length < 2) return;
-    var fit = computeFit(stroke.pts, mm.pts);
-    if (fit == null) return;
-    showFeedback('fit ' + fit, 0);
+    var closeness = computeFit(stroke.pts, mm.pts);
+    if (closeness == null) return;
+    var coverage = computeCoverage(stroke.pts, mm.pts);
+    var tier = metricTier(closeness);
+    var dots = 0;
+    if (stroke.pts.length >= 4) {
+      var inside = dotsInside(renderedPolyline(stroke.pts, true));
+      dots = inside ? inside.length : 0;
+    }
+    var html = 'Coverage <span class="metric metric--' + tier + '">' + coverage + '%</span>' +
+      ' \u00b7 Closeness <span class="metric metric--' + tier + '">' + closeness + '%</span>' +
+      (dots ? ' \u00b7 dots inside: ' + dots : '');
+    setFeedbackHTML(html);
   }
 
   function showFit(cell, value) {
