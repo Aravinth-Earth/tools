@@ -44,6 +44,7 @@
   var hint = document.getElementById('hint');
   var live = document.getElementById('live');
   var feedbackEl = document.getElementById('stroke-feedback');
+  var toastEl = document.getElementById('error-toast');
   var crossMarkEl = document.getElementById('cross-mark');
   var note = document.getElementById('sheet-note');
   var undoBtn = document.getElementById('undo-btn');
@@ -67,6 +68,7 @@
   var lastCrossPoint = null;   // where the most recent crossing happened (cell units)
   var feedbackTimer = 0;       // removes the visible line after its timeout
   var feedbackFadeTimer = 0;   // starts the fade just before removal
+  var errorVisible = false;    // a failure is pinned until dismissed / next stroke
   var crossMarkTimer = 0;      // removes the crossing ring after ~0.8s
 
   var reducedMq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -1021,7 +1023,7 @@
     paintStroke(stroke.pts, null, true);
     updatePreview();
     stroke.sampled++;
-    if (stroke.sampled % 3 === 0) updateLiveFit();
+    if (stroke.sampled % 3 === 0) updateLiveMetrics();
   }
 
   function onUp(e) {
@@ -1072,6 +1074,24 @@
       abandon(pts, 'That loop did not hold a dot.', 'Hold a dot inside the loop');
       return;
     }
+
+    // When the guide is on it is the target, not decoration: the loop must
+    // follow it. Below the bar, the loop is refused with the numbers that
+    // already showed during the stroke. With guides off any valid loop
+    // commits (free drawing stays intact).
+    if (state.settings && state.settings.ghosts !== false) {
+      var mm = motifForCell(state.loops.length);
+      if (mm && mm.pts && mm.pts.length >= 2) {
+        var cl = computeFit(pts, mm.pts);
+        var cv = computeCoverage(pts, mm.pts);
+        if (cl != null && (cl < 60 || cv < 90)) {
+          fail('far');
+          abandon(pts, 'Not close to the guide.',
+            'Not close to the guide \u2014 closeness ' + cl + '%, coverage ' + cv + '%. Need 90% coverage and 60% closeness.');
+          return;
+        }
+      }
+    }
     commit(pts, dots);
   }
 
@@ -1102,7 +1122,7 @@
     clearPreview();
     restoreTitle();
     if (reason) announce(reason);
-    if (visible) showFeedback(visible, 2500);
+    if (visible) showError(visible);
     else clearFeedback();
     if (reduced) {
       bumpAnim();
@@ -1153,7 +1173,7 @@
     updateAbout();
     announce('The line crossed itself. Draw it again.');
     // Say it where a sighted player can see it, and pin the exact spot.
-    showFeedback(CROSS_MSG, 2500);
+    showError(CROSS_MSG);
     showCrossMark(lastCrossPoint);
 
     if (reduced) {
@@ -1509,8 +1529,9 @@
     if (feedbackFadeTimer) clearTimeout(feedbackFadeTimer);
     feedbackTimer = 0;
     feedbackFadeTimer = 0;
+    errorVisible = false;
     feedbackEl.textContent = text;
-    feedbackEl.classList.remove('is-fading');
+    feedbackEl.classList.remove('is-fading', 'is-error');
     feedbackEl.classList.add('is-visible');
     if (!ttl || ttl <= 0) return;
     if (reduced) {
@@ -1533,14 +1554,43 @@
     }, ttl);
   }
 
+  /* A failure is different from a fit/result: it stays on screen until the
+     player dismisses it. No fade timer, no auto-clear — only the Dismiss
+     button, Escape, or the start of the next stroke calls clearFeedback().
+     The ✕ and the words carry the meaning; the red is a redundant cue. */
+  function showError(text) {
+    if (!toastEl) return;
+    if (feedbackTimer) clearTimeout(feedbackTimer);
+    if (feedbackFadeTimer) clearTimeout(feedbackFadeTimer);
+    feedbackTimer = 0;
+    feedbackFadeTimer = 0;
+    errorVisible = true;
+    // The toast is its OWN fixed element: the metrics line under the card
+    // keeps its reserved height in flow, so showing an error can never move
+    // the card.
+    if (feedbackEl) {
+      feedbackEl.classList.remove('is-visible', 'is-fading');
+      feedbackEl.textContent = '';
+    }
+    toastEl.innerHTML = '<span class="feedback-icon" aria-hidden="true">\u2715</span>' +
+      '<span class="feedback-text">' + text + '</span>' +
+      '<button type="button" class="feedback-dismiss" id="feedback-dismiss">Dismiss</button>';
+    toastEl.hidden = false;
+  }
+
   function clearFeedback() {
     if (feedbackTimer) clearTimeout(feedbackTimer);
     if (feedbackFadeTimer) clearTimeout(feedbackFadeTimer);
     feedbackTimer = 0;
     feedbackFadeTimer = 0;
+    errorVisible = false;
     if (feedbackEl) {
       feedbackEl.classList.remove('is-visible', 'is-fading');
       feedbackEl.textContent = '';
+    }
+    if (toastEl) {
+      toastEl.hidden = true;
+      toastEl.textContent = '';
     }
   }
 
@@ -1702,30 +1752,77 @@
       ? Math.round(state.stats.fits.reduce(function (a, b) { return a + b; }, 0) / state.stats.fits.length)
       : null;
   }
-  /* Live closeness while the pen is down. This reuses computeFit — the same
-     64-point resampling, symmetric nearest-distance and calibrated curve as
-     the stamp after a commit — so a partial loop reads low and climbs as it
-     covers more of the guide, settling on the final fit. Called only every
-     third recorded point, and only when a guide is actually on screen. */
-  function updateLiveFit() {
+  /* COVERAGE: how much of the guide has been traced. The ghost is resampled to
+     128 equal-arclength points; a point is covered once any stroke point comes
+     within 0.045 of the cell (a ~3px hand wobble at usual card sizes still
+     counts). Rises monotonically as the pen follows the guide. */
+  function computeCoverage(playerPts, ghostPts) {
+    var TOTAL = 128;
+    var TOL = 0.045;
+    var guide = resamplePolyline(ghostPts, TOTAL);
+    if (!guide || !playerPts || !playerPts.length) return 0;
+    var covered = 0;
+    var i;
+    for (i = 0; i < guide.length; i++) {
+      if (nearestDist(guide[i], playerPts) <= TOL) covered++;
+    }
+    return Math.round(covered / guide.length * 100);
+  }
+
+  /* Colour rule, shared by both numbers: closeness >=60 green (the success
+     threshold), 40-59 amber, <40 red. The words "Coverage"/"Closeness"
+     carry the meaning without colour. */
+  function metricTier(closeness) {
+    return closeness >= 60 ? 'good' : closeness >= 40 ? 'warn' : 'bad';
+  }
+
+  /* The live line is owned by the stroke: no fade timer while the pen is down.
+     showFeedback() with its ttl keeps the brief result/fade after commit. */
+  function setFeedbackHTML(html) {
+    if (!feedbackEl) return;
+    if (feedbackTimer) clearTimeout(feedbackTimer);
+    if (feedbackFadeTimer) clearTimeout(feedbackFadeTimer);
+    feedbackTimer = 0;
+    feedbackFadeTimer = 0;
+    errorVisible = false;
+    feedbackEl.innerHTML = html;
+    feedbackEl.classList.remove('is-fading', 'is-error');
+    feedbackEl.classList.add('is-visible');
+  }
+
+  /* CLOSENESS reuses computeFit — the same 64-point resampling, symmetric
+     nearest-distance and calibrated curve as the stamp after a commit. Called
+     every third recorded point; #live is NOT updated here, so the screen reader
+     hears the result once on completion rather than every percentage change. */
+  function updateLiveMetrics() {
     if (!feedbackEl || sharedMode || !state.settings || state.settings.ghosts === false) return;
     var cell = state.loops.length;
     if (cell >= MAX_LOOPS || !stroke || stroke.pts.length < 3) return;
     var mm = motifForCell(cell);
     if (!mm || !mm.pts || mm.pts.length < 2) return;
-    var fit = computeFit(stroke.pts, mm.pts);
-    if (fit == null) return;
-    showFeedback('fit ' + fit, 0);
+    var closeness = computeFit(stroke.pts, mm.pts);
+    if (closeness == null) return;
+    var coverage = computeCoverage(stroke.pts, mm.pts);
+    var tier = metricTier(closeness);
+    var dots = 0;
+    if (stroke.pts.length >= 4) {
+      var inside = dotsInside(renderedPolyline(stroke.pts, true));
+      dots = inside ? inside.length : 0;
+    }
+    var html = 'Coverage <span class="metric metric--' + tier + '">' + coverage + '%</span>' +
+      ' \u00b7 Closeness <span class="metric metric--' + tier + '">' + closeness + '%</span>' +
+      (dots ? ' \u00b7 dots inside: ' + dots : '');
+    setFeedbackHTML(html);
   }
 
   function showFit(cell, value) {
     // Only a fit the player actually sees is counted, rounded to tens.
     track('game:fit', String(Math.round(value / 10) * 10));
     if (reduced) {
-      announce('Loop closed. Fit ' + value + '.');
+      announce('Loop closed. Closeness ' + value + '%.');
       return;
     }
-    showFeedback(value + ' fit', 1250);
+    showFeedback('Loop closed \u00b7 Closeness ' + value + '%', 1250);
   }
   function commit(pts, dots) {
     var cell;
@@ -2614,6 +2711,16 @@
       if (e.key === 'Escape') { e.preventDefault(); closeMore(); }
     });
   }
+  // The Dismiss button is created with the error, so listen on the parent.
+  // Nothing is focused on appearance: a pointer may still be held when an
+  // error lands, and stealing focus would break the next stroke.
+  [feedbackEl, toastEl].forEach(function (host) {
+    if (!host) return;
+    host.addEventListener('click', function (e) {
+      if (e.target && e.target.classList && e.target.classList.contains('feedback-dismiss')) clearFeedback();
+    });
+  });
+
   document.addEventListener('click', function (e) {
     if (!moreIsOpen()) return;
     if (morePanel.contains(e.target) || moreBtn.contains(e.target)) return;
@@ -2627,6 +2734,7 @@
       if (moreIsOpen()) { closeMore(); return; }
       if (replayActive) { stopReplay(); return; }
       if (!about.hidden) { closeAbout(); return; }
+      if (errorVisible) { clearFeedback(); return; }
       if (stroke) { cancelStroke(); }
       return;
     }
