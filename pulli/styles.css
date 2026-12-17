@@ -22,8 +22,9 @@
     --metric-good: #6fd08a;
     --metric-warn: #e8ac4d;
     --metric-bad: #ff8a72;
-    /* Pinned failure line: the text is >=4.5:1 on its own warning wash. */
-    --error-bg: #2a0f0c;
+    /* Pinned failure chip: a quiet kumkum tint over the paper, not a heavy
+       fill. The text is >=4.5:1 on the tint in both themes (re-measured). */
+    --error-bg: color-mix(in srgb, var(--kumkum) 14%, var(--paper));
     --error-text: #ff9c88;
     --error-border: #e2563c;
 
@@ -54,7 +55,7 @@
     --metric-good: #16683a;
     --metric-warn: #7d4e00;
     --metric-bad: #a12a17;
-    --error-bg: #fbe3dd;
+    --error-bg: color-mix(in srgb, var(--kumkum) 12%, var(--paper));
     --error-text: #8e1f0d;
     --error-border: #a12a17;
 }
@@ -649,6 +650,12 @@ body.has-site-frame > main#main-content.pulli {
         margin-top: 0.35rem;
         font-size: 0.75rem;
     }
+
+    /* On narrow phones the chip text wraps to three lines (54px), so the
+       reserved line grows to match: 3 lines + padding + borders = 72px. */
+    .stroke-feedback {
+        min-height: 4.5rem;
+    }
 }
 
 /* The 44px touch targets never shrink, but on the narrowest phones the
@@ -721,6 +728,10 @@ body.has-site-frame > main#main-content.pulli {
     .sheet .cell-ring.live {
         stroke-width: 1.6;
     }
+
+    .stroke-feedback.is-error {
+        border-color: var(--error-border);
+    }
 }
 
 /* ---- forced colors ------------------------------------------------------- */
@@ -773,6 +784,16 @@ body.has-site-frame > main#main-content.pulli {
 
     .pill:focus-visible,
     .about-card a:focus-visible {
+        outline: 2px solid Highlight;
+    }
+
+    .stroke-feedback.is-error {
+        border: 1px solid CanvasText;
+        background: Canvas;
+        color: CanvasText;
+    }
+
+    .feedback-dismiss:focus-visible {
         outline: 2px solid Highlight;
     }
 }
@@ -901,9 +922,10 @@ body.has-site-frame > main#main-content.pulli {
    assistive tech; this line is only for sighted eyes. */
 .stroke-feedback {
     width: 100%;
-    /* Reserve room for the 44px dismiss target so an error cannot grow the
-       line and nudge the card after layout. */
-    min-height: 3rem;
+    /* Reserve exactly the error chip's height (44px dismiss + 8px top/bottom
+       padding + 1px borders = 62px) so an error cannot grow the line and
+       nudge the card after layout. */
+    min-height: 3.875rem;
     margin: 0.35rem 0 0;
     padding: 0;
     box-sizing: border-box;
@@ -932,35 +954,58 @@ body.has-site-frame > main#main-content.pulli {
 .metric--warn { color: var(--metric-warn); }
 .metric--bad { color: var(--metric-bad); }
 
-/* A failure is pinned, not a result: a warning wash + border, a ✕ and the
-   failure words, so red is never the only signal. */
+/* A failure is pinned, not a result: a quiet inline chip, not a banner. It
+   hugs its contents (fit-content, centred in the reserved line) instead of
+   stretching across the pad: a tinted wash, a soft 1px border at half the
+   error colour's strength, a ✕ and the failure words, so red is never the
+   only signal. In focus view the card is ~86vw wide (JS caps it), so the
+   chip caps there too and wraps inside the card on narrow phones; in sheet
+   view the pad is the card's width, so 100% is the card width. */
 .stroke-feedback.is-error {
-    padding: 0.2rem 0.5rem;
-    border: 1px solid var(--error-border);
-    border-radius: 8px;
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    padding: 8px 10px 8px 14px;
+    border: 1px solid color-mix(in srgb, var(--error-border) 50%, transparent);
+    border-radius: 12px;
     background: var(--error-bg);
     color: var(--error-text);
+    text-align: left;
+    gap: 0.35rem 0.55rem;
+}
+
+.pulli[data-view="focus"] .stroke-feedback.is-error {
+    max-width: min(100%, 86vw, 720px);
 }
 
 .feedback-icon { font-weight: 700; flex: 0 0 auto; }
-.feedback-text { min-width: 0; }
+.feedback-text { flex: 1 1 auto; min-width: 0; }
 
+/* Dismiss is a quiet text action at the end of the chip: underlined words on
+   transparent, no boxed border. The 44px height is the touch target (and the
+   chip height reserved above); the focus ring stays. */
 .feedback-dismiss {
     pointer-events: auto;
     flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
     min-height: 44px;
     min-width: 44px;
-    padding: 0 0.7rem;
-    border: 1px solid var(--error-border);
-    border-radius: 6px;
+    padding: 0 0.55rem;
+    border: 0;
+    border-radius: 999px;
     background: transparent;
     color: inherit;
     font: inherit;
     font-size: 0.75rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.feedback-dismiss:hover { background: color-mix(in srgb, var(--error-border) 22%, transparent); }
+.feedback-dismiss:hover { background: color-mix(in srgb, var(--error-border) 18%, transparent); }
 .feedback-dismiss:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 .stroke-feedback.is-fading {
