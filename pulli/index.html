@@ -115,7 +115,7 @@
         <button class="pill" type="button" id="sound-btn" data-e="pulli:sound" aria-pressed="true">Sound on</button>
         <button class="pill" type="button" id="about-btn" data-e="pulli:about" aria-expanded="false" aria-controls="about">About</button>
         <button class="pill more-btn" type="button" id="more-btn" data-e="pulli:more" aria-expanded="false" aria-controls="more-panel" aria-label="More controls">More</button>
-        <div class="more-panel" id="more-panel" role="dialog" aria-modal="false" aria-label="More controls">
+        <div class="more-panel" id="more-panel" role="dialog" aria-modal="true" aria-label="More controls">
           <button class="pill" type="button" id="save-btn" data-e="pulli:save" disabled aria-describedby="save-note">Save SVG</button>
           <button class="pill" type="button" id="share-btn" data-e="pulli:share" disabled aria-describedby="share-note">Share sheet</button>
           <button class="pill" type="button" id="clear-btn" data-e="pulli:clear">Clear the sheet</button>
@@ -130,7 +130,7 @@
     <div class="stroke-toast" id="error-toast" hidden></div>
   </main>
 
-  <div class="about" id="about" role="dialog" aria-modal="false" aria-labelledby="about-h" hidden>
+  <div class="about" id="about" role="dialog" aria-modal="true" aria-labelledby="about-h" hidden>
     <div class="about-card">
       <h2 id="about-h">What this is</h2>
       <p>
