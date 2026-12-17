@@ -17,6 +17,16 @@
     --live-wash-strong: rgba(200, 160, 110, 0.16);
     --sheet-edge: rgba(239, 232, 217, 0.1);
     --pill-border: #7a7264;
+    /* Live-metric colours: green / amber / red for the >=85 / 60-84 / <60
+       closeness bands. Each is >=4.5:1 on this theme's page background. */
+    --metric-good: #6fd08a;
+    --metric-warn: #e8ac4d;
+    --metric-bad: #ff8a72;
+    /* Pinned failure chip: a quiet kumkum tint over the paper, not a heavy
+       fill. The text is >=4.5:1 on the tint in both themes (re-measured). */
+    --error-bg: color-mix(in srgb, var(--kumkum) 14%, var(--paper));
+    --error-text: #ff9c88;
+    --error-border: #e2563c;
 
     flex: 1 1 auto;
     min-height: 0;
@@ -42,6 +52,12 @@
     --live-wash-strong: rgba(140, 96, 42, 0.14);
     --sheet-edge: rgba(23, 20, 14, 0.1);
     --pill-border: #6b655a;
+    --metric-good: #16683a;
+    --metric-warn: #7d4e00;
+    --metric-bad: #a12a17;
+    --error-bg: color-mix(in srgb, var(--kumkum) 12%, var(--paper));
+    --error-text: #8e1f0d;
+    --error-border: #a12a17;
 }
 
 /* This stylesheet loads only on /pulli/. The shared shell makes <main> grow
@@ -634,6 +650,17 @@ body.has-site-frame > main#main-content.pulli {
         margin-top: 0.35rem;
         font-size: 0.75rem;
     }
+
+
+    /* Phone toast: top, edge to edge with 12px margins, sitting below the
+       hint line (header 58 + hint ~46) so it never covers the instruction. */
+    .stroke-toast {
+        top: 110px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-width: none;
+    }
 }
 
 /* The 44px touch targets never shrink, but on the narrowest phones the
@@ -706,6 +733,10 @@ body.has-site-frame > main#main-content.pulli {
     .sheet .cell-ring.live {
         stroke-width: 1.6;
     }
+
+    .stroke-toast {
+        border-color: var(--error-border);
+    }
 }
 
 /* ---- forced colors ------------------------------------------------------- */
@@ -760,6 +791,16 @@ body.has-site-frame > main#main-content.pulli {
     .about-card a:focus-visible {
         outline: 2px solid Highlight;
     }
+
+    .stroke-toast {
+        border: 1px solid CanvasText;
+        background: Canvas;
+        color: CanvasText;
+    }
+
+    .feedback-dismiss:focus-visible {
+        outline: 2px solid Highlight;
+    }
 }
 
 /* ---- print --------------------------------------------------------------- */
@@ -787,6 +828,7 @@ body.has-site-frame > main#main-content.pulli {
     .pulli-hint,
     .pulli-bar,
     .about,
+    .stroke-feedback,
     .sheet-foot {
         display: none;
     }
@@ -875,46 +917,37 @@ body.has-site-frame > main#main-content.pulli {
     justify-content: flex-start;
 }
 
-/* ---- fit fade ------------------------------------------------------------ */
-
-.fit-fade {
-    position: absolute;
-    transform: translate(-50%, -50%);
-    pointer-events: none;
-    z-index: 2;
-    color: var(--text-muted, #8b8578);
-    font-size: 0.8125rem;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.02em;
-    opacity: 0;
-    animation: pulli-fit-fade 1.2s ease-out forwards;
-}
-
-@keyframes pulli-fit-fade {
-    0% { opacity: 0; transform: translate(-50%, -40%); }
-    15% { opacity: 0.9; }
-    100% { opacity: 0; transform: translate(-50%, -70%); }
-}
 
 /* ---- visible stroke feedback -------------------------------------------- */
 
-/* Same quiet place and muted voice as the fit stamp, but for the here-and-now:
-   why a stroke was thrown away, or the live closeness while drawing. It is
-   absolutely positioned so showing it never moves the sheet. #live still
-   announces the same news to assistive tech; this is only for sighted eyes. */
+/* One reserved line under the card and above the note: the live coverage and
+   closeness while drawing, or the brief closing result. It lives in flow
+   (never over the dots) and keeps its height even while empty, so showing a
+   message cannot move the card. Errors are NOT here: they are a fixed toast
+   in the top-right corner (.stroke-toast below). #live still
+   announces the same news to assistive tech; this line is only for sighted
+   eyes. */
 .stroke-feedback {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    max-width: 90%;
-    margin: 0;
+    width: 100%;
+    /* A FIXED box (height, not min-height): the card is vertically centred,
+       so any growth here moves the card while the player is drawing. Two
+       lines of metrics fit inside 2.5rem; nothing outside this box can ever
+       change when the text appears or wraps. */
+    height: 2.5rem;
+    margin: 0.35rem 0 0;
+    padding: 0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
     text-align: center;
-    white-space: nowrap;
+    white-space: normal;
     pointer-events: none;
-    z-index: 2;
-    color: var(--text-muted, #8b8578);
+    color: var(--text-muted, #b8b8b8);
     font-size: 0.8125rem;
+    line-height: 1.4;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.02em;
     opacity: 0;
@@ -922,23 +955,96 @@ body.has-site-frame > main#main-content.pulli {
 
 .stroke-feedback.is-visible { opacity: 1; }
 
+/* Live coverage / closeness values. Colour is a redundant cue: the words and
+   the numbers say the same thing for anyone who cannot distinguish the hues. */
+.metric { font-variant-numeric: tabular-nums; }
+.metric--good { color: var(--metric-good); }
+.metric--warn { color: var(--metric-warn); }
+.metric--bad { color: var(--metric-bad); }
+
+/* A failure is a toast in the top-right corner, fixed over the page: it
+   interrupts near the player's attention instead of sitting under the card
+   beside the metrics. Tinted wash + soft border + ✕ + words (red is never the
+   only signal), sticky until Dismiss / Escape / next stroke. It sits below the
+   site header (58px) so it never covers the theme button or brand. */
+.stroke-toast {
+    position: fixed;
+    top: 70px;
+    right: 16px;
+    left: auto;
+    z-index: 960;
+    width: fit-content;
+    max-width: min(340px, calc(100vw - 24px));
+    margin: 0;
+    padding: 8px 10px 8px 14px;
+    border: 1px solid color-mix(in srgb, var(--error-border) 50%, transparent);
+    border-radius: 12px;
+    background: var(--error-bg);
+    color: var(--error-text);
+    text-align: left;
+    /* One row: ✕, the words (wrapping inside their column), Dismiss. The chip
+       layout inherited wrap-and-centre from the in-flow line, which left the
+       icon alone on its own centred line. */
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.55rem;
+    row-gap: 0;
+    box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.6);
+}
+
+/* A hidden toast takes no space and is not painted (display:grid above would
+   otherwise override the hidden attribute). */
+.stroke-toast[hidden] { display: none; }
+
+.feedback-icon { font-weight: 700; flex: 0 0 auto; }
+.feedback-text { flex: 1 1 auto; min-width: 0; }
+
+/* Dismiss is a quiet text action at the end of the chip: underlined words on
+   transparent, no boxed border. The 44px height is the touch target (and the
+   chip height reserved above); the focus ring stays. */
+.feedback-dismiss {
+    pointer-events: auto;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 0.55rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.feedback-dismiss:hover { background: color-mix(in srgb, var(--error-border) 18%, transparent); }
+.feedback-dismiss:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
 .stroke-feedback.is-fading {
     opacity: 0;
     transition: opacity 300ms ease-out;
 }
 
-/* A short ring at the exact spot a stroke crossed itself — the fade alone
-   tells a player *that* it failed, this tells them *where*. */
+/* A small, unfilled ring at the exact spot a stroke crossed itself — the
+   message alone tells a player *that* it failed, this tells them *where*.
+   Kept under 20px across and transparent inside so it never hides a dot. */
 .cross-mark {
     position: absolute;
     left: 0;
     top: 0;
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
     box-sizing: border-box;
-    border: 2px solid var(--kumkum, #e2563c);
+    border: 1.5px solid var(--kumkum, #e2563c);
     border-radius: 50%;
-    background: color-mix(in srgb, var(--kumkum, #e2563c) 14%, transparent);
+    background: transparent;
     transform: translate(-50%, -50%);
     pointer-events: none;
     z-index: 3;

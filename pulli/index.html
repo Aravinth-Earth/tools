@@ -100,9 +100,9 @@
             <g id="g-loops"></g>
           </svg>
           <canvas class="ink" id="ink" aria-hidden="true"></canvas>
-          <p class="stroke-feedback" id="stroke-feedback" aria-hidden="true"></p>
           <span class="cross-mark" id="cross-mark" aria-hidden="true" hidden></span>
         </div>
+        <p class="stroke-feedback" id="stroke-feedback" aria-hidden="true"></p>
         <p class="sheet-foot">
           <span id="sheet-note">A blank sheet, kept in this browser.</span>
         </p>
@@ -127,6 +127,7 @@
     <p class="visually-hidden" id="share-note">Copies a link that rebuilds the first few loops of this sheet. Nothing leaves this browser until you paste the link somewhere.</p>
 
     <p class="sr-status" id="live" role="status" aria-live="polite"></p>
+    <div class="stroke-toast" id="error-toast" hidden></div>
   </main>
 
   <div class="about" id="about" role="dialog" aria-modal="false" aria-labelledby="about-h" hidden>
