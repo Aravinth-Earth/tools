@@ -13,6 +13,11 @@
   'use strict';
 
   var STORE_KEY = 'pulli.sheet.v1';
+  var CORRUPT_KEY = 'pulli.sheet.corrupt.v1';
+  var CORRUPT_MSG = 'The saved sheet could not be read. It was set aside; starting fresh.';
+  var REFUSED_MSG = 'This browser refused to store the sheet. It lasts this visit.';
+  var storageBroken = false;        // localStorage threw at probe/load/save
+  var loadMessage = '';             // visible note for a corrupt/dropped load
   var DOTS = 3;                 // dots per side of the current sheet's grid
   var DOT_MIN = 0.2;            // first dot, as a fraction of the cell
   var DOT_SPAN = 0.6;           // distance from first dot to last
@@ -75,6 +80,8 @@
   var reduced = !!(reducedMq && reducedMq.matches);
 
   /* ------------------------------------------------------------------ state */
+
+  if (!storageAvailable()) storageBroken = true;
 
   var state = load() || {
     grid: 3,
@@ -180,6 +187,26 @@
     return { cell: loop.cell, pts: pts, dots: dots, fit: fit };
   }
 
+  function storageAvailable() {
+    // Probe both read and write: a browser may block either one, and the
+    // boot note must say so instead of promising the sheet is kept.
+    try {
+      localStorage.getItem('__pulli_probe__');
+      localStorage.setItem('__pulli_probe__', '1');
+      localStorage.removeItem('__pulli_probe__');
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function setAsideCorrupt(raw) {
+    // Keep the unreadable original under a side key (only the first one)
+    // so a later save of the fresh sheet cannot silently destroy it.
+    try {
+      if (!localStorage.getItem(CORRUPT_KEY)) localStorage.setItem(CORRUPT_KEY, raw);
+    } catch (e) { storageBroken = true; }
+    if (!storageBroken) loadMessage = CORRUPT_MSG;
+  }
+
   function load() {
     var raw;
     var data;
@@ -188,9 +215,24 @@
     var loop;
     try {
       raw = localStorage.getItem(STORE_KEY);
-      if (!raw) return null;
+    } catch (e) {
+      storageBroken = true;
+      return null;
+    }
+    if (!raw) return null;
+    try {
       data = JSON.parse(raw);
-      if (!data || typeof data !== 'object' || !Array.isArray(data.loops)) return null;
+    } catch (e) {
+      setAsideCorrupt(raw);
+      return null;
+    }
+    if (!data || typeof data !== 'object' || Array.isArray(data) || !Array.isArray(data.loops)) {
+      // Shape-invalid sheet (e.g. {"loops":"x"}): set the raw value aside
+      // before any later save overwrites it, then start fresh.
+      setAsideCorrupt(raw);
+      return null;
+    }
+    try {
       var grid = (data.grid === 3 || data.grid === 4 || data.grid === 5) ? data.grid : 5;
       loops = [];
       droppedOnLoad = 0;
@@ -247,10 +289,11 @@
       return true;
     } catch (e) {
       /* storage full or blocked — the sheet lasts this visit */
+      storageBroken = true;
       if (!saveWarned) {
         saveWarned = true;
-        note.textContent = 'This browser refused to store the sheet. It lasts this visit.';
-        announce('This browser refused to store the sheet. It lasts this visit.');
+        note.textContent = REFUSED_MSG;
+        announce(REFUSED_MSG);
       }
       return false;
     }
@@ -1689,11 +1732,21 @@
     return 'sheet 1 \u00b7 col ' + col + ', row ' + row;
   }
   function refreshNote() {
-    if (saveWarned) return;
     if (sharedMode) {
       note.textContent = 'A shared sheet, read only. Shown in sheet view. ' + positionMarker();
       return;
     }
+    if (storageBroken || saveWarned) {
+      note.textContent = REFUSED_MSG;
+      return;
+    }
+    if (loadMessage) {
+      // A corrupt/dropped load stays visible on the status line until the
+      // next visit, so the loss is never silent.
+      note.textContent = loadMessage + ' ' + positionMarker();
+      return;
+    }
+    if (saveWarned) return;
     var open = state.loops.length < MAX_LOOPS;
     var base = open
       ? 'Kept in this browser. No account, no sync.'
@@ -2897,7 +2950,11 @@
       aboutStats.appendChild(fitDiv);
     }
     updateAbout();
-    if (droppedOnLoad > 0) announce('Dropped ' + droppedOnLoad + ' loop' + (droppedOnLoad === 1 ? '' : 's') + ' that did not fit this grid.');
+    if (droppedOnLoad > 0 && !loadMessage) {
+      loadMessage = droppedOnLoad + ' saved loops were unreadable and were dropped.';
+    }
+    if (loadMessage) { announce(loadMessage); refreshNote(); }
+    else if (storageBroken) announce(REFUSED_MSG);
     soundBtn.textContent = state.settings.sound ? 'Sound on' : 'Sound off';
     soundBtn.setAttribute('aria-pressed', String(state.settings.sound));
     updateGhostToggle();
