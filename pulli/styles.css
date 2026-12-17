@@ -22,6 +22,10 @@
     --metric-good: #6fd08a;
     --metric-warn: #e8ac4d;
     --metric-bad: #ff8a72;
+    /* Pinned failure line: the text is >=4.5:1 on its own warning wash. */
+    --error-bg: #2a0f0c;
+    --error-text: #ff9c88;
+    --error-border: #e2563c;
 
     flex: 1 1 auto;
     min-height: 0;
@@ -50,6 +54,9 @@
     --metric-good: #16683a;
     --metric-warn: #7d4e00;
     --metric-bad: #a12a17;
+    --error-bg: #fbe3dd;
+    --error-text: #8e1f0d;
+    --error-border: #a12a17;
 }
 
 /* This stylesheet loads only on /pulli/. The shared shell makes <main> grow
@@ -894,14 +901,19 @@ body.has-site-frame > main#main-content.pulli {
    assistive tech; this line is only for sighted eyes. */
 .stroke-feedback {
     width: 100%;
-    min-height: 1.4em;
+    /* Reserve room for the 44px dismiss target so an error cannot grow the
+       line and nudge the card after layout. */
+    min-height: 3rem;
     margin: 0.35rem 0 0;
     padding: 0;
     box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
     text-align: center;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
     pointer-events: none;
     color: var(--text-muted, #b8b8b8);
     font-size: 0.8125rem;
@@ -919,6 +931,37 @@ body.has-site-frame > main#main-content.pulli {
 .metric--good { color: var(--metric-good); }
 .metric--warn { color: var(--metric-warn); }
 .metric--bad { color: var(--metric-bad); }
+
+/* A failure is pinned, not a result: a warning wash + border, a ✕ and the
+   failure words, so red is never the only signal. */
+.stroke-feedback.is-error {
+    padding: 0.2rem 0.5rem;
+    border: 1px solid var(--error-border);
+    border-radius: 8px;
+    background: var(--error-bg);
+    color: var(--error-text);
+}
+
+.feedback-icon { font-weight: 700; flex: 0 0 auto; }
+.feedback-text { min-width: 0; }
+
+.feedback-dismiss {
+    pointer-events: auto;
+    flex: 0 0 auto;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 0.7rem;
+    border: 1px solid var(--error-border);
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.feedback-dismiss:hover { background: color-mix(in srgb, var(--error-border) 22%, transparent); }
+.feedback-dismiss:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 .stroke-feedback.is-fading {
     opacity: 0;

@@ -67,6 +67,7 @@
   var lastCrossPoint = null;   // where the most recent crossing happened (cell units)
   var feedbackTimer = 0;       // removes the visible line after its timeout
   var feedbackFadeTimer = 0;   // starts the fade just before removal
+  var errorVisible = false;    // a failure is pinned until dismissed / next stroke
   var crossMarkTimer = 0;      // removes the crossing ring after ~0.8s
 
   var reducedMq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -1102,7 +1103,7 @@
     clearPreview();
     restoreTitle();
     if (reason) announce(reason);
-    if (visible) showFeedback(visible, 2500);
+    if (visible) showError(visible);
     else clearFeedback();
     if (reduced) {
       bumpAnim();
@@ -1153,7 +1154,7 @@
     updateAbout();
     announce('The line crossed itself. Draw it again.');
     // Say it where a sighted player can see it, and pin the exact spot.
-    showFeedback(CROSS_MSG, 2500);
+    showError(CROSS_MSG);
     showCrossMark(lastCrossPoint);
 
     if (reduced) {
@@ -1509,8 +1510,9 @@
     if (feedbackFadeTimer) clearTimeout(feedbackFadeTimer);
     feedbackTimer = 0;
     feedbackFadeTimer = 0;
+    errorVisible = false;
     feedbackEl.textContent = text;
-    feedbackEl.classList.remove('is-fading');
+    feedbackEl.classList.remove('is-fading', 'is-error');
     feedbackEl.classList.add('is-visible');
     if (!ttl || ttl <= 0) return;
     if (reduced) {
@@ -1533,13 +1535,32 @@
     }, ttl);
   }
 
+  /* A failure is different from a fit/result: it stays on screen until the
+     player dismisses it. No fade timer, no auto-clear — only the Dismiss
+     button, Escape, or the start of the next stroke calls clearFeedback().
+     The ✕ and the words carry the meaning; the red is a redundant cue. */
+  function showError(text) {
+    if (!feedbackEl) return;
+    if (feedbackTimer) clearTimeout(feedbackTimer);
+    if (feedbackFadeTimer) clearTimeout(feedbackFadeTimer);
+    feedbackTimer = 0;
+    feedbackFadeTimer = 0;
+    errorVisible = true;
+    feedbackEl.innerHTML = '<span class="feedback-icon" aria-hidden="true">\u2715</span>' +
+      '<span class="feedback-text">' + text + '</span>' +
+      '<button type="button" class="feedback-dismiss" id="feedback-dismiss">Dismiss</button>';
+    feedbackEl.classList.remove('is-fading');
+    feedbackEl.classList.add('is-visible', 'is-error');
+  }
+
   function clearFeedback() {
     if (feedbackTimer) clearTimeout(feedbackTimer);
     if (feedbackFadeTimer) clearTimeout(feedbackFadeTimer);
     feedbackTimer = 0;
     feedbackFadeTimer = 0;
+    errorVisible = false;
     if (feedbackEl) {
-      feedbackEl.classList.remove('is-visible', 'is-fading');
+      feedbackEl.classList.remove('is-visible', 'is-fading', 'is-error');
       feedbackEl.textContent = '';
     }
   }
@@ -1733,8 +1754,9 @@
     if (feedbackFadeTimer) clearTimeout(feedbackFadeTimer);
     feedbackTimer = 0;
     feedbackFadeTimer = 0;
+    errorVisible = false;
     feedbackEl.innerHTML = html;
-    feedbackEl.classList.remove('is-fading');
+    feedbackEl.classList.remove('is-fading', 'is-error');
     feedbackEl.classList.add('is-visible');
   }
 
@@ -2659,6 +2681,15 @@
       if (e.key === 'Escape') { e.preventDefault(); closeMore(); }
     });
   }
+  // The Dismiss button is created with the error, so listen on the parent.
+  // Nothing is focused on appearance: a pointer may still be held when an
+  // error lands, and stealing focus would break the next stroke.
+  if (feedbackEl) {
+    feedbackEl.addEventListener('click', function (e) {
+      if (e.target && e.target.classList && e.target.classList.contains('feedback-dismiss')) clearFeedback();
+    });
+  }
+
   document.addEventListener('click', function (e) {
     if (!moreIsOpen()) return;
     if (morePanel.contains(e.target) || moreBtn.contains(e.target)) return;
@@ -2672,6 +2703,7 @@
       if (moreIsOpen()) { closeMore(); return; }
       if (replayActive) { stopReplay(); return; }
       if (!about.hidden) { closeAbout(); return; }
+      if (errorVisible) { clearFeedback(); return; }
       if (stroke) { cancelStroke(); }
       return;
     }
