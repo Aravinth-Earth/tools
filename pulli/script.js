@@ -1189,7 +1189,7 @@
     var target = Math.min(0.86 * containerWidth, availableHeight * 0.72);
     if (!isFinite(target) || target <= 0) target = L.s;
     if (target < 232) target = 232;
-    if (target > 460) target = 460;
+    if (target > 720) target = 720;
     target = Math.round(target);
     layer.style.width = target + 'px';
     layer.style.height = target + 'px';
@@ -2463,9 +2463,33 @@
     return !!(moreBtn && morePanel && moreBtn.getAttribute('aria-expanded') === 'true');
   }
 
+  /* Keep the popover inside the gap between the focus card and the bar, never
+     over the drawing surface. The card shifts to the top of its free area
+     while the panel is open (see styles.css); this caps the panel to whatever
+     room is left there, and to 42% of the viewport. On wide screens the panel
+     is inline, so no cap or shift is needed. */
+  function syncMoreFit() {
+    if (!moreBtn || !morePanel) return;
+    if (window.matchMedia && window.matchMedia('(min-width: 900px)').matches) {
+      root.removeAttribute('data-more');
+      morePanel.style.maxHeight = '';
+      return;
+    }
+    if (moreIsOpen()) root.setAttribute('data-more', 'open');
+    else root.removeAttribute('data-more');
+    if (!moreIsOpen()) { morePanel.style.maxHeight = ''; return; }
+    var card = layer.getBoundingClientRect();
+    var barTop = moreBtn.parentNode.getBoundingClientRect().top;
+    var room = Math.floor(barTop - card.bottom - 10);
+    if (!isFinite(room)) room = 0;
+    var cap = Math.round((window.innerHeight || 0) * 0.42);
+    morePanel.style.maxHeight = Math.max(72, Math.min(cap, room)) + 'px';
+  }
+
   function openMore() {
     if (!moreBtn || !morePanel) return;
     moreBtn.setAttribute('aria-expanded', 'true');
+    syncMoreFit();
     var first = morePanel.querySelector('.pill:not(:disabled)') || morePanel.querySelector('.pill');
     if (first) first.focus();
   }
@@ -2473,6 +2497,7 @@
   function closeMore(returnFocus) {
     if (!moreIsOpen()) return;
     moreBtn.setAttribute('aria-expanded', 'false');
+    syncMoreFit();
     if (returnFocus !== false) moreBtn.focus();
   }
 
@@ -2533,6 +2558,9 @@
     abandon(pts, 'The stroke was let go.');
   }
 
+  // The card is the drawing surface: touching it dismisses the popover at
+  // once so no panel can sit over a stroke while the player is looking at it.
+  ink.addEventListener('pointerdown', function () { if (moreIsOpen()) closeMore(false); });
   ink.addEventListener('pointerdown', onDown);
   ink.addEventListener('pointermove', onMove);
   ink.addEventListener('pointerup', onUp);
@@ -2567,6 +2595,8 @@
     if (morePanel.contains(e.target) || moreBtn.contains(e.target)) return;
     closeMore(false);
   });
+
+  window.addEventListener('resize', function () { if (moreIsOpen()) syncMoreFit(); });
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
@@ -2788,6 +2818,9 @@
     if (!keysBtn || !morePanel || keysBtn.parentNode === morePanel) return;
     if (clearBtn && clearBtn.parentNode === morePanel) morePanel.insertBefore(keysBtn, clearBtn);
     else morePanel.appendChild(keysBtn);
+    // Keyboard drawing needs a stationary card. Dismiss the popover (without
+    // stealing focus from keys.js) as keyboard mode opens.
+    keysBtn.addEventListener('click', function () { if (moreIsOpen()) closeMore(false); });
   });
 
   if (document.readyState === 'loading') {
