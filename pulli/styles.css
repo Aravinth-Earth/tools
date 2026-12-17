@@ -787,6 +787,7 @@ body.has-site-frame > main#main-content.pulli {
     .pulli-hint,
     .pulli-bar,
     .about,
+    .stroke-feedback,
     .sheet-foot {
         display: none;
     }
@@ -875,46 +876,28 @@ body.has-site-frame > main#main-content.pulli {
     justify-content: flex-start;
 }
 
-/* ---- fit fade ------------------------------------------------------------ */
-
-.fit-fade {
-    position: absolute;
-    transform: translate(-50%, -50%);
-    pointer-events: none;
-    z-index: 2;
-    color: var(--text-muted, #8b8578);
-    font-size: 0.8125rem;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.02em;
-    opacity: 0;
-    animation: pulli-fit-fade 1.2s ease-out forwards;
-}
-
-@keyframes pulli-fit-fade {
-    0% { opacity: 0; transform: translate(-50%, -40%); }
-    15% { opacity: 0.9; }
-    100% { opacity: 0; transform: translate(-50%, -70%); }
-}
 
 /* ---- visible stroke feedback -------------------------------------------- */
 
-/* Same quiet place and muted voice as the fit stamp, but for the here-and-now:
-   why a stroke was thrown away, or the live closeness while drawing. It is
-   absolutely positioned so showing it never moves the sheet. #live still
-   announces the same news to assistive tech; this is only for sighted eyes. */
+/* One reserved line under the card and above the note: why a stroke was thrown
+   away, the live closeness while drawing, or the closing fit. It lives in flow
+   (never over the dots) and keeps its height even while empty, so showing a
+   message cannot move the card. #live still announces the same news to
+   assistive tech; this line is only for sighted eyes. */
 .stroke-feedback {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    max-width: 90%;
-    margin: 0;
+    width: 100%;
+    min-height: 1.4em;
+    margin: 0.35rem 0 0;
+    padding: 0;
+    box-sizing: border-box;
     text-align: center;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     pointer-events: none;
-    z-index: 2;
-    color: var(--text-muted, #8b8578);
+    color: var(--text-muted, #b8b8b8);
     font-size: 0.8125rem;
+    line-height: 1.4;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.02em;
     opacity: 0;
@@ -927,18 +910,19 @@ body.has-site-frame > main#main-content.pulli {
     transition: opacity 300ms ease-out;
 }
 
-/* A short ring at the exact spot a stroke crossed itself — the fade alone
-   tells a player *that* it failed, this tells them *where*. */
+/* A small, unfilled ring at the exact spot a stroke crossed itself — the
+   message alone tells a player *that* it failed, this tells them *where*.
+   Kept under 20px across and transparent inside so it never hides a dot. */
 .cross-mark {
     position: absolute;
     left: 0;
     top: 0;
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
     box-sizing: border-box;
-    border: 2px solid var(--kumkum, #e2563c);
+    border: 1.5px solid var(--kumkum, #e2563c);
     border-radius: 50%;
-    background: color-mix(in srgb, var(--kumkum, #e2563c) 14%, transparent);
+    background: transparent;
     transform: translate(-50%, -50%);
     pointer-events: none;
     z-index: 3;

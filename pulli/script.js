@@ -1202,6 +1202,12 @@
     var active = state.loops.length;
     var containerWidth = (wrap && wrap.clientWidth) ? wrap.clientWidth : L.w;
     var availableHeight = (wrap && wrap.clientHeight) ? wrap.clientHeight : 0;
+    if (availableHeight > 0 && feedbackEl) {
+      var fcs = getComputedStyle(feedbackEl);
+      var statusH = feedbackEl.getBoundingClientRect().height +
+        (parseFloat(fcs.marginTop) || 0) + (parseFloat(fcs.marginBottom) || 0);
+      availableHeight = Math.max(0, availableHeight - statusH);
+    }
     var target = Math.min(0.86 * containerWidth, availableHeight * 0.72);
     if (!isFinite(target) || target <= 0) target = L.s;
     if (target < 232) target = 232;
@@ -1493,16 +1499,10 @@
     };
   }
 
-  function positionFeedback() {
-    if (!feedbackEl) return;
-    var c = feedbackPoint({ x: 0.5, y: 0.5 });
-    feedbackEl.style.left = c.x + 'px';
-    feedbackEl.style.top = c.y + 'px';
-  }
-
-  /* The same news as #live, but on screen for a sighted player. One element,
-     one line, replaced rather than stacked; absolutely positioned so it never
-     moves the sheet. A ttl of 0 means "keep it until the stroke ends". */
+  /* The same news as #live, but on screen for a sighted player. One reserved
+     line under the card, replaced rather than stacked, so showing it never
+     moves the card or draws over the sheet. A ttl of 0 means "keep it until
+     the stroke ends". */
   function showFeedback(text, ttl) {
     if (!feedbackEl) return;
     if (feedbackTimer) clearTimeout(feedbackTimer);
@@ -1510,7 +1510,6 @@
     feedbackTimer = 0;
     feedbackFadeTimer = 0;
     feedbackEl.textContent = text;
-    positionFeedback();
     feedbackEl.classList.remove('is-fading');
     feedbackEl.classList.add('is-visible');
     if (!ttl || ttl <= 0) return;
@@ -1548,6 +1547,16 @@
   function showCrossMark(p) {
     hideCrossMark();
     if (!crossMarkEl || !p) return;
+    // Never let the ring sit over a dot's centre; the status line still
+    // carries the failure message.
+    var scale = currentView() === 'focus'
+      ? (parseFloat(layer.style.width) || L.s)
+      : L.s;
+    var di;
+    for (di = 0; di < DOTS * DOTS; di++) {
+      var dp = dotXY(di);
+      if (Math.hypot((p.x - dp.x) * scale, (p.y - dp.y) * scale) <= 16) return;
+    }
     var c = feedbackPoint(p);
     crossMarkEl.style.left = c.x + 'px';
     crossMarkEl.style.top = c.y + 'px';
@@ -1716,13 +1725,7 @@
       announce('Loop closed. Fit ' + value + '.');
       return;
     }
-    var node = document.createElement('div');
-    node.className = 'fit-fade';
-    node.textContent = value + ' fit';
-    node.style.left = (cellX(cell) + L.s / 2) + 'px';
-    node.style.top = (cellY(cell) + L.s / 2) + 'px';
-    layer.appendChild(node);
-    setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1250);
+    showFeedback(value + ' fit', 1250);
   }
   function commit(pts, dots) {
     var cell;
