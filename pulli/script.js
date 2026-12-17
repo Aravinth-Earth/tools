@@ -18,6 +18,9 @@
   var REFUSED_MSG = 'This browser refused to store the sheet. It lasts this visit.';
   var storageBroken = false;        // localStorage threw at probe/load/save
   var loadMessage = '';             // visible note for a corrupt/dropped load
+  var sheetStamp = 0;             // savedAt of the stored sheet at last load/save/sync
+  var baselineLoops = [];         // loops array as last loaded/saved from storage
+  var sceneStale = false;         // a merge changed loops mid-stroke; re-render on next down
   var DOTS = 3;                 // dots per side of the current sheet's grid
   var DOT_MIN = 0.2;            // first dot, as a fraction of the cell
   var DOT_SPAN = 0.6;           // distance from first dot to last
@@ -92,6 +95,9 @@
     view: { scrollTop: 0, active: 0 },
     lastSeen: 0
   };
+
+  sheetStamp = state.savedAt || 0;
+  baselineLoops = state.loops.slice();
 
   // Layout is rebuilt on resize; nothing in `state` depends on it.
   var L = { w: 0, cols: 1, s: 0, g: 12, ox: 0, rows: 0, h: 0 };
@@ -207,6 +213,88 @@
     if (!storageBroken) loadMessage = CORRUPT_MSG;
   }
 
+  function loopKey(loop) {
+    // Local-only loop identity for merging: where it sits + its geometry.
+    // Never shown to the user; no ids are stored or displayed.
+    return (loop.cell || 0) + '|' + JSON.stringify(loop.pts) + '|' + JSON.stringify(loop.dots);
+  }
+
+  function keysOf(loops) {
+    var m = {};
+    (loops || []).forEach(function (l) { m[loopKey(l)] = true; });
+    return m;
+  }
+
+  function loopsSig(loops) {
+    return (loops || []).map(function (l) { return loopKey(l); }).join(';');
+  }
+
+  function readStoredSheet() {
+    var raw;
+    var data;
+    var grid;
+    var loops = [];
+    var i;
+    var lp;
+    try { raw = localStorage.getItem(STORE_KEY); } catch (e) { storageBroken = true; return null; }
+    if (!raw) return null;
+    try { data = JSON.parse(raw); } catch (e) { return null; }
+    if (!data || typeof data !== 'object' || !Array.isArray(data.loops)) return null;
+    grid = (data.grid === 3 || data.grid === 4 || data.grid === 5) ? data.grid : 5;
+    if (grid !== state.grid) return null;   // never merge a different grid's sheet
+    for (i = 0; i < data.loops.length && loops.length < MAX_LOOPS; i++) {
+      lp = validLoop(data.loops[i], i, grid);
+      if (lp) loops.push(lp);
+    }
+    return { loops: loops, savedAt: coerceCount(data.savedAt) };
+  }
+
+  function mergeLoops(storedLoops) {
+    // Two-tab merge (local only, no accounts/server/visible ids): union of
+    // the stored loops and mine, stored order first, minus any loop that
+    // was in the baseline (last loaded/saved loops) but is missing from
+    // either side -- missing from a side is that side's intentional
+    // reduction (undo / clear / archive), so the union must not resurrect
+    // it. Same cell with different geometry keeps both loops; chosen loops
+    // are re-cell'd to their union index (pts are cell-normalised, so the
+    // shape and its dots are unchanged). My own objects are kept where a
+    // stored loop matches mine, so in-flight fit bookkeeping survives.
+    var mine = state.loops;
+    var mineByKey = {};
+    var mineKeys = keysOf(mine);
+    var storedKeys = keysOf(storedLoops);
+    var baseKeys = keysOf(baselineLoops);
+    var removed = {};
+    var chosen = [];
+    var chosenKeys = {};
+    var i;
+    var key;
+    var loop;
+    function take(l) {
+      var k = loopKey(l);
+      if (chosenKeys[k] || removed[k] || chosen.length >= MAX_LOOPS) return;
+      chosenKeys[k] = true;
+      chosen.push(l);
+    }
+    for (i = 0; i < mine.length; i++) mineByKey[loopKey(mine[i])] = mine[i];
+    for (key in baseKeys) { if (!mineKeys[key] || !storedKeys[key]) removed[key] = true; }
+    for (i = 0; i < storedLoops.length; i++) {
+      var sloop = storedLoops[i];
+      loop = mineByKey[loopKey(sloop)] || sloop;
+      if (loop !== sloop && loop.fit == null && sloop.fit != null) loop.fit = sloop.fit;
+      take(loop);
+    }
+    for (i = 0; i < mine.length; i++) take(mine[i]);
+    for (i = 0; i < chosen.length; i++) chosen[i].cell = i;
+    return chosen;
+  }
+
+  function rerenderAfterMerge() {
+    if (stroke || busy || replayActive) { sceneStale = true; return; }
+    if (layout()) { renderScene(); placeInk(); renderGhost(); }
+    updateAbout();
+  }
+
   function load() {
     var raw;
     var data;
@@ -243,6 +331,7 @@
       }
       data = {
         grid: grid,
+        savedAt: coerceCount(data.savedAt),
         sheetsDone: coerceCount(data.sheetsDone),
         loops: loops,
         stats: {
@@ -284,8 +373,25 @@
 
   function save() {
     if (sharedMode) return false;
+    var sigBefore = loopsSig(state.loops);
+    if (!storageBroken) {
+      // Re-read storage first: merge a stored sheet only when it is newer
+      // than our last load/save/sync (its savedAt vs sheetStamp), so a loop
+      // added by another tab is never overwritten. Our own reduction since
+      // the baseline (undo/clear/archive: baseline loops missing locally)
+      // is marked by mergeLoops dropping those keys from the union, and an
+      // older stored copy never merges at all -- undone loops stay undone.
+      var stored = readStoredSheet();
+      if (stored && stored.savedAt > sheetStamp) {
+        state.loops = mergeLoops(stored.loops);
+      }
+    }
+    state.savedAt = Date.now();
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      sheetStamp = state.savedAt;
+      baselineLoops = state.loops.slice();
+      if (loopsSig(state.loops) !== sigBefore) rerenderAfterMerge();
       return true;
     } catch (e) {
       /* storage full or blocked — the sheet lasts this visit */
@@ -1050,6 +1156,11 @@
     clearFeedback();
     hideCrossMark();
     lastCrossPoint = null;
+    if (sceneStale) {
+      sceneStale = false;
+      if (layout()) { renderScene(); placeInk(); }
+      renderGhost();
+    }
     stroke = { pts: [cellPoint(e)], sampled: 0 };
     activePointer = e.pointerId;
     try { ink.setPointerCapture(e.pointerId); } catch (err) { /* pointer capture is best-effort */ }
@@ -2882,20 +2993,27 @@
     if (stroke) cancelStroke();
     state.lastSeen = Date.now();
     if (!closeSent) { closeSent = true; track('game:close', sessionLoopsClosed); }
-    // Flush the save, but never clobber a fuller sheet that was written
-    // after this page loaded.
-    try {
-      var raw = localStorage.getItem(STORE_KEY);
-      if (raw) {
-        var stored = JSON.parse(raw);
-        if (stored && Array.isArray(stored.loops) && stored.loops.length > state.loops.length) {
-          return;
-        }
-      }
-    } catch (e) { /* if we cannot read it, fall through to save */ }
+    // Flush the save; save() re-reads storage and merges a newer stored
+    // sheet first, so hiding this tab cannot clobber the other tab's loops.
     saveDirty = true;
     flushSave();
   }
+
+  // Two tabs, one sheet: when another tab saves and this tab is idle (no
+  // stroke in progress), adopt/merge the stored loops and re-render so
+  // both tabs converge (mergeLoops keeps any unsaved local loop through
+  // the baseline diff). Mid-stroke we skip; the next save merges instead.
+  window.addEventListener('storage', function (e) {
+    if (sharedMode || replayActive || stroke || busy) return;
+    if (e.key !== null && e.key !== STORE_KEY) return;
+    var stored = readStoredSheet();
+    if (!stored) return;
+    var sigBefore = loopsSig(state.loops);
+    state.loops = mergeLoops(stored.loops);
+    if (stored.savedAt > sheetStamp) sheetStamp = stored.savedAt;
+    baselineLoops = state.loops.slice();
+    if (loopsSig(state.loops) !== sigBefore) rerenderAfterMerge();
+  });
 
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) flushOnHide();
