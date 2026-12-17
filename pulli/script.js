@@ -472,6 +472,11 @@
   function renderScene() {
     var active = state.loops.length;
     var open = active < MAX_LOOPS;
+    // Focus view shows one cell, so render one cell. Sheet view still builds
+    // the full grid. Loops stay in the DOM in both views (there are few).
+    var focus = currentView() === 'focus';
+    var first = focus ? active : 0;
+    var last = focus ? Math.min(active + 1, L.rows * L.cols) : L.rows * L.cols;
     var frag = document.createDocumentFragment();
     var loops = document.createDocumentFragment();
     var r = Math.max(1.6, L.s * 0.019);
@@ -485,7 +490,7 @@
     dotNodes = {};
     ringNodes = {};
 
-    for (c = 0; c < L.rows * L.cols; c++) {
+    for (c = first; c < last; c++) {
       ring = el('rect', {
         class: 'cell-ring' + (c === active && open ? ' live' : ''),
         x: round(cellX(c) + L.s * 0.06),
@@ -1208,6 +1213,7 @@
     state.settings.view = mode;
     track('game:view', mode);
     applyViewAttr();
+    renderScene();
     updateViewToggle();
     applyFocusLayout();
     refreshNote();
@@ -1228,6 +1234,7 @@
     if (replayPrevView && replayPrevView !== 'sheet') {
       state.settings.view = replayPrevView;
       applyViewAttr();
+      renderScene();
       updateViewToggle();
       applyFocusLayout();
     }
@@ -1337,6 +1344,7 @@
     if (replayPrevView !== 'sheet') {
       state.settings.view = 'sheet';
       applyViewAttr();
+      renderScene();
       updateViewToggle();
       applyFocusLayout();
     }
@@ -1801,6 +1809,9 @@
         if (node) node.classList.add('live');
       }
     }
+    // In focus view only the active cell is in the DOM. Rebuild it so the
+    // newly opened cell carries the live ring/dots for the next stroke.
+    if (currentView() === 'focus') renderScene();
     root.dataset.density = nextActive >= 18 ? '2' : nextActive >= 6 ? '1' : '0';
     undoBtn.disabled = false;
     saveBtn.disabled = false;
