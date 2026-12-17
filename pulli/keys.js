@@ -26,6 +26,11 @@
   var ink = null;
   var about = null;
   var main = null;
+  var wrap = null;
+  var morePanel = null;
+  var moreBtn = null;
+  var lastAnnounced = null;
+  var lastMoveCell = null;
 
   function $(id) { return document.getElementById(id); }
 
@@ -73,7 +78,7 @@
     toggleBtn.dataset.e = 'pulli:keyboard';
     toggleBtn.className = 'pill';
     toggleBtn.textContent = 'Keyboard';
-    toggleBtn.setAttribute('aria-label', 'Draw with the keyboard');
+    toggleBtn.setAttribute('aria-label', 'Keyboard pen');
     toggleBtn.setAttribute('aria-pressed', 'false');
     toggleBtn.setAttribute('aria-keyshortcuts',
       'ArrowUp ArrowDown ArrowLeft ArrowRight Space Enter c Escape');
@@ -95,6 +100,9 @@
     live = $('live');
     about = $('about');
     main = $('main-content');
+    wrap = $('sheet-wrap');
+    morePanel = $('more-panel');
+    moreBtn = $('more-btn');
     if (!ink) return;
     var r = ink.getBoundingClientRect();
     penX = r.width / 2;
@@ -102,10 +110,16 @@
   }
 
   function announce(text) {
-    if (live) live.textContent = text;
+    if (!live) return;
+    if (text === lastAnnounced || live.textContent === text) {
+      lastAnnounced = text;
+      return;
+    }
+    lastAnnounced = text;
+    live.textContent = text;
   }
 
-  function dotGridTerms(x, y) {
+  function gridCell(x, y) {
     var r = ink.getBoundingClientRect();
     var w = r.width || 1;
     var h = r.height || 1;
@@ -117,7 +131,14 @@
     if (col > 4) col = 4;
     if (row < 0) row = 0;
     if (row > 4) row = 4;
-    return (col + 1) + ' across, ' + (row + 1) + ' down';
+    return {
+      key: col + ',' + row,
+      text: (col + 1) + ' across, ' + (row + 1) + ' down'
+    };
+  }
+
+  function dotGridTerms(x, y) {
+    return gridCell(x, y).text;
   }
 
   function updateCursor() {
@@ -192,7 +213,10 @@
     if (penMode) {
       initPen();
       createCursor();
-      try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) { /* ignore */ }
+      lastMoveCell = gridCell(penX, penY).key;
+      if (wrap && wrap.focus) {
+        try { wrap.focus({ preventScroll: true }); } catch (err) { wrap.focus(); }
+      }
       announce('Pen ready. ' + dotGridTerms(penX, penY));
     } else {
       if (penDown) {
@@ -232,7 +256,11 @@
         dispatch('pointermove'); lastDispatched = { x: penX, y: penY };
       }
     }
-    announce(dotGridTerms(penX, penY) + (penDown ? ', pen down' : ', pen up'));
+    var cell = gridCell(penX, penY);
+    if (cell.key !== lastMoveCell) {
+      lastMoveCell = cell.key;
+      announce(cell.text + (penDown ? ', pen down' : ', pen up'));
+    }
   }
 
   function handleSpace() {
@@ -248,6 +276,7 @@
       dispatch('pointerdown');
       lastDispatched = { x: penX, y: penY };
       penDown = true;
+      lastMoveCell = gridCell(penX, penY).key;
       announce('Pen down. ' + dotGridTerms(penX, penY));
     }
   }
@@ -282,7 +311,6 @@
       var dd = Math.hypot(penX - strokeStart.x, penY - strokeStart.y);
       if (dd >= 6) { dispatch('pointermove'); lastDispatched = { x: penX, y: penY }; }
     }
-    announce('Pen up. ' + dotGridTerms(penX, penY));
     var lp = lastDispatched || strokeStart;
     dispatch('pointerup', lp.x, lp.y);
     penDown = false;
@@ -299,11 +327,37 @@
     }
   }
 
+  function isTextInput(el) {
+    if (!el) return false;
+    var tag = el.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    return !!el.isContentEditable;
+  }
+
+  function isActivatable(el) {
+    if (!el || el === document.body || el === document.documentElement || el === wrap) return false;
+    var tag = el.tagName;
+    if (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY' ||
+        tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return true;
+    var role = el.getAttribute && el.getAttribute('role');
+    return role === 'button' || role === 'link' || role === 'checkbox' ||
+      role === 'menuitem' || role === 'tab';
+  }
+
+  function dialogOwns(el) {
+    if (!el) return false;
+    if (about && !about.hidden && about.contains(el)) return true;
+    if (morePanel && moreBtn && moreBtn.getAttribute('aria-expanded') === 'true') {
+      if (morePanel.contains(el) || el === moreBtn) return true;
+    }
+    return false;
+  }
+
   function keyHandler(e) {
     if (!penMode) return;
     var active = document.activeElement;
-    if (about && !about.hidden && about.contains(active)) return;
-    if (active && active.classList && active.classList.contains('pill') && active !== toggleBtn) return;
+    if (isTextInput(active)) return;
+    if (dialogOwns(active)) return;
 
     var key = e.key;
     var isArrow = (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown');
@@ -316,6 +370,7 @@
       return;
     }
     if (key === ' ' || key === 'Spacebar' || key === 'Enter') {
+      if (isActivatable(active)) return;
       if (Date.now() < cooldownUntil) return;
       e.preventDefault();
       e.stopPropagation();
@@ -332,6 +387,7 @@
       return;
     }
     if (key === 'Escape') {
+      if (!penDown) return;
       e.preventDefault();
       e.stopPropagation();
       if (e.stopImmediatePropagation) e.stopImmediatePropagation();
