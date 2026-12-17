@@ -451,12 +451,26 @@
         'stroke-dasharray': '3 7',
         'stroke-linecap': 'round',
         'stroke-linejoin': 'round',
-        'opacity': '0.35'
+        'opacity': '1'
       }));
     } catch (e) {
       // Degrade cleanly: no ghost is better than a broken sheet.
       g.textContent = '';
     }
+  }
+
+  /* The newest committed loop stays as a faint echo inside the active card in
+     focus view; the real path lives in its own cell and is shown in sheet view. */
+  function updateRecentEcho() {
+    if (!gLoops) return;
+    var recent = gLoops.querySelector('.loop--recent');
+    if (!recent) return;
+    recent.removeAttribute('transform');
+    if (currentView() !== 'focus') return;
+    var loop = state.loops[state.loops.length - 1];
+    if (!loop) return;
+    var active = state.loops.length;
+    recent.setAttribute('transform', 'translate(' + round(cellX(active) - cellX(loop.cell)) + ' ' + round(cellY(active) - cellY(loop.cell)) + ')');
   }
 
   function loopNode(loop) {
@@ -1217,6 +1231,7 @@
       sizeInk(L.s);
       ink.style.left = cellX(a0) + 'px';
       ink.style.top = cellY(a0) + 'px';
+      updateRecentEcho();
       return;
     }
     var active = state.loops.length;
@@ -1242,6 +1257,7 @@
     ink.style.left = '0px';
     ink.style.top = '0px';
     if (wrap) wrap.scrollTop = 0;
+    updateRecentEcho();
   }
   function setViewMode(mode) {
     if (mode !== 'focus' && mode !== 'sheet') return;
@@ -1578,6 +1594,13 @@
     toastEl.hidden = false;
   }
 
+  function syncHint() {
+    if (!hint) return;
+    var hide = state.loops.length > 0;
+    hint.classList.toggle('hint--reserved', hide);
+    hint.setAttribute('aria-hidden', String(hide));
+  }
+
   function clearFeedback() {
     if (feedbackTimer) clearTimeout(feedbackTimer);
     if (feedbackFadeTimer) clearTimeout(feedbackFadeTimer);
@@ -1592,6 +1615,21 @@
       toastEl.hidden = true;
       toastEl.textContent = '';
     }
+  }
+
+  var shareBtnTimer = 0;
+  function showStatus(text, ttl) {
+    if (live) live.textContent = text;
+    showFeedback(text, ttl || 2200);
+  }
+  function flashShareBtn(text) {
+    if (!shareBtn) return;
+    if (shareBtnTimer) clearTimeout(shareBtnTimer);
+    shareBtn.textContent = text;
+    shareBtnTimer = setTimeout(function () {
+      shareBtn.textContent = sharedMode ? 'Save a copy' : 'Share sheet';
+      shareBtnTimer = 0;
+    }, 1500);
   }
 
   function showCrossMark(p) {
@@ -1659,7 +1697,7 @@
     var open = state.loops.length < MAX_LOOPS;
     var base = open
       ? 'Kept in this browser. No account, no sync.'
-      : 'The sheet is full. Save it, or clear it from About.';
+      : 'The sheet is full. Save it, or clear it from the controls.';
     note.textContent = base + ' ' + positionMarker();
   }
   function resamplePolyline(pts, n) {
@@ -1929,9 +1967,15 @@
     placeInk();
 
     newPath = gLoops.lastChild;
+    Array.prototype.forEach.call(gLoops.querySelectorAll('.loop--recent'), function (old) {
+      old.classList.remove('loop--recent');
+      old.removeAttribute('transform');
+    });
+    newPath.classList.add('loop--recent');
+    updateRecentEcho();
     scrollToCell(cell);
     rememberView();
-    hint.hidden = true;
+    syncHint();
 
     sessionLoopsClosed += 1;
     trackLoop(state.loops.length, dots.length);
@@ -2166,7 +2210,7 @@
       url = window.PulliShare.linkFor(sheet);
     } catch (e) {
       track('game:share', 'failed');
-      announce('Could not make a link for this sheet.');
+      showStatus('Could not make a link for this sheet.'); flashShareBtn('Copy failed');
       return;
     }
     hashPart = url.indexOf('#') >= 0 ? url.slice(url.indexOf('#')) : '';
@@ -2183,14 +2227,14 @@
         history.replaceState(null, '', location.pathname + location.search + (tokenPart ? '#s=' + tokenPart : ''));
       } catch (e2) { /* ignore */ }
       announceLockedUntil = Date.now() + 3000;
-      if (live) live.textContent = 'Could not copy the link. It is in the address bar — copy it from there.';
+      showStatus('Could not copy the link. It is in the address bar — copy it from there.'); flashShareBtn('Copy failed');
     }
     function finishOk(kind) {
       if (done) return;
       done = true;
       track('game:share', kind === 'fallback' ? 'fallback' : 'copied');
       shareInFlight = false;
-      announce('Link copied. It carries ' + loops.length + (loops.length === 1 ? ' loop.' : ' loops.'));
+      showStatus('Link copied. It carries ' + loops.length + (loops.length === 1 ? ' loop.' : ' loops.')); flashShareBtn('Copied');
     }
     function copiedWithFallback() { finishOk('fallback'); }
     timeoutId = setTimeout(function () { finishFail(); }, 900);
@@ -2224,7 +2268,7 @@
       document.body.removeChild(ta);
     } catch (e) { ok = false; }
     if (ok) {
-      if (onOk) onOk(); else announce('Link copied. It carries ' + count + (count === 1 ? ' loop.' : ' loops.'));
+      if (onOk) onOk(); else { showStatus('Link copied. It carries ' + count + (count === 1 ? ' loop.' : ' loops.')); flashShareBtn('Copied'); }
     } else {
       if (onFail) onFail();
     }
@@ -2288,7 +2332,7 @@
     saveBtn.disabled = state.loops.length === 0;
     undoBtn.disabled = state.loops.length === 0;
     syncShareBtn();
-    hint.hidden = state.loops.length > 0;
+    syncHint();
     if (state.loops.length) restoreView();
     renderGhost();
   }
@@ -2338,7 +2382,7 @@
         saveBtn.disabled = state.loops.length === 0;
         undoBtn.disabled = state.loops.length === 0;
         syncShareBtn();
-        hint.hidden = state.loops.length > 0;
+        syncHint();
         if (state.loops.length) restoreView();
         renderGhost();
       }
@@ -2447,7 +2491,7 @@
           canvas.toBlob(function (png) {
             var a2;
             var u2;
-            if (!png) { track('err', 'export_png'); announce('Could not save PNG.'); return; }
+            if (!png) { track('err', 'export_png'); showStatus('Could not save PNG.'); return; }
             u2 = URL.createObjectURL(png);
             a2 = document.createElement('a');
             a2.href = u2;
@@ -2457,22 +2501,22 @@
             document.body.removeChild(a2);
             setTimeout(function () { URL.revokeObjectURL(u2); }, 2000);
             track('game:export', 'png');
-            announce('Sheet saved as a PNG file.');
+            showStatus('Sheet saved as a PNG file.');
           }, 'image/png');
         } else {
           track('err', 'export_png');
-          announce('PNG export is not available here.');
+          showStatus('PNG export is not available here.');
         }
       } catch (e) {
         URL.revokeObjectURL(url);
         track('err', 'export_png');
-        announce('Could not save PNG.');
+        showStatus('Could not save PNG.');
       }
     };
     img.onerror = function () {
       URL.revokeObjectURL(url);
       track('err', 'export_png');
-      announce('Could not save PNG.');
+      showStatus('Could not save PNG.');
     };
     img.src = url;
   }
@@ -2481,7 +2525,7 @@
     // The image decoder is asynchronous; its own failure paths are tracked
     // above. This wrapper catches only the synchronous setup failures.
     try { savePngInner(); }
-    catch (e) { track('err', 'export_png'); announce('Could not save PNG.'); }
+    catch (e) { track('err', 'export_png'); showStatus('Could not save PNG.'); }
   }
 
   function saveSvgInner() {
@@ -2521,7 +2565,7 @@
     a.click();
     document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-    announce('Sheet saved as an SVG file.');
+    showStatus('Sheet saved as an SVG file.');
   }
 
   function saveSvg() {
@@ -2530,7 +2574,7 @@
       track('game:export', 'svg');
     } catch (e) {
       track('err', 'export_svg');
-      announce('Could not save SVG.');
+      showStatus('Could not save SVG.');
     }
   }
 
@@ -2562,14 +2606,15 @@
     }
     var si = document.getElementById('sheet-info');
     if (si) {
-      var line = 'Sheet ' + (state.sheetsDone + 1) + ' \\u00b7 grid ' + state.grid + '\\u00d7' + state.grid;
+      var line = 'Sheet ' + (state.sheetsDone + 1) + ' · grid ' + state.grid + '×' + state.grid;
       var sheets = loadSheets();
       if (sheets.length) {
         var last = sheets[sheets.length - 1];
         var avgF = (Array.isArray(last.fits) && last.fits.length)
           ? Math.round(last.fits.reduce(function (a, b) { return a + b; }, 0) / last.fits.length)
           : '\\u2014';
-        line += '\\nLast sheet: ' + last.grid + '\\u00d7' + last.grid + ', ' + (last.loops ? last.loops.length : 0) + ' loops, avg fit ' + avgF;
+        var lastN = last.loops ? last.loops.length : 0;
+        line += '\nLast sheet: ' + last.grid + '×' + last.grid + ', ' + lastN + (lastN === 1 ? ' loop' : ' loops') + ', avg fit ' + avgF;
       }
       si.textContent = line;
     }
@@ -2858,7 +2903,7 @@
     updateGhostToggle();
     saveBtn.disabled = state.loops.length === 0;
     syncShareBtn();
-    hint.hidden = state.loops.length > 0;
+    syncHint();
     if (state.loops.length) { restoreView(); markResume(); track('game:resume', state.loops.length); }
     syncFromHash();
     renderGhost();
