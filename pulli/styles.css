@@ -299,9 +299,10 @@ body.has-site-frame > main#main-content.pulli {
 }
 
 .sheet .ghost.ghost--drawing {
+    /* Still the dotted guide: a solid line reads as a new drawn stroke. */
     stroke: var(--ink);
     stroke-width: 2;
-    stroke-dasharray: none;
+    stroke-dasharray: 3 7;
 }
 
 /* ---- the bar ------------------------------------------------------------- */
