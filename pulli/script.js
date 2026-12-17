@@ -90,6 +90,7 @@
   var stroke = null;               // { pts: [{x,y}…] normalised 0..1 }
   var inkColor = '#efe8d9';
   var inkRect = null;              // cached ink bounding rect, refreshed on down/scroll/resize
+  var inkCss = 0;                  // current CSS size of #ink (larger than L.s in focus view)
   var activePointer = null;
   var busy = false;                // an animation owns the canvas
   var animGen = 0;
@@ -472,6 +473,11 @@
   function renderScene() {
     var active = state.loops.length;
     var open = active < MAX_LOOPS;
+    // Focus view shows one cell, so render one cell. Sheet view still builds
+    // the full grid. Loops stay in the DOM in both views (there are few).
+    var focus = currentView() === 'focus';
+    var first = focus ? active : 0;
+    var last = focus ? Math.min(active + 1, L.rows * L.cols) : L.rows * L.cols;
     var frag = document.createDocumentFragment();
     var loops = document.createDocumentFragment();
     var r = Math.max(1.6, L.s * 0.019);
@@ -485,7 +491,7 @@
     dotNodes = {};
     ringNodes = {};
 
-    for (c = 0; c < L.rows * L.cols; c++) {
+    for (c = first; c < last; c++) {
       ring = el('rect', {
         class: 'cell-ring' + (c === active && open ? ' live' : ''),
         x: round(cellX(c) + L.s * 0.06),
@@ -532,16 +538,19 @@
     syncShareBtn();
   }
 
-  function placeInk() {
-    var active = state.loops.length;
-    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    ink.width = Math.round(L.s * dpr);
-    ink.height = Math.round(L.s * dpr);
-    ink.style.width = L.s + 'px';
-    ink.style.height = L.s + 'px';
-    ink.style.left = cellX(active) + 'px';
-    ink.style.top = cellY(active) + 'px';
-    ink.hidden = sharedMode || active >= MAX_LOOPS;
+  function inkDpr() { return Math.min(window.devicePixelRatio || 1, 2.5); }
+
+  /* Size the bitmap to the box the canvas is actually displayed in. Focus
+     view enlarges the card beyond L.s, so a bitmap sized to L.s gets scaled on
+     screen and the ink goes soft. One context unit stays one CSS pixel. */
+  function sizeInk(cssSize) {
+    var dpr = inkDpr();
+    var bitmap = Math.max(1, Math.round(cssSize * dpr));
+    inkCss = cssSize;
+    if (ink.width !== bitmap) ink.width = bitmap;
+    if (ink.height !== bitmap) ink.height = bitmap;
+    ink.style.width = cssSize + 'px';
+    ink.style.height = cssSize + 'px';
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, ink.width, ink.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -549,12 +558,20 @@
     ctx.lineJoin = 'round';
     ctx.lineWidth = 2.6;
     ctx.strokeStyle = inkColor;
+  }
+
+  function placeInk() {
+    var active = state.loops.length;
+    sizeInk(L.s);
+    ink.style.left = cellX(active) + 'px';
+    ink.style.top = cellY(active) + 'px';
+    ink.hidden = sharedMode || active >= MAX_LOOPS;
     inkRect = null;
     applyFocusLayout();
   }
 
   function toPx(p) {
-    return { x: p.x * L.s, y: p.y * L.s };
+    return { x: p.x * inkCss, y: p.y * inkCss };
   }
 
   function paintStroke(pts, tail, guide) {
@@ -564,20 +581,20 @@
     var last;
     var first;
     var gap;
-    ctx.clearRect(0, 0, L.s, L.s);
+    ctx.clearRect(0, 0, inkCss, inkCss);
     if (!pts || !pts.length) return;
     list = tail == null ? pts : pts.slice(0, tail);
     if (!list.length) return;
     ctx.save();
     if (list.length >= 2) {
       ctx.beginPath();
-      ctx.moveTo(list[0].x * L.s, list[0].y * L.s);
+      ctx.moveTo(list[0].x * inkCss, list[0].y * inkCss);
       for (i = 0; i < list.length - 1; i++) {
         m = mid(toPx(list[i]), toPx(list[i + 1]));
-        ctx.quadraticCurveTo(list[i].x * L.s, list[i].y * L.s, m.x, m.y);
+        ctx.quadraticCurveTo(list[i].x * inkCss, list[i].y * inkCss, m.x, m.y);
       }
       last = list[list.length - 1];
-      ctx.lineTo(last.x * L.s, last.y * L.s);
+      ctx.lineTo(last.x * inkCss, last.y * inkCss);
       ctx.stroke();
     } else {
       last = list[0];
@@ -587,7 +604,7 @@
       first = list[0];
       // A small ring marks where the loop must return.
       ctx.beginPath();
-      ctx.arc(first.x * L.s, first.y * L.s, Math.max(4, L.s * 0.022), 0, Math.PI * 2);
+      ctx.arc(first.x * inkCss, first.y * inkCss, Math.max(4, inkCss * 0.022), 0, Math.PI * 2);
       ctx.strokeStyle = inkColor;
       ctx.globalAlpha = 0.35;
       ctx.lineWidth = 1.2;
@@ -599,8 +616,8 @@
         if (gap <= closeRadiusN()) {
           // While the hand is inside the closing radius, show the chord home.
           ctx.beginPath();
-          ctx.moveTo(last.x * L.s, last.y * L.s);
-          ctx.lineTo(first.x * L.s, first.y * L.s);
+          ctx.moveTo(last.x * inkCss, last.y * inkCss);
+          ctx.lineTo(first.x * inkCss, first.y * inkCss);
           ctx.setLineDash([4, 4]);
           ctx.lineWidth = 1;
           ctx.globalAlpha = 0.28;
@@ -1067,7 +1084,7 @@
     if (gen !== animGen) return false;
     animFrame = 0;
     busy = false;
-    ctx.clearRect(0, 0, L.s, L.s);
+    ctx.clearRect(0, 0, inkCss, inkCss);
     // The failed stroke is over: bring the same guide back to idle opacity
     // instead of swapping its node at the end of the fade.
     var g = ensureGhostLayer();
@@ -1090,7 +1107,7 @@
     if (reduced) {
       bumpAnim();
       busy = false;
-      ctx.clearRect(0, 0, L.s, L.s);
+      ctx.clearRect(0, 0, inkCss, inkCss);
       renderGhost();
       return;
     }
@@ -1177,8 +1194,7 @@
       svg.style.height = '';
       svg.setAttributeNS(null, 'viewBox', '0 0 ' + L.w + ' ' + L.h);
       var a0 = state.loops.length;
-      ink.style.width = L.s + 'px';
-      ink.style.height = L.s + 'px';
+      sizeInk(L.s);
       ink.style.left = cellX(a0) + 'px';
       ink.style.top = cellY(a0) + 'px';
       return;
@@ -1189,15 +1205,14 @@
     var target = Math.min(0.86 * containerWidth, availableHeight * 0.72);
     if (!isFinite(target) || target <= 0) target = L.s;
     if (target < 232) target = 232;
-    if (target > 460) target = 460;
+    if (target > 720) target = 720;
     target = Math.round(target);
     layer.style.width = target + 'px';
     layer.style.height = target + 'px';
     svg.style.width = target + 'px';
     svg.style.height = target + 'px';
     svg.setAttributeNS(null, 'viewBox', cellX(active) + ' ' + cellY(active) + ' ' + L.s + ' ' + L.s);
-    ink.style.width = target + 'px';
-    ink.style.height = target + 'px';
+    sizeInk(target);
     ink.style.left = '0px';
     ink.style.top = '0px';
     if (wrap) wrap.scrollTop = 0;
@@ -1208,6 +1223,7 @@
     state.settings.view = mode;
     track('game:view', mode);
     applyViewAttr();
+    renderScene();
     updateViewToggle();
     applyFocusLayout();
     refreshNote();
@@ -1228,6 +1244,7 @@
     if (replayPrevView && replayPrevView !== 'sheet') {
       state.settings.view = replayPrevView;
       applyViewAttr();
+      renderScene();
       updateViewToggle();
       applyFocusLayout();
     }
@@ -1337,6 +1354,7 @@
     if (replayPrevView !== 'sheet') {
       state.settings.view = 'sheet';
       applyViewAttr();
+      renderScene();
       updateViewToggle();
       applyFocusLayout();
     }
@@ -1801,6 +1819,9 @@
         if (node) node.classList.add('live');
       }
     }
+    // In focus view only the active cell is in the DOM. Rebuild it so the
+    // newly opened cell carries the live ring/dots for the next stroke.
+    if (currentView() === 'focus') renderScene();
     root.dataset.density = nextActive >= 18 ? '2' : nextActive >= 6 ? '1' : '0';
     undoBtn.disabled = false;
     saveBtn.disabled = false;
@@ -1853,7 +1874,7 @@
       stroke = null;
       activePointer = null;
     }
-    ctx.clearRect(0, 0, L.s, L.s);
+    ctx.clearRect(0, 0, inkCss, inkCss);
     var lastLoop = state.loops.length ? state.loops[state.loops.length - 1] : null;
     state.loops.pop();
     state.stats.streak = 0;
@@ -1901,7 +1922,7 @@
       stroke = null;
       activePointer = null;
     }
-    ctx.clearRect(0, 0, L.s, L.s);
+    ctx.clearRect(0, 0, inkCss, inkCss);
     state.loops = [];
     state.stats = { streak: 0, best: 0, fits: [], avgFit: null, fitCount: 0 };
     refreshFitStats();
@@ -2463,9 +2484,33 @@
     return !!(moreBtn && morePanel && moreBtn.getAttribute('aria-expanded') === 'true');
   }
 
+  /* Keep the popover inside the gap between the focus card and the bar, never
+     over the drawing surface. The card shifts to the top of its free area
+     while the panel is open (see styles.css); this caps the panel to whatever
+     room is left there, and to 42% of the viewport. On wide screens the panel
+     is inline, so no cap or shift is needed. */
+  function syncMoreFit() {
+    if (!moreBtn || !morePanel) return;
+    if (window.matchMedia && window.matchMedia('(min-width: 900px)').matches) {
+      root.removeAttribute('data-more');
+      morePanel.style.maxHeight = '';
+      return;
+    }
+    if (moreIsOpen()) root.setAttribute('data-more', 'open');
+    else root.removeAttribute('data-more');
+    if (!moreIsOpen()) { morePanel.style.maxHeight = ''; return; }
+    var card = layer.getBoundingClientRect();
+    var barTop = moreBtn.parentNode.getBoundingClientRect().top;
+    var room = Math.floor(barTop - card.bottom - 10);
+    if (!isFinite(room)) room = 0;
+    var cap = Math.round((window.innerHeight || 0) * 0.42);
+    morePanel.style.maxHeight = Math.max(72, Math.min(cap, room)) + 'px';
+  }
+
   function openMore() {
     if (!moreBtn || !morePanel) return;
     moreBtn.setAttribute('aria-expanded', 'true');
+    syncMoreFit();
     var first = morePanel.querySelector('.pill:not(:disabled)') || morePanel.querySelector('.pill');
     if (first) first.focus();
   }
@@ -2473,6 +2518,7 @@
   function closeMore(returnFocus) {
     if (!moreIsOpen()) return;
     moreBtn.setAttribute('aria-expanded', 'false');
+    syncMoreFit();
     if (returnFocus !== false) moreBtn.focus();
   }
 
@@ -2533,6 +2579,9 @@
     abandon(pts, 'The stroke was let go.');
   }
 
+  // The card is the drawing surface: touching it dismisses the popover at
+  // once so no panel can sit over a stroke while the player is looking at it.
+  ink.addEventListener('pointerdown', function () { if (moreIsOpen()) closeMore(false); });
   ink.addEventListener('pointerdown', onDown);
   ink.addEventListener('pointermove', onMove);
   ink.addEventListener('pointerup', onUp);
@@ -2568,6 +2617,8 @@
     closeMore(false);
   });
 
+  window.addEventListener('resize', function () { if (moreIsOpen()) syncMoreFit(); });
+
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
       if (moreIsOpen()) { closeMore(); return; }
@@ -2590,6 +2641,7 @@
   });
 
   document.addEventListener('site-theme-change', function () {
+    sizeInk(inkCss || L.s);
     refreshInkColor();
     ctx.strokeStyle = inkColor;
     if (stroke && !busy) paintStroke(stroke.pts, null, true);
@@ -2788,6 +2840,9 @@
     if (!keysBtn || !morePanel || keysBtn.parentNode === morePanel) return;
     if (clearBtn && clearBtn.parentNode === morePanel) morePanel.insertBefore(keysBtn, clearBtn);
     else morePanel.appendChild(keysBtn);
+    // Keyboard drawing needs a stationary card. Dismiss the popover (without
+    // stealing focus from keys.js) as keyboard mode opens.
+    keysBtn.addEventListener('click', function () { if (moreIsOpen()) closeMore(false); });
   });
 
   if (document.readyState === 'loading') {
