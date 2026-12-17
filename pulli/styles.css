@@ -7,7 +7,7 @@
     --paper-nib: var(--bg-elevated, #1b1710);
     --dot: rgba(239, 232, 217, 0.48);
     --dot-live: rgba(239, 232, 217, 0.78);
-    --cell-ring: rgba(239, 232, 217, 0.1);
+    --cell-ring: rgba(239, 232, 217, 0.5);
     --ink: #efe8d9;
     --ink-soft: rgba(239, 232, 217, 0.86);
     --kumkum: #e2563c;
@@ -15,7 +15,7 @@
     --guide: rgba(239, 232, 217, 0.55);
     --live-wash: rgba(200, 160, 110, 0.08);
     --live-wash-strong: rgba(200, 160, 110, 0.16);
-    --sheet-edge: rgba(239, 232, 217, 0.1);
+    --sheet-edge: rgba(239, 232, 217, 0.5);
     --pill-border: #7a7264;
     /* Live-metric colours: green / amber / red for the >=85 / 60-84 / <60
        closeness bands. Each is >=4.5:1 on this theme's page background. */
@@ -41,7 +41,7 @@
     --paper-nib: #fffaf0;
     --dot: rgba(23, 20, 14, 0.48);
     --dot-live: rgba(23, 20, 14, 0.74);
-    --cell-ring: rgba(23, 20, 14, 0.09);
+    --cell-ring: rgba(23, 20, 14, 0.5);
     --ink: #17140e;
     --ink-soft: rgba(23, 20, 14, 0.84);
     --kumkum: #a3341f;
@@ -50,7 +50,7 @@
     --guide: rgba(23, 20, 14, 0.85);
     --live-wash: rgba(140, 96, 42, 0.07);
     --live-wash-strong: rgba(140, 96, 42, 0.14);
-    --sheet-edge: rgba(23, 20, 14, 0.1);
+    --sheet-edge: rgba(23, 20, 14, 0.58);
     --pill-border: #6b655a;
     --metric-good: #16683a;
     --metric-warn: #7d4e00;
@@ -93,6 +93,10 @@ body.has-site-frame > main#main-content.pulli {
     font-size: clamp(0.8125rem, 2.2vw, 0.9375rem);
     line-height: 1.45;
     text-wrap: balance;
+}
+/* Hidden after the first loop, but the box stays so the card never jumps. */
+.pulli-hint.hint--reserved {
+    visibility: hidden;
 }
 
 /* ---- the scrolling sheet ------------------------------------------------- */
@@ -283,11 +287,15 @@ body.has-site-frame > main#main-content.pulli {
    the dark paper rather than receding into it. The live ink is distinguishable
    by weight and brightness, not by fading the guide out. */
 .sheet .ghost {
-    transition: opacity 120ms ease;
+    transition: opacity 120ms ease, stroke 120ms ease;
+    opacity: 1;
+    stroke: var(--dot-live, rgba(239, 232, 217, 0.78));
 }
 
 .sheet .ghost.ghost--drawing {
-    opacity: 0.6;
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-dasharray: none;
 }
 
 /* ---- the bar ------------------------------------------------------------- */
@@ -711,18 +719,18 @@ body.has-site-frame > main#main-content.pulli {
     .pulli {
         --dot: rgba(239, 232, 217, 0.72);
         --dot-live: rgba(239, 232, 217, 0.96);
-        --cell-ring: rgba(239, 232, 217, 0.32);
+        --cell-ring: rgba(239, 232, 217, 0.5);
         --guide: rgba(239, 232, 217, 0.82);
-        --sheet-edge: rgba(239, 232, 217, 0.32);
+        --sheet-edge: rgba(239, 232, 217, 0.5);
         --pill-border: #a8a296;
     }
 
     [data-theme="light"] .pulli {
         --dot: rgba(23, 20, 14, 0.68);
         --dot-live: rgba(23, 20, 14, 0.94);
-        --cell-ring: rgba(23, 20, 14, 0.3);
+        --cell-ring: rgba(23, 20, 14, 0.5);
         --guide: rgba(23, 20, 14, 0.92);
-        --sheet-edge: rgba(23, 20, 14, 0.3);
+        --sheet-edge: rgba(23, 20, 14, 0.58);
         --pill-border: #4f4a42;
     }
 
@@ -917,7 +925,12 @@ body.has-site-frame > main#main-content.pulli {
     justify-content: flex-start;
 }
 
-
+/* The loop just committed stays as a dimmed echo inside the active card. */
+.pulli[data-view="focus"] .sheet .loop.loop--recent {
+    display: block;
+    opacity: 0.4;
+    stroke-width: 2;
+}
 /* ---- visible stroke feedback -------------------------------------------- */
 
 /* One reserved line under the card and above the note: the live coverage and
