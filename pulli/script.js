@@ -90,6 +90,7 @@
   var stroke = null;               // { pts: [{x,y}…] normalised 0..1 }
   var inkColor = '#efe8d9';
   var inkRect = null;              // cached ink bounding rect, refreshed on down/scroll/resize
+  var inkCss = 0;                  // current CSS size of #ink (larger than L.s in focus view)
   var activePointer = null;
   var busy = false;                // an animation owns the canvas
   var animGen = 0;
@@ -537,16 +538,19 @@
     syncShareBtn();
   }
 
-  function placeInk() {
-    var active = state.loops.length;
-    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    ink.width = Math.round(L.s * dpr);
-    ink.height = Math.round(L.s * dpr);
-    ink.style.width = L.s + 'px';
-    ink.style.height = L.s + 'px';
-    ink.style.left = cellX(active) + 'px';
-    ink.style.top = cellY(active) + 'px';
-    ink.hidden = sharedMode || active >= MAX_LOOPS;
+  function inkDpr() { return Math.min(window.devicePixelRatio || 1, 2.5); }
+
+  /* Size the bitmap to the box the canvas is actually displayed in. Focus
+     view enlarges the card beyond L.s, so a bitmap sized to L.s gets scaled on
+     screen and the ink goes soft. One context unit stays one CSS pixel. */
+  function sizeInk(cssSize) {
+    var dpr = inkDpr();
+    var bitmap = Math.max(1, Math.round(cssSize * dpr));
+    inkCss = cssSize;
+    if (ink.width !== bitmap) ink.width = bitmap;
+    if (ink.height !== bitmap) ink.height = bitmap;
+    ink.style.width = cssSize + 'px';
+    ink.style.height = cssSize + 'px';
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, ink.width, ink.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -554,12 +558,20 @@
     ctx.lineJoin = 'round';
     ctx.lineWidth = 2.6;
     ctx.strokeStyle = inkColor;
+  }
+
+  function placeInk() {
+    var active = state.loops.length;
+    sizeInk(L.s);
+    ink.style.left = cellX(active) + 'px';
+    ink.style.top = cellY(active) + 'px';
+    ink.hidden = sharedMode || active >= MAX_LOOPS;
     inkRect = null;
     applyFocusLayout();
   }
 
   function toPx(p) {
-    return { x: p.x * L.s, y: p.y * L.s };
+    return { x: p.x * inkCss, y: p.y * inkCss };
   }
 
   function paintStroke(pts, tail, guide) {
@@ -569,20 +581,20 @@
     var last;
     var first;
     var gap;
-    ctx.clearRect(0, 0, L.s, L.s);
+    ctx.clearRect(0, 0, inkCss, inkCss);
     if (!pts || !pts.length) return;
     list = tail == null ? pts : pts.slice(0, tail);
     if (!list.length) return;
     ctx.save();
     if (list.length >= 2) {
       ctx.beginPath();
-      ctx.moveTo(list[0].x * L.s, list[0].y * L.s);
+      ctx.moveTo(list[0].x * inkCss, list[0].y * inkCss);
       for (i = 0; i < list.length - 1; i++) {
         m = mid(toPx(list[i]), toPx(list[i + 1]));
-        ctx.quadraticCurveTo(list[i].x * L.s, list[i].y * L.s, m.x, m.y);
+        ctx.quadraticCurveTo(list[i].x * inkCss, list[i].y * inkCss, m.x, m.y);
       }
       last = list[list.length - 1];
-      ctx.lineTo(last.x * L.s, last.y * L.s);
+      ctx.lineTo(last.x * inkCss, last.y * inkCss);
       ctx.stroke();
     } else {
       last = list[0];
@@ -592,7 +604,7 @@
       first = list[0];
       // A small ring marks where the loop must return.
       ctx.beginPath();
-      ctx.arc(first.x * L.s, first.y * L.s, Math.max(4, L.s * 0.022), 0, Math.PI * 2);
+      ctx.arc(first.x * inkCss, first.y * inkCss, Math.max(4, inkCss * 0.022), 0, Math.PI * 2);
       ctx.strokeStyle = inkColor;
       ctx.globalAlpha = 0.35;
       ctx.lineWidth = 1.2;
@@ -604,8 +616,8 @@
         if (gap <= closeRadiusN()) {
           // While the hand is inside the closing radius, show the chord home.
           ctx.beginPath();
-          ctx.moveTo(last.x * L.s, last.y * L.s);
-          ctx.lineTo(first.x * L.s, first.y * L.s);
+          ctx.moveTo(last.x * inkCss, last.y * inkCss);
+          ctx.lineTo(first.x * inkCss, first.y * inkCss);
           ctx.setLineDash([4, 4]);
           ctx.lineWidth = 1;
           ctx.globalAlpha = 0.28;
@@ -1072,7 +1084,7 @@
     if (gen !== animGen) return false;
     animFrame = 0;
     busy = false;
-    ctx.clearRect(0, 0, L.s, L.s);
+    ctx.clearRect(0, 0, inkCss, inkCss);
     // The failed stroke is over: bring the same guide back to idle opacity
     // instead of swapping its node at the end of the fade.
     var g = ensureGhostLayer();
@@ -1095,7 +1107,7 @@
     if (reduced) {
       bumpAnim();
       busy = false;
-      ctx.clearRect(0, 0, L.s, L.s);
+      ctx.clearRect(0, 0, inkCss, inkCss);
       renderGhost();
       return;
     }
@@ -1182,8 +1194,7 @@
       svg.style.height = '';
       svg.setAttributeNS(null, 'viewBox', '0 0 ' + L.w + ' ' + L.h);
       var a0 = state.loops.length;
-      ink.style.width = L.s + 'px';
-      ink.style.height = L.s + 'px';
+      sizeInk(L.s);
       ink.style.left = cellX(a0) + 'px';
       ink.style.top = cellY(a0) + 'px';
       return;
@@ -1201,8 +1212,7 @@
     svg.style.width = target + 'px';
     svg.style.height = target + 'px';
     svg.setAttributeNS(null, 'viewBox', cellX(active) + ' ' + cellY(active) + ' ' + L.s + ' ' + L.s);
-    ink.style.width = target + 'px';
-    ink.style.height = target + 'px';
+    sizeInk(target);
     ink.style.left = '0px';
     ink.style.top = '0px';
     if (wrap) wrap.scrollTop = 0;
@@ -1864,7 +1874,7 @@
       stroke = null;
       activePointer = null;
     }
-    ctx.clearRect(0, 0, L.s, L.s);
+    ctx.clearRect(0, 0, inkCss, inkCss);
     var lastLoop = state.loops.length ? state.loops[state.loops.length - 1] : null;
     state.loops.pop();
     state.stats.streak = 0;
@@ -1912,7 +1922,7 @@
       stroke = null;
       activePointer = null;
     }
-    ctx.clearRect(0, 0, L.s, L.s);
+    ctx.clearRect(0, 0, inkCss, inkCss);
     state.loops = [];
     state.stats = { streak: 0, best: 0, fits: [], avgFit: null, fitCount: 0 };
     refreshFitStats();
@@ -2631,6 +2641,7 @@
   });
 
   document.addEventListener('site-theme-change', function () {
+    sizeInk(inkCss || L.s);
     refreshInkColor();
     ctx.strokeStyle = inkColor;
     if (stroke && !busy) paintStroke(stroke.pts, null, true);
