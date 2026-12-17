@@ -654,7 +654,7 @@ body.has-site-frame > main#main-content.pulli {
 
     /* Phone toast: top, edge to edge with 12px margins, sitting below the
        hint line (header 58 + hint ~46) so it never covers the instruction. */
-    .pulli .stroke-feedback.is-error {
+    .stroke-toast {
         top: 110px;
         left: 12px;
         right: 12px;
@@ -734,7 +734,7 @@ body.has-site-frame > main#main-content.pulli {
         stroke-width: 1.6;
     }
 
-    .stroke-feedback.is-error {
+    .stroke-toast {
         border-color: var(--error-border);
     }
 }
@@ -792,7 +792,7 @@ body.has-site-frame > main#main-content.pulli {
         outline: 2px solid Highlight;
     }
 
-    .stroke-feedback.is-error {
+    .stroke-toast {
         border: 1px solid CanvasText;
         background: Canvas;
         color: CanvasText;
@@ -924,7 +924,7 @@ body.has-site-frame > main#main-content.pulli {
    closeness while drawing, or the brief closing result. It lives in flow
    (never over the dots) and keeps its height even while empty, so showing a
    message cannot move the card. Errors are NOT here: they are a fixed toast
-   in the top-right corner (.stroke-feedback.is-error below). #live still
+   in the top-right corner (.stroke-toast below). #live still
    announces the same news to assistive tech; this line is only for sighted
    eyes. */
 .stroke-feedback {
@@ -967,7 +967,7 @@ body.has-site-frame > main#main-content.pulli {
    beside the metrics. Tinted wash + soft border + ✕ + words (red is never the
    only signal), sticky until Dismiss / Escape / next stroke. It sits below the
    site header (58px) so it never covers the theme button or brand. */
-.stroke-feedback.is-error {
+.stroke-toast {
     position: fixed;
     top: 70px;
     right: 16px;
@@ -992,6 +992,10 @@ body.has-site-frame > main#main-content.pulli {
     row-gap: 0;
     box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.6);
 }
+
+/* A hidden toast takes no space and is not painted (display:grid above would
+   otherwise override the hidden attribute). */
+.stroke-toast[hidden] { display: none; }
 
 .feedback-icon { font-weight: 700; flex: 0 0 auto; }
 .feedback-text { flex: 1 1 auto; min-width: 0; }

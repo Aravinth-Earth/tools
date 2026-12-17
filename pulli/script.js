@@ -44,6 +44,7 @@
   var hint = document.getElementById('hint');
   var live = document.getElementById('live');
   var feedbackEl = document.getElementById('stroke-feedback');
+  var toastEl = document.getElementById('error-toast');
   var crossMarkEl = document.getElementById('cross-mark');
   var note = document.getElementById('sheet-note');
   var undoBtn = document.getElementById('undo-btn');
@@ -1083,10 +1084,10 @@
       if (mm && mm.pts && mm.pts.length >= 2) {
         var cl = computeFit(pts, mm.pts);
         var cv = computeCoverage(pts, mm.pts);
-        if (cl != null && (cl < 75 || cv < 90)) {
+        if (cl != null && (cl < 60 || cv < 90)) {
           fail('far');
           abandon(pts, 'Not close to the guide.',
-            'Not close to the guide \u2014 closeness ' + cl + '%, coverage ' + cv + '%. Need 90% coverage and 75% closeness.');
+            'Not close to the guide \u2014 closeness ' + cl + '%, coverage ' + cv + '%. Need 90% coverage and 60% closeness.');
           return;
         }
       }
@@ -1558,17 +1559,23 @@
      button, Escape, or the start of the next stroke calls clearFeedback().
      The ✕ and the words carry the meaning; the red is a redundant cue. */
   function showError(text) {
-    if (!feedbackEl) return;
+    if (!toastEl) return;
     if (feedbackTimer) clearTimeout(feedbackTimer);
     if (feedbackFadeTimer) clearTimeout(feedbackFadeTimer);
     feedbackTimer = 0;
     feedbackFadeTimer = 0;
     errorVisible = true;
-    feedbackEl.innerHTML = '<span class="feedback-icon" aria-hidden="true">\u2715</span>' +
+    // The toast is its OWN fixed element: the metrics line under the card
+    // keeps its reserved height in flow, so showing an error can never move
+    // the card.
+    if (feedbackEl) {
+      feedbackEl.classList.remove('is-visible', 'is-fading');
+      feedbackEl.textContent = '';
+    }
+    toastEl.innerHTML = '<span class="feedback-icon" aria-hidden="true">\u2715</span>' +
       '<span class="feedback-text">' + text + '</span>' +
       '<button type="button" class="feedback-dismiss" id="feedback-dismiss">Dismiss</button>';
-    feedbackEl.classList.remove('is-fading');
-    feedbackEl.classList.add('is-visible', 'is-error');
+    toastEl.hidden = false;
   }
 
   function clearFeedback() {
@@ -1578,8 +1585,12 @@
     feedbackFadeTimer = 0;
     errorVisible = false;
     if (feedbackEl) {
-      feedbackEl.classList.remove('is-visible', 'is-fading', 'is-error');
+      feedbackEl.classList.remove('is-visible', 'is-fading');
       feedbackEl.textContent = '';
+    }
+    if (toastEl) {
+      toastEl.hidden = true;
+      toastEl.textContent = '';
     }
   }
 
@@ -1758,11 +1769,11 @@
     return Math.round(covered / guide.length * 100);
   }
 
-  /* Colour rule, shared by both numbers: closeness >=75 green (the success
-     threshold), 50-74 amber, <50 red. The words "Coverage"/"Closeness"
+  /* Colour rule, shared by both numbers: closeness >=60 green (the success
+     threshold), 40-59 amber, <40 red. The words "Coverage"/"Closeness"
      carry the meaning without colour. */
   function metricTier(closeness) {
-    return closeness >= 75 ? 'good' : closeness >= 50 ? 'warn' : 'bad';
+    return closeness >= 60 ? 'good' : closeness >= 40 ? 'warn' : 'bad';
   }
 
   /* The live line is owned by the stroke: no fade timer while the pen is down.
@@ -2703,11 +2714,12 @@
   // The Dismiss button is created with the error, so listen on the parent.
   // Nothing is focused on appearance: a pointer may still be held when an
   // error lands, and stealing focus would break the next stroke.
-  if (feedbackEl) {
-    feedbackEl.addEventListener('click', function (e) {
+  [feedbackEl, toastEl].forEach(function (host) {
+    if (!host) return;
+    host.addEventListener('click', function (e) {
       if (e.target && e.target.classList && e.target.classList.contains('feedback-dismiss')) clearFeedback();
     });
-  }
+  });
 
   document.addEventListener('click', function (e) {
     if (!moreIsOpen()) return;
