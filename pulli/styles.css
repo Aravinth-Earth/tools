@@ -651,10 +651,20 @@ body.has-site-frame > main#main-content.pulli {
         font-size: 0.75rem;
     }
 
-    /* On narrow phones the chip text wraps to three lines (54px), so the
-       reserved line grows to match: 3 lines + padding + borders = 72px. */
+    /* Errors are a fixed toast at the top now; the reserved line under the
+       card only holds the one-line metrics, so it needs no growth here. */
     .stroke-feedback {
-        min-height: 4.5rem;
+        min-height: 1.6rem;
+    }
+
+    /* Phone toast: top, edge to edge with 12px margins, sitting below the
+       hint line (header 58 + hint ~46) so it never covers the instruction. */
+    .pulli .stroke-feedback.is-error {
+        top: 110px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-width: none;
     }
 }
 
@@ -915,17 +925,17 @@ body.has-site-frame > main#main-content.pulli {
 
 /* ---- visible stroke feedback -------------------------------------------- */
 
-/* One reserved line under the card and above the note: why a stroke was thrown
-   away, the live closeness while drawing, or the closing fit. It lives in flow
+/* One reserved line under the card and above the note: the live coverage and
+   closeness while drawing, or the brief closing result. It lives in flow
    (never over the dots) and keeps its height even while empty, so showing a
-   message cannot move the card. #live still announces the same news to
-   assistive tech; this line is only for sighted eyes. */
+   message cannot move the card. Errors are NOT here: they are a fixed toast
+   in the top-right corner (.stroke-feedback.is-error below). #live still
+   announces the same news to assistive tech; this line is only for sighted
+   eyes. */
 .stroke-feedback {
     width: 100%;
-    /* Reserve exactly the error chip's height (44px dismiss + 8px top/bottom
-       padding + 1px borders = 62px) so an error cannot grow the line and
-       nudge the card after layout. */
-    min-height: 3.875rem;
+    /* One line of metrics, reserved so showing it cannot move the card. */
+    min-height: 1.6rem;
     margin: 0.35rem 0 0;
     padding: 0;
     box-sizing: border-box;
@@ -954,28 +964,35 @@ body.has-site-frame > main#main-content.pulli {
 .metric--warn { color: var(--metric-warn); }
 .metric--bad { color: var(--metric-bad); }
 
-/* A failure is pinned, not a result: a quiet inline chip, not a banner. It
-   hugs its contents (fit-content, centred in the reserved line) instead of
-   stretching across the pad: a tinted wash, a soft 1px border at half the
-   error colour's strength, a ✕ and the failure words, so red is never the
-   only signal. In focus view the card is ~86vw wide (JS caps it), so the
-   chip caps there too and wraps inside the card on narrow phones; in sheet
-   view the pad is the card's width, so 100% is the card width. */
+/* A failure is a toast in the top-right corner, fixed over the page: it
+   interrupts near the player's attention instead of sitting under the card
+   beside the metrics. Tinted wash + soft border + ✕ + words (red is never the
+   only signal), sticky until Dismiss / Escape / next stroke. It sits below the
+   site header (58px) so it never covers the theme button or brand. */
 .stroke-feedback.is-error {
+    position: fixed;
+    top: 70px;
+    right: 16px;
+    left: auto;
+    z-index: 960;
     width: fit-content;
-    max-width: 100%;
-    margin-inline: auto;
+    max-width: min(340px, calc(100vw - 24px));
+    margin: 0;
     padding: 8px 10px 8px 14px;
     border: 1px solid color-mix(in srgb, var(--error-border) 50%, transparent);
     border-radius: 12px;
     background: var(--error-bg);
     color: var(--error-text);
     text-align: left;
-    gap: 0.35rem 0.55rem;
-}
-
-.pulli[data-view="focus"] .stroke-feedback.is-error {
-    max-width: min(100%, 86vw, 720px);
+    /* One row: ✕, the words (wrapping inside their column), Dismiss. The chip
+       layout inherited wrap-and-centre from the in-flow line, which left the
+       icon alone on its own centred line. */
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.55rem;
+    row-gap: 0;
+    box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.6);
 }
 
 .feedback-icon { font-weight: 700; flex: 0 0 auto; }

@@ -1073,6 +1073,24 @@
       abandon(pts, 'That loop did not hold a dot.', 'Hold a dot inside the loop');
       return;
     }
+
+    // When the guide is on it is the target, not decoration: the loop must
+    // follow it. Below the bar, the loop is refused with the numbers that
+    // already showed during the stroke. With guides off any valid loop
+    // commits (free drawing stays intact).
+    if (state.settings && state.settings.ghosts !== false) {
+      var mm = motifForCell(state.loops.length);
+      if (mm && mm.pts && mm.pts.length >= 2) {
+        var cl = computeFit(pts, mm.pts);
+        var cv = computeCoverage(pts, mm.pts);
+        if (cl != null && (cl < 75 || cv < 90)) {
+          fail('far');
+          abandon(pts, 'Not close to the guide.',
+            'Not close to the guide \u2014 closeness ' + cl + '%, coverage ' + cv + '%. Need 90% coverage and 75% closeness.');
+          return;
+        }
+      }
+    }
     commit(pts, dots);
   }
 
@@ -1740,10 +1758,11 @@
     return Math.round(covered / guide.length * 100);
   }
 
-  /* Colour rule, shared by both numbers: closeness >=85 green, 60-84 amber,
-     <60 red. The words "Coverage"/"Closeness" carry the meaning without colour. */
+  /* Colour rule, shared by both numbers: closeness >=75 green (the success
+     threshold), 50-74 amber, <50 red. The words "Coverage"/"Closeness"
+     carry the meaning without colour. */
   function metricTier(closeness) {
-    return closeness >= 85 ? 'good' : closeness >= 60 ? 'warn' : 'bad';
+    return closeness >= 75 ? 'good' : closeness >= 50 ? 'warn' : 'bad';
   }
 
   /* The live line is owned by the stroke: no fade timer while the pen is down.
@@ -1789,10 +1808,10 @@
     // Only a fit the player actually sees is counted, rounded to tens.
     track('game:fit', String(Math.round(value / 10) * 10));
     if (reduced) {
-      announce('Loop closed. Fit ' + value + '.');
+      announce('Loop closed. Closeness ' + value + '%.');
       return;
     }
-    showFeedback(value + ' fit', 1250);
+    showFeedback('Loop closed \u00b7 Closeness ' + value + '%', 1250);
   }
   function commit(pts, dots) {
     var cell;
