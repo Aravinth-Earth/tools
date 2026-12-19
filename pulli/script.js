@@ -410,6 +410,16 @@
     try { if (window.insights) window.insights(event, value); } catch (e) { /* silent */ }
   }
 
+  // The four new counters use the same bounded contract: no id, no geometry.
+  // The value charset has no '+', so a capped ordinal ends in 'p' (plus):
+  // 0-8 stay decimal, 9 and above collapse to 9p.
+  function capOrdinal(n) {
+    return n >= 9 ? '9p' : String(Math.max(0, n));
+  }
+  function sheetOrdinal() {
+    return capOrdinal((state.sheetsDone || 0) + 1);
+  }
+
   // game:loop budget: loops 1-10 are sent one by one, then only every tenth
   // (20, 30, …). The final loop is sent when a sheet is archived, so a 96-loop
   // sheet spends ~20 of the 60 explicit events rather than 96.
@@ -1169,7 +1179,12 @@
     try { ink.setPointerCapture(e.pointerId); } catch (err) { /* pointer capture is best-effort */ }
     paintStroke(stroke.pts, null, true);
     setProgressTitle(0);
-    if (!started) { started = true; track('game:start', String(state.grid)); }
+    if (!started) {
+      started = true;
+      track('game:start', String(state.grid));
+      track('game:sheet', 's' + sheetOrdinal() + ':g' + state.grid);
+      track('game:progress', 'mstart:s' + sheetOrdinal());
+    }
     e.preventDefault();
   }
 
@@ -2023,6 +2038,8 @@
   function showFit(cell, value) {
     // Only a fit the player actually sees is counted, rounded to tens.
     track('game:fit', String(Math.round(value / 10) * 10));
+    track('game:fitcell', 'c' + capOrdinal(cell) + ':f' + value);
+    track('game:progress', 'mfit:s' + sheetOrdinal());
     if (reduced) {
       announce('Loop closed. Closeness ' + value + '%.');
       return;
@@ -2146,6 +2163,8 @@
 
     sessionLoopsClosed += 1;
     trackLoop(state.loops.length, dots.length);
+    track('game:card', 'c' + capOrdinal(cell) + ':g' + state.grid);
+    track('game:progress', 'mloop:s' + sheetOrdinal());
     announce(dots.length === 1
       ? 'Loop closed around one dot.'
       : 'Loop closed around ' + dots.length + ' dots.');
@@ -2256,6 +2275,7 @@
   }
   function archiveAndReset() {
     var archivedLoops = state.loops.length;
+    var doneSheet = sheetOrdinal();  // sheet being archived, before sheetsDone increments
     var sheets;
     var tail;
     var next = state.grid;
@@ -2278,7 +2298,14 @@
         else if (archivedLoops >= 12 && state.grid < 4) next = 4;
         else next = state.grid;
       }
+      track('game:progress', 'mdone:s' + doneSheet);
       track('game:newsheet', String(next));
+      // onDown's !started guard fires only on the first ever stroke, so each
+      // archived sheet must announce its own start here. `next` holds the grid
+      // chosen above; state.grid is still the old grid until it is assigned below.
+      var startedSheet = sheetOrdinal();  // post-increment: the new sheet
+      track('game:sheet', 's' + startedSheet + ':g' + next);
+      track('game:progress', 'mstart:s' + startedSheet);
       // The every-tenth rule would skip the final loop of a short sheet, so
       // report that tail as the sheet is archived.
       if (loopTailEmittedAt !== archivedLoops) {
