@@ -621,20 +621,6 @@
     }
   }
 
-  /* The newest committed loop stays as a faint echo inside the active card in
-     focus view; the real path lives in its own cell and is shown in sheet view. */
-  function updateRecentEcho() {
-    if (!gLoops) return;
-    var recent = gLoops.querySelector('.loop--recent');
-    if (!recent) return;
-    recent.removeAttribute('transform');
-    if (currentView() !== 'focus') return;
-    var loop = state.loops[state.loops.length - 1];
-    if (!loop) return;
-    var active = state.loops.length;
-    recent.setAttribute('transform', 'translate(' + round(cellX(active) - cellX(loop.cell)) + ' ' + round(cellY(active) - cellY(loop.cell)) + ')');
-  }
-
   function loopNode(loop) {
     var pts = loop.pts.map(function (p) {
       return { x: cellX(loop.cell) + p[0] * L.s, y: cellY(loop.cell) + p[1] * L.s };
@@ -1403,7 +1389,6 @@
       sizeInk(L.s);
       ink.style.left = cellX(a0) + 'px';
       ink.style.top = cellY(a0) + 'px';
-      updateRecentEcho();
       return;
     }
     var active = state.loops.length;
@@ -1429,7 +1414,6 @@
     ink.style.left = '0px';
     ink.style.top = '0px';
     if (wrap) wrap.scrollTop = 0;
-    updateRecentEcho();
   }
   function setViewMode(mode) {
     if (mode !== 'focus' && mode !== 'sheet') return;
@@ -2151,12 +2135,6 @@
     placeInk();
 
     newPath = gLoops.lastChild;
-    Array.prototype.forEach.call(gLoops.querySelectorAll('.loop--recent'), function (old) {
-      old.classList.remove('loop--recent');
-      old.removeAttribute('transform');
-    });
-    newPath.classList.add('loop--recent');
-    updateRecentEcho();
     scrollToCell(cell);
     rememberView();
     syncHint();
