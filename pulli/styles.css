@@ -946,12 +946,6 @@ body.has-site-frame > main#main-content.pulli {
     justify-content: flex-start;
 }
 
-/* The loop just committed stays as a dimmed echo inside the active card. */
-.pulli[data-view="focus"] .sheet .loop.loop--recent {
-    display: block;
-    opacity: 0.4;
-    stroke-width: 2;
-}
 /* ---- visible stroke feedback -------------------------------------------- */
 
 /* One reserved line under the card and above the note: the live coverage and
