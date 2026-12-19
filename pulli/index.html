@@ -80,9 +80,9 @@
       Loop one unbroken line around a dot. Don't cross your line, and lift where you began.
     </p>
     <p class="visually-hidden" id="hint-help">
-      The sheet is a grid of cells, 5 by 5 dots each; the dashed cell is the one to play in.
-      Drag one unbroken loop around at least one dot without crossing your line, then lift
-      where you began to close it.
+      The sheet is a grid of cells; the dashed cell is the one to play in.
+      Drag one unbroken loop around at least one of the dots inside the dashed cell
+      without crossing your line, then lift where you began to close it.
     </p>
     <noscript>
       <p class="pulli-hint">The sheet needs JavaScript; nothing is lost without it, because nothing is stored on a server.</p>
@@ -100,7 +100,9 @@
             <g id="g-loops"></g>
           </svg>
           <canvas class="ink" id="ink" aria-hidden="true"></canvas>
+          <span class="cross-mark" id="cross-mark" aria-hidden="true" hidden></span>
         </div>
+        <p class="stroke-feedback" id="stroke-feedback" aria-hidden="true"></p>
         <p class="sheet-foot">
           <span id="sheet-note">A blank sheet, kept in this browser.</span>
         </p>
@@ -113,7 +115,7 @@
         <button class="pill" type="button" id="sound-btn" data-e="pulli:sound" aria-pressed="true">Sound on</button>
         <button class="pill" type="button" id="about-btn" data-e="pulli:about" aria-expanded="false" aria-controls="about">About</button>
         <button class="pill more-btn" type="button" id="more-btn" data-e="pulli:more" aria-expanded="false" aria-controls="more-panel" aria-label="More controls">More</button>
-        <div class="more-panel" id="more-panel" role="dialog" aria-modal="false" aria-label="More controls">
+        <div class="more-panel" id="more-panel" role="dialog" aria-modal="true" aria-label="More controls">
           <button class="pill" type="button" id="save-btn" data-e="pulli:save" disabled aria-describedby="save-note">Save SVG</button>
           <button class="pill" type="button" id="share-btn" data-e="pulli:share" disabled aria-describedby="share-note">Share sheet</button>
           <button class="pill" type="button" id="clear-btn" data-e="pulli:clear">Clear the sheet</button>
@@ -125,9 +127,10 @@
     <p class="visually-hidden" id="share-note">Copies a link that rebuilds the first few loops of this sheet. Nothing leaves this browser until you paste the link somewhere.</p>
 
     <p class="sr-status" id="live" role="status" aria-live="polite"></p>
+    <div class="stroke-toast" id="error-toast" hidden></div>
   </main>
 
-  <div class="about" id="about" role="dialog" aria-modal="false" aria-labelledby="about-h" hidden>
+  <div class="about" id="about" role="dialog" aria-modal="true" aria-labelledby="about-h" hidden>
     <div class="about-card">
       <h2 id="about-h">What this is</h2>
       <p>

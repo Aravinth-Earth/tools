@@ -7,7 +7,7 @@
     --paper-nib: var(--bg-elevated, #1b1710);
     --dot: rgba(239, 232, 217, 0.48);
     --dot-live: rgba(239, 232, 217, 0.78);
-    --cell-ring: rgba(239, 232, 217, 0.1);
+    --cell-ring: rgba(239, 232, 217, 0.5);
     --ink: #efe8d9;
     --ink-soft: rgba(239, 232, 217, 0.86);
     --kumkum: #e2563c;
@@ -15,8 +15,18 @@
     --guide: rgba(239, 232, 217, 0.55);
     --live-wash: rgba(200, 160, 110, 0.08);
     --live-wash-strong: rgba(200, 160, 110, 0.16);
-    --sheet-edge: rgba(239, 232, 217, 0.1);
+    --sheet-edge: rgba(239, 232, 217, 0.5);
     --pill-border: #7a7264;
+    /* Live-metric colours: green / amber / red for the >=85 / 60-84 / <60
+       closeness bands. Each is >=4.5:1 on this theme's page background. */
+    --metric-good: #6fd08a;
+    --metric-warn: #e8ac4d;
+    --metric-bad: #ff8a72;
+    /* Pinned failure chip: a quiet kumkum tint over the paper, not a heavy
+       fill. The text is >=4.5:1 on the tint in both themes (re-measured). */
+    --error-bg: color-mix(in srgb, var(--kumkum) 14%, var(--paper));
+    --error-text: #ff9c88;
+    --error-border: #e2563c;
 
     flex: 1 1 auto;
     min-height: 0;
@@ -31,7 +41,7 @@
     --paper-nib: #fffaf0;
     --dot: rgba(23, 20, 14, 0.48);
     --dot-live: rgba(23, 20, 14, 0.74);
-    --cell-ring: rgba(23, 20, 14, 0.09);
+    --cell-ring: rgba(23, 20, 14, 0.5);
     --ink: #17140e;
     --ink-soft: rgba(23, 20, 14, 0.84);
     --kumkum: #a3341f;
@@ -40,8 +50,14 @@
     --guide: rgba(23, 20, 14, 0.85);
     --live-wash: rgba(140, 96, 42, 0.07);
     --live-wash-strong: rgba(140, 96, 42, 0.14);
-    --sheet-edge: rgba(23, 20, 14, 0.1);
+    --sheet-edge: rgba(23, 20, 14, 0.58);
     --pill-border: #6b655a;
+    --metric-good: #16683a;
+    --metric-warn: #7d4e00;
+    --metric-bad: #a12a17;
+    --error-bg: color-mix(in srgb, var(--kumkum) 12%, var(--paper));
+    --error-text: #8e1f0d;
+    --error-border: #a12a17;
 }
 
 /* This stylesheet loads only on /pulli/. The shared shell makes <main> grow
@@ -77,6 +93,10 @@ body.has-site-frame > main#main-content.pulli {
     font-size: clamp(0.8125rem, 2.2vw, 0.9375rem);
     line-height: 1.45;
     text-wrap: balance;
+}
+/* Hidden after the first loop, but the box stays so the card never jumps. */
+.pulli-hint.hint--reserved {
+    visibility: hidden;
 }
 
 /* ---- the scrolling sheet ------------------------------------------------- */
@@ -177,12 +197,18 @@ body.has-site-frame > main#main-content.pulli {
     fill: var(--dot-live, rgba(239, 232, 217, 0.74));
 }
 
-/* Inked dots turn kumkum and carry a soft halo so the mark reads as pigment. */
+/* Inked dots turn kumkum and carry an ink-coloured outline ring. The ring
+   and the 18% size step are non-colour cues: "inked" still reads in greyscale
+   and for colour-vision deficiency, not just by kumkum vs rice flour. */
 .sheet .dot.inked {
     fill: var(--kumkum, #e2563c);
-    stroke: var(--kumkum-glow, rgba(226, 86, 60, 0.22));
-    stroke-width: 5;
+    stroke: var(--ink);
+    stroke-width: 1.8;
+    stroke-opacity: 1;
     paint-order: stroke fill;
+    transform: scale(1.18);
+    transform-box: fill-box;
+    transform-origin: center;
 }
 
 .sheet .cell-ring {
@@ -262,14 +288,21 @@ body.has-site-frame > main#main-content.pulli {
 }
 
 /* The motif guide stays visible under a drawing finger. The script only adds
-   ghost--drawing while the stroke is live, so the guide recedes below the ink
-   instead of vanishing and leaving the player to draw from memory. */
+   ghost--drawing while the stroke is live. The drawn state is MORE opaque than
+   the idle guide (0.35 attribute) so the guide stays plainly readable against
+   the dark paper rather than receding into it. The live ink is distinguishable
+   by weight and brightness, not by fading the guide out. */
 .sheet .ghost {
-    transition: opacity 120ms ease;
+    transition: opacity 120ms ease, stroke 120ms ease;
+    opacity: 1;
+    stroke: var(--dot-live, rgba(239, 232, 217, 0.78));
 }
 
 .sheet .ghost.ghost--drawing {
-    opacity: 0.22;
+    /* Still the dotted guide: a solid line reads as a new drawn stroke. */
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-dasharray: 3 7;
 }
 
 /* ---- the bar ------------------------------------------------------------- */
@@ -320,8 +353,10 @@ body.has-site-frame > main#main-content.pulli {
     gap: 0.3rem;
     min-width: min(240px, calc(100vw - 1.25rem));
     max-width: calc(100vw - 1.25rem);
-    max-height: min(70svh, 30rem);
-    max-height: min(70dvh, 30rem);
+    /* The panel can never eat the card: a 42% viewport ceiling, tightened
+       further in JS to the free gap below the card while it is open. */
+    max-height: 42svh;
+    max-height: 42dvh;
     overflow-y: auto;
     padding: 0.45rem;
     border: 1px solid var(--border-strong, #403a2d);
@@ -335,9 +370,13 @@ body.has-site-frame > main#main-content.pulli {
     text-align: left;
 }
 
-/* Once the full set fits in one row, keep every control inline and drop More.
-   Below that the same panel stays a popover instead of overflowing the bar. */
-@media (min-width: 1200px) {
+/* Below 900px the bar keeps four primary pills + More and the secondary
+   controls sit in the popover. From 900px up there is room for every control,
+   so More and its panel state are dropped and the panel lays out inline in a
+   single row — the same flat bar the tool had before the popover restructure.
+   The switch is one breakpoint, so the 900-1200 range cannot leave the panel
+   floating or wrap to a second row. */
+@media (min-width: 900px) {
     .pulli-bar-inner {
         max-width: none;
     }
@@ -386,6 +425,24 @@ body.has-site-frame > main#main-content.pulli {
     scroll-snap-align: center;
     -webkit-tap-highlight-color: transparent;
     transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+/* The full inline row needs less breathing room in the 900-1199 band: keep the
+   44px targets and 12px labels, but tighten padding and gap so all controls
+   fit one row without overflowing before the roomier layout takes over. */
+@media (min-width: 900px) and (max-width: 1199px) {
+    .pulli-bar {
+        padding-inline: 0.375rem;
+    }
+
+    .pulli-bar-inner {
+        gap: 0;
+        padding-inline: 0;
+    }
+
+    .pill {
+        padding-inline: 0.08rem;
+    }
 }
 
 .pill:hover:not(:disabled) {
@@ -608,6 +665,31 @@ body.has-site-frame > main#main-content.pulli {
         margin-top: 0.35rem;
         font-size: 0.75rem;
     }
+
+
+    /* Phone toast: top, edge to edge with 12px margins, sitting below the
+       hint line (header 58 + hint ~46) so it never covers the instruction. */
+    .stroke-toast {
+        top: 110px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-width: none;
+    }
+}
+
+/* The 44px touch targets never shrink, but on the narrowest phones the
+   horizontal padding and gap tighten so four primary pills + More still fit
+   inside the bar with no overflow. */
+@media (max-width: 359px) {
+    .pulli-bar-inner {
+        gap: 1px;
+        padding-inline: 1px;
+    }
+
+    .pill {
+        padding-inline: 0.2rem;
+    }
 }
 
 /* ---- footer on phones --------------------------------------------------- */
@@ -644,18 +726,18 @@ body.has-site-frame > main#main-content.pulli {
     .pulli {
         --dot: rgba(239, 232, 217, 0.72);
         --dot-live: rgba(239, 232, 217, 0.96);
-        --cell-ring: rgba(239, 232, 217, 0.32);
+        --cell-ring: rgba(239, 232, 217, 0.5);
         --guide: rgba(239, 232, 217, 0.82);
-        --sheet-edge: rgba(239, 232, 217, 0.32);
+        --sheet-edge: rgba(239, 232, 217, 0.5);
         --pill-border: #a8a296;
     }
 
     [data-theme="light"] .pulli {
         --dot: rgba(23, 20, 14, 0.68);
         --dot-live: rgba(23, 20, 14, 0.94);
-        --cell-ring: rgba(23, 20, 14, 0.3);
+        --cell-ring: rgba(23, 20, 14, 0.5);
         --guide: rgba(23, 20, 14, 0.92);
-        --sheet-edge: rgba(23, 20, 14, 0.3);
+        --sheet-edge: rgba(23, 20, 14, 0.58);
         --pill-border: #4f4a42;
     }
 
@@ -666,11 +748,29 @@ body.has-site-frame > main#main-content.pulli {
     .sheet .cell-ring.live {
         stroke-width: 1.6;
     }
+
+    .stroke-toast {
+        border-color: var(--error-border);
+    }
 }
 
 /* ---- forced colors ------------------------------------------------------- */
 
 @media (forced-colors: active) {
+    /* [data-theme] lifts specificity to tie the light-theme --ink rule,
+       so this later forced-colors value wins in both themes. */
+    [data-theme] .pulli {
+        --ink: CanvasText;
+    }
+
+    .sheet .ghost {
+        stroke: CanvasText;
+    }
+
+    .cross-mark {
+        border-color: CanvasText;
+    }
+
     .sheet-layer {
         border: 1px solid CanvasText;
         box-shadow: none;
@@ -720,6 +820,16 @@ body.has-site-frame > main#main-content.pulli {
     .about-card a:focus-visible {
         outline: 2px solid Highlight;
     }
+
+    .stroke-toast {
+        border: 1px solid CanvasText;
+        background: Canvas;
+        color: CanvasText;
+    }
+
+    .feedback-dismiss:focus-visible {
+        outline: 2px solid Highlight;
+    }
 }
 
 /* ---- print --------------------------------------------------------------- */
@@ -747,6 +857,7 @@ body.has-site-frame > main#main-content.pulli {
     .pulli-hint,
     .pulli-bar,
     .about,
+    .stroke-feedback,
     .sheet-foot {
         display: none;
     }
@@ -829,26 +940,151 @@ body.has-site-frame > main#main-content.pulli {
     display: none;
 }
 
-/* ---- fit fade ------------------------------------------------------------ */
+/* While More is open, the one focus card moves to the top of its free area
+   so the popover fits in the gap below it, clear of the drawing surface. */
+.pulli[data-more="open"][data-view="focus"] .sheet-pad {
+    justify-content: flex-start;
+}
 
-.fit-fade {
-    position: absolute;
-    transform: translate(-50%, -50%);
+/* The loop just committed stays as a dimmed echo inside the active card. */
+.pulli[data-view="focus"] .sheet .loop.loop--recent {
+    display: block;
+    opacity: 0.4;
+    stroke-width: 2;
+}
+/* ---- visible stroke feedback -------------------------------------------- */
+
+/* One reserved line under the card and above the note: the live coverage and
+   closeness while drawing, or the brief closing result. It lives in flow
+   (never over the dots) and keeps its height even while empty, so showing a
+   message cannot move the card. Errors are NOT here: they are a fixed toast
+   in the top-right corner (.stroke-toast below). #live still
+   announces the same news to assistive tech; this line is only for sighted
+   eyes. */
+.stroke-feedback {
+    width: 100%;
+    /* A FIXED box (height, not min-height): the card is vertically centred,
+       so any growth here moves the card while the player is drawing. Two
+       lines of metrics fit inside 2.5rem; nothing outside this box can ever
+       change when the text appears or wraps. */
+    height: 2.5rem;
+    margin: 0.35rem 0 0;
+    padding: 0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    text-align: center;
+    white-space: normal;
     pointer-events: none;
-    z-index: 2;
-    color: var(--text-muted, #8b8578);
+    color: var(--text-muted, #b8b8b8);
     font-size: 0.8125rem;
+    line-height: 1.4;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.02em;
     opacity: 0;
-    animation: pulli-fit-fade 1.2s ease-out forwards;
 }
 
-@keyframes pulli-fit-fade {
-    0% { opacity: 0; transform: translate(-50%, -40%); }
-    15% { opacity: 0.9; }
-    100% { opacity: 0; transform: translate(-50%, -70%); }
+.stroke-feedback.is-visible { opacity: 1; }
+
+/* Live coverage / closeness values. Colour is a redundant cue: the words and
+   the numbers say the same thing for anyone who cannot distinguish the hues. */
+.metric { font-variant-numeric: tabular-nums; }
+.metric--good { color: var(--metric-good); }
+.metric--warn { color: var(--metric-warn); }
+.metric--bad { color: var(--metric-bad); }
+
+/* A failure is a toast in the top-right corner, fixed over the page: it
+   interrupts near the player's attention instead of sitting under the card
+   beside the metrics. Tinted wash + soft border + ✕ + words (red is never the
+   only signal), sticky until Dismiss / Escape / next stroke. It sits below the
+   site header (58px) so it never covers the theme button or brand. */
+.stroke-toast {
+    position: fixed;
+    top: 70px;
+    right: 16px;
+    left: auto;
+    z-index: 960;
+    width: fit-content;
+    max-width: min(340px, calc(100vw - 24px));
+    margin: 0;
+    padding: 8px 10px 8px 14px;
+    border: 1px solid color-mix(in srgb, var(--error-border) 50%, transparent);
+    border-radius: 12px;
+    background: var(--error-bg);
+    color: var(--error-text);
+    text-align: left;
+    /* One row: ✕, the words (wrapping inside their column), Dismiss. The chip
+       layout inherited wrap-and-centre from the in-flow line, which left the
+       icon alone on its own centred line. */
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.55rem;
+    row-gap: 0;
+    box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.6);
 }
+
+/* A hidden toast takes no space and is not painted (display:grid above would
+   otherwise override the hidden attribute). */
+.stroke-toast[hidden] { display: none; }
+
+.feedback-icon { font-weight: 700; flex: 0 0 auto; }
+.feedback-text { flex: 1 1 auto; min-width: 0; }
+
+/* Dismiss is a quiet text action at the end of the chip: underlined words on
+   transparent, no boxed border. The 44px height is the touch target (and the
+   chip height reserved above); the focus ring stays. */
+.feedback-dismiss {
+    pointer-events: auto;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 0.55rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.feedback-dismiss:hover { background: color-mix(in srgb, var(--error-border) 18%, transparent); }
+.feedback-dismiss:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+.stroke-feedback.is-fading {
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+}
+
+/* A small, unfilled ring at the exact spot a stroke crossed itself — the
+   message alone tells a player *that* it failed, this tells them *where*.
+   Kept under 20px across and transparent inside so it never hides a dot. */
+.cross-mark {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 14px;
+    height: 14px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--kumkum, #e2563c);
+    border-radius: 50%;
+    background: transparent;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 3;
+}
+
+.cross-mark[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
     .pill,
@@ -865,6 +1101,13 @@ body.has-site-frame > main#main-content.pulli {
     }
 
     .pulli[data-resume] .sheet .cell-ring.live {
+        animation: none;
+    }
+
+    /* The message still comes and goes by timeout — it just never fades. */
+    .stroke-feedback,
+    .stroke-feedback.is-fading {
+        transition: none;
         animation: none;
     }
 }
