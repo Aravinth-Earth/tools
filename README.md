@@ -10,8 +10,7 @@ Small, offline, single-page utilities. Target: **https://tools.332321.xyz**
 ├─ tools.json                tool identity source (icon, hue, favicon)
 ├─ calculator/index.html     first seed tool
 ├─ reverse-planning/         timeline planner
-├─ clock/                    digital clock
-├─ countdown/                countdown timer
+├─ time/                     clock, countdown, timer and stopwatch in one page
 ├─ timestamp/                epoch/format timestamp
 ├─ today-date/               date in the English and Tamil calendars
 ├─ decision-helper/          weigh a stalled decision

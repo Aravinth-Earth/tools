@@ -2,8 +2,7 @@
 :root { --tool-hue: 210; --tool-ink: #0a0c10; --tool-tile: #84b8eb; }
 [data-tool="calculator"] { --tool-hue: 210; --tool-ink: #0a0c10; --tool-tile: #84b8eb; }
 [data-tool="reverse-planning"] { --tool-hue: 265; --tool-ink: #ffffff; --tool-tile: #5a1daf; }
-[data-tool="clock"] { --tool-hue: 175; --tool-ink: #0a0c10; --tool-tile: #84ebe2; }
-[data-tool="countdown"] { --tool-hue: 25; --tool-ink: #0a0c10; --tool-tile: #ebaf84; }
+[data-tool="time"] { --tool-hue: 200; --tool-ink: #0a0c10; --tool-tile: #84c9eb; }
 [data-tool="timestamp"] { --tool-hue: 285; --tool-ink: #ffffff; --tool-tile: #8b1daf; }
 [data-tool="today-date"] { --tool-hue: 145; --tool-ink: #0a0c10; --tool-tile: #84ebaf; }
 [data-tool="decision-helper"] { --tool-hue: 45; --tool-ink: #0a0c10; --tool-tile: #ebd184; }
