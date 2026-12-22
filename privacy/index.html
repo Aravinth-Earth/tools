@@ -63,11 +63,11 @@
 <main id="main">
   <div class="wrap">
     <h1>Privacy</h1>
-    <p><strong>This site stores two things: your theme choice</strong>, in <code>localStorage</code> under <code>site-theme</code>, used to keep the palette consistent across tools, <strong>and the preference of a tool you changed</strong>, under a namespaced key such as <code>timestamp.format</code>. A tool's preference is only written when you change that tool's control.</p>
+    <p><strong>This site stores two things: your theme choice</strong>, in <code>localStorage</code> under <code>site-theme</code>, used to keep the palette consistent across tools, <strong>and the preference of a tool you changed</strong>, under a namespaced key such as <code>timestamp.format</code> or <code>time.prefs</code> (Time also keeps its chosen countdown target and timer state in your browser under <code>time.countdown</code> and <code>time.timer</code>). A tool's preference is only written when you change that tool's control.</p>
     <p><strong>No accounts, no cookies, no third-party scripts.</strong> The tools run in your browser; nothing about what you type is sent anywhere.</p>
     <p>Some tools may have their own note when they use the network. If a tool has nothing to say, it is local-only.</p>
     <h2>Site usage counts</h2>
-    <p>This site counts page views and element clicks. Pulli also sends named events: play starting, loops closed and where a stroke went wrong, a fit rounded to tens, view and motif-ghost toggles, share and export outcomes, replay, archiving a sheet and closing the session. Clicks use the control's name, errors a class only and time on page a bucket. No drawing geometry, text or identifier is ever sent.</p>
+    <p>This site counts page views and element clicks. Pulli also sends named events: play starting, loops closed and where a stroke went wrong, a fit rounded to tens, view and motif-ghost toggles, share and export outcomes, replay, archiving a sheet and closing the session. Time sends which of its four modes is open, format choices as categories (never a target time), countdown set and clear outcomes, timer start, pause, reset, finished and sound outcomes, and stopwatch start, pause, lap and reset outcomes (never a lap time). Clicks use the control's name, errors a class only and time on page a bucket. No drawing geometry, text or identifier is ever sent.</p>
     <p><strong>Recorded:</strong> the page path, the name of the element, which tool it belongs to, the tracker version, the date in UTC, and whether the request looked like a browser or a bot.</p>
     <p><strong>Typed text is never recorded.</strong> Where a tool has a format box &mdash; the Timestamp tool's custom pattern &mdash; the counter receives only which kinds of unit the format uses (date, names, case, time, milliseconds, offset, AM/PM) and whether it failed to compile. The pattern itself never leaves the page.</p>
     <p><strong>Not recorded:</strong> your IP address, browser, operating system, screen size, referrer, location, language, search terms, or any session. No cookie is set and no <code>localStorage</code> is involved beyond the theme choice and tool preferences above.</p>
@@ -79,9 +79,7 @@
 </main>
 <footer class="site-frame-foot">
   <div class="sf-foot-inner">
-    <span class="sf-foot-brand">Aravinth <span>Earth</span></span>
     <nav aria-label="Site footer">
-      <a href="/">All tools</a>
       <a href="https://github.com/Aravinth-Earth/tools" target="_blank" rel="noopener">Source</a>
       <a class="sf-foot-link" href="/privacy/">Privacy</a>
     </nav>

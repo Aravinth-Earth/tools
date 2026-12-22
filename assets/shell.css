@@ -66,8 +66,8 @@ body.tool-page .sf-foot-inner {
 }
 @media (max-width: 560px) {
     body.tool-page {
-        /* The footer wraps to brand + nav on phones. */
-        --footer-h: 6.75rem;
+        /* Footer holds only Source and Privacy now. */
+        --footer-h: 4rem;
     }
 }
 
@@ -262,7 +262,7 @@ footer.site-frame-foot {
 .sf-foot-inner {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 1rem 2rem;
     flex-wrap: wrap;
     max-width: 1400px;

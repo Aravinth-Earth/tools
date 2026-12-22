@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="current" data-tool="time">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time — clock, countdown, timer and stopwatch</title>
+
+    <meta property="og:title" content="Time — clock, countdown, timer and stopwatch" />
+    <meta property="og:description" content="A quiet clock, a countdown to a moment, a duration timer and a stopwatch with laps — all in your device time zone. Locale-aware, works offline, no tracking." />
+    <meta property="og:image" content="https://tools.332321.xyz/assets/og-image.png" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Time — clock, countdown, timer and stopwatch" />
+    <meta name="twitter:description" content="A quiet clock, a countdown to a moment, a duration timer and a stopwatch with laps — all in your device time zone. Locale-aware, works offline, no tracking." />
+    <meta name="twitter:image" content="https://tools.332321.xyz/assets/og-image.png" />
+    <meta name="description" content="A quiet clock, a countdown to a moment, a duration timer and a stopwatch with laps — all in your device time zone. Locale-aware, works offline, no tracking." />
+
+    <link rel="stylesheet" href="/assets/tokens.css" />
+    <link rel="stylesheet" href="/assets/base.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="/assets/a11y.css" />
+    <link rel="stylesheet" href="/assets/themes.css" />
+    <link rel="stylesheet" href="/assets/shell.css" />
+    <!-- identity:start -->
+<link rel="stylesheet" href="/assets/tool-tokens.css">
+<link rel="stylesheet" href="/assets/tool-themes.css">
+<link rel="stylesheet" href="/assets/tool-type.css">
+<link rel="icon" type="image/svg+xml" href="/assets/favicons/time.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicons/time-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicons/time-48.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/favicons/time-180.png">
+<link rel="mask-icon" href="/assets/favicons/time-mask.svg" color="#84c9eb">
+<meta name="apple-mobile-web-app-title" content="Time">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3eee3">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0c10">
+<!-- identity:end -->
+    <link rel="canonical" href="https://tools.332321.xyz/time/" />
+    <meta property="og:url" content="https://tools.332321.xyz/time/" />
+    <meta property="og:site_name" content="Aravinth Earth" />
+    <script>
+        /* site-theme:applies-before-paint */
+        (function () {
+            try {
+                var THEMES = ['current', 'light'];
+                var saved = localStorage.getItem('site-theme');
+                if (saved && THEMES.indexOf(saved) !== -1) {
+                    document.documentElement.setAttribute('data-theme', saved);
+                } else if (
+                    window.matchMedia &&
+                    window.matchMedia('(prefers-color-scheme: light)').matches
+                ) {
+                    document.documentElement.setAttribute('data-theme', 'light');
+                } else {
+                    document.documentElement.setAttribute('data-theme', 'current');
+                }
+            } catch (e) {
+                /* storage unavailable -- the default theme is fine */
+            }
+        })();
+    </script>
+    <script src="time.js" defer></script>
+</head>
+<body class="has-site-frame tool-page" data-tool="time">
+    <a class="skip-link" href="#main-content" data-i18n="skip">Skip to main content</a>
+<header class="site-frame">
+    <div class="sf-inner">
+        <nav aria-label="Tools">
+          <a class="sf-brand" href="https://www.332321.xyz/">Aravinth <span>Earth</span></a>
+          <span class="sf-tool" aria-current="page"><svg class="tool-icon" aria-hidden="true"><use href="/assets/tool-icons.svg#i-time"></use></svg>Time</span>
+          <a class="sf-link" href="/">All tools</a>
+        </nav>
+        <nav aria-label="Site">
+            <button class="sf-theme" type="button" data-site-theme aria-label="Switch to the paper palette">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"></path></svg>
+            </button>
+        </nav>
+    </div>
+</header>
+
+    <main id="main-content" class="time-main" tabindex="-1">
+        <h1 class="visually-hidden" id="page-title" data-i18n="pageTitle">Time</h1>
+
+        <div class="mode-tabs" role="tablist" aria-label="Time modes" data-i18n-aria="modesAria">
+            <button class="mode-tab" type="button" role="tab" id="tab-clock" aria-selected="true" aria-controls="panel-clock" data-mode="clock" data-e="time:mode" data-i18n="clockTab">Clock</button>
+            <button class="mode-tab" type="button" role="tab" id="tab-countdown" aria-selected="false" aria-controls="panel-countdown" data-mode="countdown" tabindex="-1" data-e="time:mode" data-i18n="countdownTab">Countdown</button>
+            <button class="mode-tab" type="button" role="tab" id="tab-timer" aria-selected="false" aria-controls="panel-timer" data-mode="timer" tabindex="-1" data-e="time:mode" data-i18n="timerTab">Timer</button>
+            <button class="mode-tab" type="button" role="tab" id="tab-stopwatch" aria-selected="false" aria-controls="panel-stopwatch" data-mode="stopwatch" tabindex="-1" data-e="time:mode" data-i18n="stopwatchTab">Stopwatch</button>
+        </div>
+
+        <noscript>
+            <p class="hint" data-i18n="noscript">Time reads your device clock with JavaScript. Nothing is sent anywhere.</p>
+        </noscript>
+
+        <!-- Clock ---------------------------------------------------------- -->
+        <section class="time-panel" id="panel-clock" role="tabpanel" aria-labelledby="tab-clock">
+            <div class="panel-grid clock-grid" id="clock-grid">
+                <div class="clock-col">
+                    <div class="instrument">
+                        <svg class="rings" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
+                            <circle class="tick" cx="160" cy="160" r="156" />
+                            <circle class="track" cx="160" cy="160" r="148" />
+                            <circle class="track" cx="160" cy="160" r="126" />
+                            <circle class="track" cx="160" cy="160" r="104" />
+                            <circle class="prog p-dim" id="ring-h" cx="160" cy="160" r="104" pathLength="100" transform="rotate(-90 160 160)" />
+                            <circle class="prog p-violet" id="ring-m" cx="160" cy="160" r="126" pathLength="100" transform="rotate(-90 160 160)" />
+                            <circle class="prog p-cyan" id="ring-s" cx="160" cy="160" r="148" pathLength="100" transform="rotate(-90 160 160)" />
+                        </svg>
+                        <div class="center">
+                            <p id="clock-zone" class="eyebrow zone-line"><span id="clock-zone-label"></span> <span id="clock-zone-offset"></span></p>
+                            <p class="display clock-time-wrap"><output id="clock-time" class="digits clock-time" aria-hidden="true">--:--</output><span id="clock-period" class="period" aria-hidden="true"></span></p>
+                            <p id="clock-date" class="sub" dir="auto"></p>
+                            <p id="clock-local-line" class="sub local-line" hidden><span data-i18n="localTime">Local time</span> <span id="clock-local-time" dir="auto"></span></p>
+                        </div>
+                    </div>
+                    <time id="clock-accessible" class="visually-hidden"></time>
+
+                    <div class="clock-controls">
+                        <label class="switch-row" for="clock-seconds">
+                            <input id="clock-seconds" type="checkbox" checked data-e="time:clock_seconds" />
+                            <span data-i18n="seconds">Seconds</span>
+                        </label>
+                        <label class="switch-row" for="clock-h24">
+                            <input id="clock-h24" type="checkbox" checked data-e="time:clock_format" />
+                            <span data-i18n="hour24">24-hour</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Countdown ------------------------------------------------------ -->
+        <section class="time-panel" id="panel-countdown" role="tabpanel" aria-labelledby="tab-countdown" hidden>
+            <div class="panel-grid count-grid">
+                <div class="instrument">
+                    <svg class="rings" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
+                        <circle class="tick" cx="160" cy="160" r="156" />
+                        <circle class="track" id="cd-track-d" cx="160" cy="160" r="148" />
+                        <circle class="track" id="cd-track-h" cx="160" cy="160" r="126" />
+                        <circle class="track" id="cd-track-m" cx="160" cy="160" r="104" />
+                        <circle class="track" id="cd-track-s" cx="160" cy="160" r="82" />
+                        <circle class="prog p-cyan" id="cd-ring-d" cx="160" cy="160" r="148" pathLength="100" transform="rotate(-90 160 160)" />
+                        <circle class="prog p-violet" id="cd-ring-h" cx="160" cy="160" r="126" pathLength="100" transform="rotate(-90 160 160)" />
+                        <circle class="prog p-cyan" id="cd-ring-m" cx="160" cy="160" r="104" pathLength="100" transform="rotate(-90 160 160)" />
+                        <circle class="prog p-violet" id="cd-ring-s" cx="160" cy="160" r="82" pathLength="100" transform="rotate(-90 160 160)" />
+                    </svg>
+                    <div class="center">
+                        <p class="eyebrow" data-i18n="countdownHeading">Countdown</p>
+                        <p class="display cd-days" id="countdown-days-big" aria-hidden="true">--</p>
+                        <p class="sub" id="countdown-days-caption">set a target</p>
+                    </div>
+                </div>
+
+                <div class="count-col">
+                    <h2 id="countdown-label" class="cd-name" hidden></h2>
+                    <div id="countdown-time" class="units" role="timer" aria-live="off" aria-label="Time remaining" hidden>
+                        <div class="unit"><span class="unit-n" id="countdown-days">00</span><span class="unit-l" data-i18n="unitDays">Days</span></div>
+                        <div class="unit"><span class="unit-n" id="countdown-hours">00</span><span class="unit-l" data-i18n="unitHours">Hours</span></div>
+                        <div class="unit"><span class="unit-n" id="countdown-minutes">00</span><span class="unit-l" data-i18n="unitMinutes">Minutes</span></div>
+                        <div class="unit"><span class="unit-n" id="countdown-seconds">00</span><span class="unit-l" data-i18n="unitSeconds">Seconds</span></div>
+                    </div>
+                    <p id="countdown-status" class="status-line" data-i18n="noTarget">No target yet</p>
+                    <p id="countdown-summary" class="cd-summary" dir="auto" hidden></p>
+
+                    <!-- Progressive disclosure: quick route only when no target;
+                         the custom date form hides behind one button. -->
+                    <div id="countdown-quick" class="chips" aria-label="Quick targets" data-i18n-aria="quickAria">
+                        <button class="chip-btn" type="button" data-quick="hour" data-e="time:countdown_quick" data-i18n="in1hour">In 1 hour</button>
+                        <button class="chip-btn" type="button" data-quick="tomorrow" data-e="time:countdown_quick" data-i18n="tomorrow9">Tomorrow 9:00</button>
+                        <button class="chip-btn" type="button" data-quick="midnight" data-e="time:countdown_quick" data-i18n="nextMidnight">Next midnight</button>
+                    </div>
+                    <div class="cd-row">
+                        <button class="chip-btn" type="button" id="countdown-edit" aria-haspopup="dialog" aria-controls="target-dialog" data-e="time:countdown_edit" data-i18n="pickDateTime">Pick a date &amp; time…</button>
+                    </div>
+                </div>
+            </div>
+            <p id="countdown-announce" class="visually-hidden" role="status" aria-live="polite"></p>
+        </section>
+
+        <!-- Timer ---------------------------------------------------------- -->
+        <section class="time-panel" id="panel-timer" role="tabpanel" aria-labelledby="tab-timer" hidden>
+            <div class="timer-wrap">
+                <div class="instrument instrument-timer">
+                    <svg class="rings" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
+                        <circle class="tick" cx="160" cy="160" r="156" />
+                        <circle class="track" id="tm-track-h" cx="160" cy="160" r="148" />
+                        <circle class="track" id="tm-track-m" cx="160" cy="160" r="126" />
+                        <circle class="track" id="tm-track-s" cx="160" cy="160" r="104" />
+                        <circle class="prog p-cyan" id="tm-ring-h" cx="160" cy="160" r="148" pathLength="100" transform="rotate(-90 160 160)" />
+                        <circle class="prog p-violet" id="tm-ring-m" cx="160" cy="160" r="126" pathLength="100" transform="rotate(-90 160 160)" />
+                        <circle class="prog p-cyan" id="tm-ring-s" cx="160" cy="160" r="104" pathLength="100" transform="rotate(-90 160 160)" />
+                    </svg>
+                    <div class="center">
+                        <p class="eyebrow" data-i18n="timerHeading">Timer</p>
+                        <div id="timer-time" class="digits display timer-display" role="timer" aria-live="off" aria-label="Time remaining">05:00</div>
+                        <p id="timer-status" class="status-line" role="status">Ready</p>
+                    </div>
+                </div>
+
+                <form id="timer-form" class="timer-form" novalidate>
+                    <div class="dur-row">
+                        <div class="field dur-field">
+                            <label for="timer-hours" data-i18n="hourLabel">Hours</label>
+                            <input id="timer-hours" type="number" min="0" max="99" step="1" value="0" inputmode="numeric" data-e="time:timer_hours" />
+                        </div>
+                        <div class="field dur-field">
+                            <label for="timer-minutes" data-i18n="minuteLabel">Minutes</label>
+                            <input id="timer-minutes" type="number" min="0" max="59" step="1" value="5" inputmode="numeric" data-e="time:timer_minutes" />
+                        </div>
+                        <div class="field dur-field">
+                            <label for="timer-seconds" data-i18n="secondsLabel">Seconds</label>
+                            <input id="timer-seconds" type="number" min="0" max="59" step="1" value="0" inputmode="numeric" data-e="time:timer_seconds" />
+                        </div>
+                    </div>
+
+                    <div class="chips" aria-label="Presets" data-i18n-aria="presetsAria">
+                        <button class="chip-btn" type="button" data-preset="1" data-e="time:timer_preset">1 min</button>
+                        <button class="chip-btn" type="button" data-preset="3" data-e="time:timer_preset">3 min</button>
+                        <button class="chip-btn" type="button" data-preset="5" data-e="time:timer_preset">5 min</button>
+                        <button class="chip-btn" type="button" data-preset="10" data-e="time:timer_preset">10 min</button>
+                        <button class="chip-btn" type="button" data-preset="15" data-e="time:timer_preset">15 min</button>
+                        <button class="chip-btn" type="button" data-preset="25" data-e="time:timer_preset">25 min</button>
+                        <button class="chip-btn" type="button" data-preset="45" data-e="time:timer_preset">45 min</button>
+                        <button class="chip-btn" type="button" data-preset="60" data-e="time:timer_preset">60 min</button>
+                    </div>
+
+                    <div class="btn-row">
+                        <button class="btn btn-primary" type="submit" id="timer-start" data-e="time:timer_start" data-i18n="start">Start</button>
+                        <button class="btn" type="button" id="timer-pause" disabled data-e="time:timer_pause" data-i18n="pause">Pause</button>
+                        <button class="btn btn-ghost" type="button" id="timer-reset" disabled data-e="time:timer_reset" data-i18n="reset">Reset</button>
+                    </div>
+
+                    <div class="timer-meta">
+                        <button class="chip-btn" type="button" id="timer-sound" aria-pressed="true" data-e="time:timer_sound" data-i18n="soundOn">Sound on</button>
+                        <span class="hint" data-i18n="chimeHint">A soft chime when the time is up.</span>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Stopwatch ------------------------------------------------------ -->
+        <section class="time-panel" id="panel-stopwatch" role="tabpanel" aria-labelledby="tab-stopwatch" hidden>
+            <div class="timer-wrap">
+                <div class="instrument instrument-timer">
+                    <svg class="rings" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
+                        <circle class="tick" cx="160" cy="160" r="156" />
+                        <circle class="track" id="sw-track-h" cx="160" cy="160" r="148" />
+                        <circle class="track" id="sw-track-m" cx="160" cy="160" r="126" />
+                        <circle class="track" id="sw-track-s" cx="160" cy="160" r="104" />
+                        <circle class="prog p-cyan" id="sw-ring-h" cx="160" cy="160" r="148" pathLength="100" transform="rotate(-90 160 160)" />
+                        <circle class="prog p-violet" id="sw-ring-m" cx="160" cy="160" r="126" pathLength="100" transform="rotate(-90 160 160)" />
+                        <circle class="prog p-cyan" id="sw-ring-s" cx="160" cy="160" r="104" pathLength="100" transform="rotate(-90 160 160)" />
+                    </svg>
+                    <div class="center">
+                        <p class="eyebrow" data-i18n="stopwatchHeading">Stopwatch</p>
+                        <div id="stopwatch-time" class="digits display sw-time" role="timer" aria-live="off" aria-label="Stopwatch, not started">00:00.00</div>
+                        <p id="stopwatch-status" class="status-line" role="status">Ready</p>
+                    </div>
+                </div>
+
+                <div class="sw-form">
+                    <div class="btn-row">
+                        <button class="btn btn-primary" type="button" id="stopwatch-start" data-e="time:stopwatch_start" data-i18n="start">Start</button>
+                        <button class="btn" type="button" id="stopwatch-pause" disabled data-e="time:stopwatch_pause" data-i18n="pause">Pause</button>
+                        <button class="btn" type="button" id="stopwatch-lap" disabled data-e="time:stopwatch_lap" data-i18n="lap">Lap</button>
+                        <button class="btn btn-ghost" type="button" id="stopwatch-reset" disabled data-e="time:stopwatch_reset" data-i18n="reset">Reset</button>
+                    </div>
+
+                    <section class="sw-laps" aria-labelledby="laps-title">
+                        <h2 id="laps-title" data-i18n="lapsTitle">Laps</h2>
+                        <ol id="stopwatch-laps" class="lap-list"></ol>
+                        <p id="stopwatch-empty" class="hint" data-i18n="lapEmpty">Lap times appear here while the stopwatch runs.</p>
+                    </section>
+                </div>
+            </div>
+            <p id="stopwatch-announce" class="visually-hidden" role="status" aria-live="polite"></p>
+        </section>
+    </main>
+
+    <footer class="site-frame-foot">
+        <div class="sf-foot-inner">
+            <nav aria-label="Site footer">
+                <a href="https://github.com/Aravinth-Earth/tools" target="_blank" rel="noopener">Source</a>
+                <a class="sf-foot-link" href="/privacy/">Privacy</a>
+            </nav>
+        </div>
+    </footer>
+
+    <!-- Target date & time picker dialog -->
+    <dialog id="target-dialog" class="orb-dialog" aria-labelledby="target-dialog-title">
+        <div class="dialog-card dialog-card-wide">
+            <div class="dialog-head">
+                <h2 id="target-dialog-title" data-i18n="targetDialogTitle">Target date &amp; time</h2>
+                <button class="icon-close" type="button" id="target-dialog-close" aria-label="Close" data-i18n-aria="close">×</button>
+            </div>
+            <div class="cal-head">
+                <button class="icon-btn cal-nav" type="button" id="cal-prev" aria-label="Previous month" data-i18n-aria="prevMonth">‹</button>
+                <div class="cal-title" id="cal-title"></div>
+                <button class="icon-btn cal-nav" type="button" id="cal-next" aria-label="Next month" data-i18n-aria="nextMonth">›</button>
+            </div>
+            <div class="cal-weekdays" id="cal-weekdays" aria-hidden="true"></div>
+            <div class="cal-grid" id="cal-grid" role="grid" aria-labelledby="cal-title"></div>
+            <div class="cal-time-row">
+                <label for="cal-hour" data-i18n="hourLabelShort">Hour</label>
+                <input id="cal-hour" type="number" min="0" max="23" step="1" inputmode="numeric" value="0" />
+                <span aria-hidden="true">:</span>
+                <label for="cal-minute" data-i18n="minuteLabelShort">Minute</label>
+                <input id="cal-minute" type="number" min="0" max="59" step="1" inputmode="numeric" value="0" />
+                <button type="button" class="chip-btn" id="cal-now" data-i18n="now">Now</button>
+            </div>
+            <div class="target-extra">
+                <div class="field">
+                    <label for="countdown-title" data-i18n="labelOptional">Label (optional)</label>
+                    <input id="countdown-title" type="text" maxlength="60" placeholder="New Year, a launch, a call…" autocomplete="off" data-i18n-ph="labelPlaceholder" data-e="time:countdown_title" />
+                </div>
+                <input id="countdown-target" type="datetime-local" step="1" class="visually-hidden" tabindex="-1" aria-hidden="true" data-e="time:countdown_target_input" />
+            </div>
+            <div class="dialog-actions">
+                <button type="button" class="btn btn-ghost dialog-clear" id="countdown-clear" data-i18n="clear">Clear</button>
+                <span class="dialog-spacer"></span>
+                <button type="button" class="btn" id="target-cancel" data-i18n="cancel">Cancel</button>
+                <button type="button" class="btn btn-primary" id="target-apply" data-i18n="setTarget">Set target</button>
+            </div>
+        </div>
+    </dialog>
+
+    <script src="/assets/shell.js" defer></script>
+    <script src="/e.js" defer></script>
+</body>
+</html>

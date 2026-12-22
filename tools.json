@@ -29,23 +29,13 @@
       "ink": "#ffffff"
     },
     {
-      "slug": "clock",
-      "name": "Clock",
-      "shortName": "Clock",
+      "slug": "time",
+      "name": "Time",
+      "shortName": "Time",
       "category": "Everyday",
-      "description": "A quiet digital clock.",
-      "icon": "clock",
-      "hue": 175,
-      "ink": "#0a0c10"
-    },
-    {
-      "slug": "countdown",
-      "name": "Countdown",
-      "shortName": "Countdown",
-      "category": "Everyday",
-      "description": "A countdown to one moment.",
-      "icon": "countdown",
-      "hue": 25,
+      "description": "Clock, countdown, timer and stopwatch, together.",
+      "icon": "time",
+      "hue": 200,
       "ink": "#0a0c10"
     },
     {
