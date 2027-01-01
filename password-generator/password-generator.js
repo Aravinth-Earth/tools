@@ -698,7 +698,9 @@
                     '<strong>' + part.n + '</strong> ' + part.label +
                     (part.label === 'upper' || part.label === 'lower' || part.n === 1 ? '' : 's') +
                     '</li>';
-            }).join('');
+            }).join('') +
+                '<li class="pg-composition-total"><strong>' + result.value.length + '</strong> ' +
+                (result.value.length === 1 ? 'character' : 'characters') + ' total</li>';
         }
     }
 
@@ -726,6 +728,7 @@
         var summary;
         if (result.mode === 'words') {
             summary = 'Generated passphrase: ' + result.words + ' words, ' +
+                result.value.length + ' characters, ' +
                 Math.round(result.bits) + ' bits of entropy.';
         } else {
             var counts = countClasses(result.value);

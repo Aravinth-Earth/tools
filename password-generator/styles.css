@@ -244,6 +244,17 @@
 .pg-dot--number { background: var(--accent-alt); }
 .pg-dot--symbol { background: var(--text-secondary); }
 
+/* Total length chip: separated from the per-class counts so the value that
+   matters for length-capped sites reads on its own. */
+.pg-composition-total {
+    padding-left: 0.8rem;
+    border-left: 1px solid var(--border);
+}
+
+.pg-composition-total strong {
+    color: var(--text-primary);
+}
+
 /* --- Crack-time grid ----------------------------------------------------- */
 
 .pg-crack {
